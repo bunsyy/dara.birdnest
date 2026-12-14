@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest"
 
 import { tr } from "@/features/links/i18n"
-import { safe, visibleLinks, visibleSocials } from "@/features/links/links"
+import { groupLinks, safe, visibleLinks, visibleSocials } from "@/features/links/links"
 
 describe("safe", () => {
   it("allows web, mail and phone links", () => {
@@ -83,5 +83,20 @@ describe("visibleSocials", () => {
       ["Old style: @b", ""],
       ["New", ""],
     ])
+  })
+})
+
+describe("groupLinks", () => {
+  const row = (url: string, extra = {}) => ({ url, title: "T", note: "", primary: true, ...extra })
+  const sizes = (rows: ReturnType<typeof row>[]) => groupLinks(rows).map((g) => g.links.length)
+
+  it("joins neighbouring primary phone rows", () => {
+    expect(sizes([row("tel:1"), row("tel:2"), row("tel:3")])).toEqual([3])
+  })
+
+  it("keeps other rows apart, and starts a new block at a heading", () => {
+    expect(sizes([row("tel:1"), row("https://a.example"), row("tel:2")])).toEqual([1, 1, 1])
+    expect(sizes([row("tel:1"), row("tel:2", { heading: "Shop" })])).toEqual([1, 1])
+    expect(sizes([row("tel:1", { primary: false }), row("tel:2")])).toEqual([1, 1])
   })
 })

@@ -50,6 +50,7 @@ src/
   components/
     ui/
       button.tsx
+      dropdown-menu.tsx
       toggle-group.tsx
       toggle.tsx
   features/
@@ -57,6 +58,7 @@ src/
       components/
         brand-icon.tsx
         error-boundary.tsx
+        flag.tsx
         language-switcher.tsx
         link-card.tsx
         link-list.tsx
@@ -105,6 +107,74 @@ vitest.config.ts
 
 <files>
 This section contains the contents of the repository's files.
+
+<file path="src/components/ui/dropdown-menu.tsx">
+"use client"
+
+import * as React from "react"
+
+import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
+
+import { cn } from "@/lib/utils"
+
+function DropdownMenu(props: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
+  return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />
+}
+
+function DropdownMenuTrigger(props: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
+  return <DropdownMenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />
+}
+
+function DropdownMenuContent({
+  className,
+  sideOffset = 6,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+  return (
+    <DropdownMenuPrimitive.Portal>
+      <DropdownMenuPrimitive.Content
+        data-slot="dropdown-menu-content"
+        sideOffset={sideOffset}
+        className={cn(
+          "z-50 min-w-40 rounded-xl border bg-popover p-1 text-popover-foreground shadow-lift data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          className,
+        )}
+        {...props}
+      />
+    </DropdownMenuPrimitive.Portal>
+  )
+}
+
+function DropdownMenuRadioGroup(
+  props: React.ComponentProps<typeof DropdownMenuPrimitive.RadioGroup>,
+) {
+  return <DropdownMenuPrimitive.RadioGroup data-slot="dropdown-menu-radio-group" {...props} />
+}
+
+function DropdownMenuRadioItem({
+  className,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem>) {
+  return (
+    <DropdownMenuPrimitive.RadioItem
+      data-slot="dropdown-menu-radio-item"
+      className={cn(
+        "group flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+export {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+}
+</file>
 
 <file path="src/components/ui/toggle.tsx">
 "use client"
@@ -176,150 +246,61 @@ export class ErrorBoundary extends Component<
 }
 </file>
 
-<file path="src/features/links/components/language-switcher.tsx">
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+<file path="src/features/links/components/flag.tsx">
+import type { ReactNode } from "react"
 
-import { UI, isLang, type Lang } from "@/features/links/i18n"
-
-// Looks compact, but stays 44px high for thumbs.
-const item =
-  "h-11 min-w-11 rounded-md border-0 px-3 hover:bg-transparent hover:text-foreground data-[spacing=0]:rounded-md data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs dark:data-[state=on]:bg-primary dark:data-[state=on]:text-primary-foreground"
-
-export function LanguageSwitcher({ lang, onLang }: { lang: Lang; onLang: (l: Lang) => void }) {
-  return (
-    <ToggleGroup
-      type="single"
-      className="rounded-lg border bg-muted p-0.5"
-      value={lang}
-      // Radix sends "" when the active item is clicked again; ignore it.
-      onValueChange={(v) => isLang(v) && onLang(v)}
-      aria-label={UI[lang].language}
-    >
-      <ToggleGroupItem value="en" lang="en" className={item}>
-        EN
-      </ToggleGroupItem>
-      <ToggleGroupItem value="km" lang="km" className={item}>
-        ខ្មែរ
-      </ToggleGroupItem>
-    </ToggleGroup>
-  )
-}
-</file>
-
-<file path="src/features/links/components/link-card.tsx">
-import { Button } from "@/components/ui/button"
-
-import { BrandIcon } from "@/features/links/components/brand-icon"
-import { linkProps, type VisibleLink } from "@/features/links/links"
+import type { Lang } from "@/features/links/i18n"
 import { cn } from "@/lib/utils"
 
-export function LinkCard({ link, chevron }: { link: VisibleLink; chevron?: boolean }) {
-  const { url, title, note, icon, primary } = link
-  return (
-    <Button
-      asChild
-      variant={primary ? "default" : "secondary"}
-      className={cn(
-        "h-auto min-h-12 w-full gap-3 rounded-xl border px-4 py-2.5 text-[15px] whitespace-normal has-[>svg]:px-4",
-        "hover:-translate-y-0.5 hover:shadow-lift active:translate-y-px active:scale-[0.985] active:shadow-none",
-        primary
-          ? "justify-center border-primary text-center font-semibold hover:border-primary-hover hover:bg-primary-hover"
-          : "justify-start border-card-border bg-card text-left hover:border-border-strong hover:bg-card-hover",
-      )}
-    >
-      <a {...linkProps(url)}>
-        <BrandIcon slug={icon} />
-        {/* The primary row reads as one line: "Call to order · number". */}
-        <span className={cn(primary && "flex flex-wrap items-center justify-center gap-x-1.5")}>
-          <span className="t block leading-snug">{title}</span>
-          {note && primary && <span aria-hidden="true">·</span>}
-          {note && (
-            <span
-              className={cn(
-                "n block leading-snug",
-                !primary && "mt-1 text-[13px] font-normal text-muted-foreground",
-              )}
-            >
-              {note}
-            </span>
-          )}
-        </span>
-        {/* The arrow marks a row that opens another site. */}
-        {chevron && <BrandIcon slug="chevron" className="ml-auto size-4 text-muted-foreground" />}
-      </a>
-    </Button>
-  )
-}
-</file>
-
-<file path="src/features/links/components/link-list.tsx">
-import { step } from "@/features/links/animation"
-import { LinkCard } from "@/features/links/components/link-card"
-import type { VisibleLink } from "@/features/links/links"
-
-export function LinkList({ links }: { links: VisibleLink[] }) {
-  return (
-    <ul className="links grid gap-2.5">
-      {links.map((l, i) => (
-        <li key={i} style={step(i + 1)}>
-          <LinkCard link={l} />
-        </li>
-      ))}
-    </ul>
-  )
-}
-</file>
-
-<file path="src/features/links/components/profile-header.tsx">
-import { step } from "@/features/links/animation"
-
-export function ProfileHeader({
-  avatar,
-  name,
-  bio,
-}: {
-  avatar?: string
-  name: string
-  bio: string
-}) {
-  return (
+// Small flags, drawn here so there is no image to load and nothing to add to the build. They are
+// simplified for a 20px size. Windows shows emoji flags as letters, so emoji are not used.
+// English uses the UK flag. All three share one 4:3 box so the switcher lines up.
+const FLAGS: Record<Lang, ReactNode> = {
+  km: (
     <>
-      {avatar && <img className="avatar mx-auto mb-5 block h-auto w-24" src={avatar} alt={name} />}
-      <h1 className="mb-2 font-display text-[clamp(22px,6vw,26px)] leading-tight font-bold tracking-[-0.02em] wrap-anywhere hyphens-auto text-heading">
-        {name}
-      </h1>
-      {bio && (
-        <p
-          className="lead mx-auto mb-6 max-w-[40ch] text-sm whitespace-pre-line text-muted-foreground"
-          style={step(0)}
-        >
-          {bio}
-        </p>
-      )}
+      <path fill="#032ea1" d="M0 0h640v480H0z" />
+      <path fill="#e00025" d="M0 120h640v240H0z" />
+      <path
+        fill="#fff"
+        d="M176 330h288v-22H176zM192 304h256v-20H192zM284 284v-38q0-22 12-38l12-30q4-12 12-26 8 14 12 26l12 30q12 16 12 38v38zM204 284v-26q0-14 8-26l8-18q4-8 8-16 4 8 8 16l8 18q8 12 8 26v26zM372 284v-26q0-14 8-26l8-18q4-8 8-16 4 8 8 16l8 18q8 12 8 26v26z"
+      />
     </>
-  )
+  ),
+  en: (
+    <>
+      <path fill="#012169" d="M0 0h640v480H0z" />
+      <path
+        fill="#fff"
+        d="m75 0 244 181L562 0h78v62L400 241l240 178v61h-80L320 301 81 480H0v-60l239-178L0 64V0z"
+      />
+      <path
+        fill="#c8102e"
+        d="m424 281 216 159v40L369 281zm-184 20 6 35L54 480H0zM640 0v3L391 191l2-44L590 0zM0 0l239 176h-60L0 42z"
+      />
+      <path fill="#fff" d="M241 0v480h160V0zM0 160v160h640V160z" />
+      <path fill="#c8102e" d="M0 193v96h640v-96zM273 0v480h96V0z" />
+    </>
+  ),
+  zh: (
+    <>
+      <path fill="#de2910" d="M0 0h640v480H0z" />
+      <path
+        fill="#ffde00"
+        d="M120 48l16.2 49.8h52.3l-42.3 30.7 16.1 49.7-42.3-30.7-42.3 30.7 16.1-49.7-42.3-30.7h52.3zM219.4 60.3l11.5-13.1-9-15 16 6.9 11.5-13.2-1.5 17.4 16 6.8-17 3.9-1.5 17.4-9-15zM264.2 99.4l15.7-7.7-2.5-17.2 12.2 12.5 15.6-7.7-8.1 15.4 12.1 12.5-17.2-3-8.1 15.4-2.5-17.2zM264.9 161.4l17.4-.6 4.8-16.8 6 16.4 17.4-.6-13.7 10.7 6 16.4-14.5-9.7-13.7 10.7 4.8-16.8zM221.3 201l16.3 6.2 10.9-13.7-.8 17.5 16.3 6.1-16.8 4.6-.9 17.4-9.5-14.5-16.9 4.6 10.9-13.6z"
+      />
+    </>
+  ),
 }
-</file>
 
-<file path="src/features/links/components/social-list.tsx">
-import type { CSSProperties } from "react"
-
-import { LinkCard } from "@/features/links/components/link-card"
-import type { VisibleSocial } from "@/features/links/links"
-
-// Each account is a card like the ones in the link list: icon, the platform, under it the
-// account name (`note`), and an arrow at the right edge.
-export function SocialList({ socials, style }: { socials: VisibleSocial[]; style: CSSProperties }) {
-  if (socials.length === 0) return null
-
+export function Flag({ lang, className }: { lang: Lang; className?: string }) {
   return (
-    <ul className="socials mt-6 grid gap-2.5" style={style}>
-      {socials.map((s, i) => (
-        <li key={i}>
-          <LinkCard link={{ url: s.url, title: s.title, note: s.note, icon: s.icon }} chevron />
-        </li>
-      ))}
-    </ul>
+    <svg
+      viewBox="0 0 640 480"
+      aria-hidden="true"
+      className={cn("h-[15px]! w-5! shrink-0 rounded-[3px] ring-1 ring-foreground/20", className)}
+    >
+      {FLAGS[lang]}
+    </svg>
   )
 }
 </file>
@@ -379,99 +360,6 @@ export function useDocumentMeta(title: string, description: string) {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="description"]')
     if (meta && description) meta.content = description
   }, [title, description])
-}
-</file>
-
-<file path="src/features/links/use-language.test.ts">
-// @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest"
-
-import { explicitLang, pickLang } from "@/features/links/use-language"
-
-afterEach(() => {
-  localStorage.clear()
-  history.replaceState(null, "", "/")
-})
-
-describe("pickLang", () => {
-  it("lets a chosen language win over defaultLang and the browser", () => {
-    expect(pickLang("en", true, "km")).toBe("en")
-    expect(pickLang("km", false, "en")).toBe("km")
-  })
-
-  it("opens a Khmer browser in Khmer, whatever defaultLang says", () => {
-    expect(pickLang(null, true, "en")).toBe("km")
-  })
-
-  it("uses defaultLang for everyone else, and English when it is missing or wrong", () => {
-    expect(pickLang(null, false, "km")).toBe("km")
-    expect(pickLang(null, false, "fr")).toBe("en")
-    expect(pickLang(null, false, undefined)).toBe("en")
-  })
-})
-
-describe("explicitLang", () => {
-  it("is null when nothing was chosen", () => {
-    expect(explicitLang()).toBeNull()
-  })
-
-  it("reads the saved choice, and ignores a value it doesn't know", () => {
-    localStorage.setItem("lang", "km")
-    expect(explicitLang()).toBe("km")
-    localStorage.setItem("lang", "fr")
-    expect(explicitLang()).toBeNull()
-  })
-
-  it("lets ?lang= in the link win over the saved choice", () => {
-    localStorage.setItem("lang", "en")
-    history.replaceState(null, "", "/?lang=km")
-    expect(explicitLang()).toBe("km")
-  })
-})
-</file>
-
-<file path="src/features/links/use-language.ts">
-import { useEffect, useState } from "react"
-
-import { isLang, type Lang } from "@/features/links/i18n"
-import { get, put } from "@/lib/storage"
-
-// ?lang=km in the link wins, then the saved choice.
-export function explicitLang(): Lang | null {
-  const q = new URLSearchParams(location.search).get("lang")
-  if (isLang(q)) return q
-  const saved = get("lang")
-  return isLang(saved) ? saved : null
-}
-
-const khmerBrowser = () => /^km/i.test(navigator.language || "")
-
-// A chosen language always wins; defaultLang only decides for visitors who haven't chosen.
-export function pickLang(explicit: Lang | null, khmer: boolean, defaultLang?: string): Lang {
-  if (explicit) return explicit
-  if (khmer) return "km"
-  return isLang(defaultLang) ? defaultLang : "en"
-}
-
-export function useLanguage(defaultLang?: string) {
-  // The prerendered HTML is Khmer; the visitor's language is applied after it loads.
-  const [lang, setLang] = useState<Lang>("km")
-
-  useEffect(() => {
-    document.documentElement.lang = lang
-  }, [lang])
-
-  // Runs on load, and again when links.json arrives with its defaultLang.
-  useEffect(() => {
-    setLang(pickLang(explicitLang(), khmerBrowser(), defaultLang))
-  }, [defaultLang])
-
-  const choose = (l: Lang) => {
-    put("lang", l)
-    setLang(l)
-  }
-
-  return { lang, choose }
 }
 </file>
 
@@ -850,179 +738,123 @@ export function BrandIcon({ slug, className }: { slug?: string; className?: stri
 }
 </file>
 
-<file path="src/features/links/i18n.ts">
-export type Lang = "en" | "km"
+<file path="src/features/links/components/link-list.tsx">
+import { Fragment } from "react"
 
-export const UI = {
-  en: {
-    skip: "Skip to links",
-    language: "Language",
-    toDark: "Switch to dark mode",
-    toLight: "Switch to light mode",
-    error:
-      "Couldn’t load links.json. Check that the file exists and is valid JSON. If you opened this file from your computer, view it through GitHub Pages or a local server instead.",
-  },
-  km: {
-    skip: "រំលងទៅតំណភ្ជាប់",
-    language: "ភាសា",
-    toDark: "ប្ដូរទៅរបៀបងងឹត",
-    toLight: "ប្ដូរទៅរបៀបភ្លឺ",
-    error:
-      "មិនអាចផ្ទុក links.json បានទេ។ សូមពិនិត្យថាឯកសារមាន ហើយជា JSON ត្រឹមត្រូវ។ បើអ្នកបើកឯកសារនេះពីកុំព្យូទ័រ សូមបើកតាមរយៈ GitHub Pages ឬម៉ាស៊ីនមេក្នុងតំបន់វិញ។",
-  },
-} as const
+import { step } from "@/features/links/animation"
+import { LinkCard } from "@/features/links/components/link-card"
+import type { VisibleLink } from "@/features/links/links"
 
-// Any text in links.json can be a string or {"en": "...", "km": "..."}.
-export type Text = string | { en?: string; km?: string }
-
-export function tr(v: Text | null | undefined, lang: Lang): string {
-  if (v == null) return ""
-  if (typeof v === "string") return v
-  return v[lang] || v.en || v.km || ""
-}
-
-export function isLang(v: unknown): v is Lang {
-  return v === "en" || v === "km"
+export function LinkList({ links }: { links: VisibleLink[] }) {
+  return (
+    <ul className="links grid gap-2">
+      {links.map((l, i) => (
+        <Fragment key={i}>
+          {l.heading && (
+            <li style={step(i + 1)}>
+              <h2 className="text-sm text-muted-foreground">{l.heading}</h2>
+            </li>
+          )}
+          <li style={step(i + 1)}>
+            <LinkCard link={l} />
+          </li>
+        </Fragment>
+      ))}
+    </ul>
+  )
 }
 </file>
 
-<file path="src/features/links/links.test.ts">
-// @vitest-environment jsdom
-import { describe, expect, it } from "vitest"
+<file path="src/features/links/components/profile-header.tsx">
+import { step } from "@/features/links/animation"
 
-import { tr } from "@/features/links/i18n"
-import { safe, visibleLinks, visibleSocials } from "@/features/links/links"
-
-describe("safe", () => {
-  it("allows web, mail and phone links", () => {
-    for (const url of ["https://a.example", "http://a.example", "mailto:a@b.co", "tel:+85512"]) {
-      expect(safe(url)).toBe(url)
-    }
-  })
-
-  it("rejects anything that could run code, and non-text", () => {
-    for (const url of ["javascript:alert(1)", "data:text/html,x", " JavaScript:x", 5, undefined]) {
-      expect(safe(url)).toBeNull()
-    }
-  })
-})
-
-describe("tr", () => {
-  it("picks the language, falling back to English", () => {
-    expect(tr({ en: "Hi", km: "សួស្ដី" }, "km")).toBe("សួស្ដី")
-    expect(tr({ en: "Hi" }, "km")).toBe("Hi")
-    expect(tr("Same", "km")).toBe("Same")
-  })
-})
-
-describe("visibleLinks", () => {
-  it("translates, and drops rows without a safe URL or a title", () => {
-    const rows = visibleLinks(
-      [
-        { url: "https://a.example", title: { en: "Hi", km: "សួស្ដី" } },
-        { url: "javascript:alert(1)", title: "Bad" },
-        { url: "https://b.example" },
-      ],
-      "km",
-    )
-    expect(rows).toEqual([{ url: "https://a.example", title: "សួស្ដី", note: "" }])
-  })
-})
-
-describe("visibleSocials", () => {
-  it("drops rows without a title, and accepts a missing list", () => {
-    expect(visibleSocials([{ url: "tel:+85512" }], "en")).toEqual([])
-    expect(visibleSocials(undefined, "en")).toEqual([])
-  })
-
-  it("translates the second line, and leaves it empty when missing", () => {
-    const rows = visibleSocials(
-      [
-        { url: "https://a.example", title: "Instagram", note: "@a" },
-        { url: "tel:+85512", title: { en: "Phone", km: "ទូរស័ព្ទ" }, note: "012 345 678" },
-        { url: "https://b.example", label: "Old style: @b" },
-        { url: "https://c.example", title: "New", label: "Old" },
-      ],
-      "km",
-    )
-    expect(rows.map((r) => [r.title, r.note])).toEqual([
-      ["Instagram", "@a"],
-      ["ទូរស័ព្ទ", "012 345 678"],
-      ["Old style: @b", ""],
-      ["New", ""],
-    ])
-  })
-})
-</file>
-
-<file path="src/features/links/links.ts">
-import { tr, type Lang, type Text } from "./i18n"
-
-export type Item = {
-  url?: string
-  title?: Text
-  note?: Text
-  label?: Text
-  icon?: string
-  primary?: boolean
-}
-
-export type Data = {
-  defaultLang?: string
-  name?: Text
-  bio?: Text
+export function ProfileHeader({
+  avatar,
+  name,
+  bio,
+}: {
   avatar?: string
-  links?: Item[]
-  socials?: Item[]
+  name: string
+  bio: string
+}) {
+  return (
+    <>
+      {avatar && <img className="avatar mx-auto mb-5 block h-auto w-24" src={avatar} alt={name} />}
+      <h1 className="mb-2 font-display text-[clamp(26px,7vw,30px)] leading-tight font-bold tracking-[-0.02em] wrap-anywhere hyphens-auto text-heading">
+        {name}
+      </h1>
+      {bio && (
+        <p
+          className="lead mx-auto mb-6 max-w-[40ch] text-base whitespace-pre-line text-muted-foreground"
+          style={step(0)}
+        >
+          {bio}
+        </p>
+      )}
+    </>
+  )
 }
+</file>
 
-// Never loosen this list: links.json must not be able to run code.
-export function safe(url: unknown): string | null {
-  if (typeof url !== "string") return null
-  try {
-    const p = new URL(url, location.href).protocol
-    return ["https:", "http:", "mailto:", "tel:"].includes(p) ? url : null
-  } catch {
-    return null
-  }
-}
+<file path="src/features/links/use-language.test.ts">
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from "vitest"
 
-// Web links open in a new tab; mail and phone links stay put.
-export function linkProps(url: string) {
-  return /^https?:/i.test(url)
-    ? { href: url, target: "_blank", rel: "noopener noreferrer" }
-    : { href: url }
-}
+import { browserLang, explicitLang, pickLang } from "@/features/links/use-language"
 
-export type VisibleLink = Omit<Item, "url" | "title" | "note"> & {
-  url: string
-  title: string
-  note: string
-}
+afterEach(() => {
+  localStorage.clear()
+  history.replaceState(null, "", "/")
+})
 
-export type VisibleSocial = Omit<Item, "url" | "title" | "label" | "note"> & {
-  url: string
-  title: string
-  note: string
-}
-
-// A row needs a safe URL and some text; anything else is left out.
-export function visibleLinks(items: Item[] | undefined, lang: Lang): VisibleLink[] {
-  return (items || []).flatMap((l) => {
-    const url = safe(l.url)
-    const title = tr(l.title, lang)
-    return url && title ? [{ ...l, url, title, note: tr(l.note, lang) }] : []
+describe("pickLang", () => {
+  it("lets a chosen language win over defaultLang and the browser", () => {
+    expect(pickLang("en", "km", "km")).toBe("en")
+    expect(pickLang("zh", null, "en")).toBe("zh")
   })
-}
 
-export function visibleSocials(items: Item[] | undefined, lang: Lang): VisibleSocial[] {
-  return (items || []).flatMap((s) => {
-    const url = safe(s.url)
-    // `title` matches links[]; `label` is the older name and still works.
-    const title = tr(s.title, lang) || tr(s.label, lang)
-    return url && title ? [{ ...s, url, title, note: tr(s.note, lang) }] : []
+  it("opens a Khmer or Chinese browser in that language, whatever defaultLang says", () => {
+    expect(pickLang(null, "km", "en")).toBe("km")
+    expect(pickLang(null, "zh", "km")).toBe("zh")
   })
-}
+
+  it("uses defaultLang for everyone else, and English when it is missing or wrong", () => {
+    expect(pickLang(null, null, "km")).toBe("km")
+    expect(pickLang(null, null, "fr")).toBe("en")
+    expect(pickLang(null, null, undefined)).toBe("en")
+  })
+})
+
+describe("browserLang", () => {
+  it("matches Khmer and Chinese, with or without a region, and ignores the rest", () => {
+    expect(browserLang("km-KH")).toBe("km")
+    expect(browserLang("zh-CN")).toBe("zh")
+    expect(browserLang("ZH")).toBe("zh")
+    expect(browserLang("en-US")).toBeNull()
+    expect(browserLang("")).toBeNull()
+  })
+})
+
+describe("explicitLang", () => {
+  it("is null when nothing was chosen", () => {
+    expect(explicitLang()).toBeNull()
+  })
+
+  it("reads the saved choice, and ignores a value it doesn't know", () => {
+    localStorage.setItem("lang", "km")
+    expect(explicitLang()).toBe("km")
+    localStorage.setItem("lang", "zh")
+    expect(explicitLang()).toBe("zh")
+    localStorage.setItem("lang", "fr")
+    expect(explicitLang()).toBeNull()
+  })
+
+  it("lets ?lang= in the link win over the saved choice", () => {
+    localStorage.setItem("lang", "en")
+    history.replaceState(null, "", "/?lang=km")
+    expect(explicitLang()).toBe("km")
+  })
+})
 </file>
 
 <file path="src/lib/storage.ts">
@@ -1184,63 +1016,76 @@ jobs:
       - run: echo "Deployed **v${{ github.run_number }}** (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
 </file>
 
-<file path="src/features/links/icons.ts">
-// Brand marks are filled (Simple Icons, CC0); interface icons are outlines (Lucide, ISC).
-// Both follow the text colour, so one set works on the cream and the dark theme.
-export const ICONS: Record<string, { stroke?: boolean; path: string }> = {
-  github: {
-    path: "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12",
-  },
-  linkedin: {
-    path: "M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z",
-  },
-  telegram: {
-    path: "M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z",
-  },
-  facebook: {
-    path: "M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z",
-  },
-  instagram: {
-    path: "M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077",
-  },
-  youtube: {
-    path: "M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z",
-  },
-  x: {
-    path: "M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z",
-  },
-  tiktok: {
-    path: "M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z",
-  },
-  whatsapp: {
-    path: "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z",
-  },
-  gmail: {
-    path: "M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z",
-  },
-  messenger: {
-    path: "M12 0C5.24 0 0 4.952 0 11.64c0 3.499 1.434 6.521 3.769 8.61a.96.96 0 0 1 .323.683l.065 2.135a.96.96 0 0 0 1.347.85l2.381-1.053a.96.96 0 0 1 .641-.046A13 13 0 0 0 12 23.28c6.76 0 12-4.952 12-11.64S18.76 0 12 0m6.806 7.44c.522-.03.971.567.63 1.094l-4.178 6.457a.707.707 0 0 1-.977.208l-3.87-2.504a.44.44 0 0 0-.49.007l-4.363 3.01c-.637.438-1.415-.317-.995-.966l4.179-6.457a.706.706 0 0 1 .977-.21l3.87 2.505c.15.097.344.094.491-.007l4.362-3.008a.7.7 0 0 1 .364-.13",
-  },
-  phone: {
-    stroke: true,
-    path: "M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384",
-  },
-  cart: {
-    stroke: true,
-    path: "m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25M16 20a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 20a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
-  },
-  location: {
-    stroke: true,
-    path: "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0M9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
-  },
-  chevron: {
-    stroke: true,
-    path: "m9 18 6-6-6-6",
-  },
-  send: {
-    stroke: true,
-    path: "M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04zM20.7 3.3 9.34 14.66",
-  },
+<file path="src/features/links/components/social-list.tsx">
+import type { CSSProperties } from "react"
+
+import { LinkCard } from "@/features/links/components/link-card"
+import type { VisibleSocial } from "@/features/links/links"
+
+// Each account is a card like the ones in the link list: icon, the platform, under it the
+// account name (`note`), and an arrow at the right edge.
+export function SocialList({ socials, style }: { socials: VisibleSocial[]; style: CSSProperties }) {
+  if (socials.length === 0) return null
+
+  return (
+    <ul className="socials mt-6 grid gap-2" style={style}>
+      {socials.map((s, i) => (
+        <li key={i}>
+          <LinkCard link={{ url: s.url, title: s.title, note: s.note, icon: s.icon }} chevron />
+        </li>
+      ))}
+    </ul>
+  )
+}
+</file>
+
+<file path="src/features/links/use-language.ts">
+import { useEffect, useState } from "react"
+
+import { isLang, langTag, type Lang } from "@/features/links/i18n"
+import { get, put } from "@/lib/storage"
+
+// ?lang=km (or en, zh) in the link wins, then the saved choice.
+export function explicitLang(): Lang | null {
+  const q = new URLSearchParams(location.search).get("lang")
+  if (isLang(q)) return q
+  const saved = get("lang")
+  return isLang(saved) ? saved : null
+}
+
+// A phone set to Khmer or Chinese opens in it. English is not matched here: for those
+// visitors defaultLang decides.
+export function browserLang(language: string): Lang | null {
+  const code = language.slice(0, 2).toLowerCase()
+  return code === "km" || code === "zh" ? code : null
+}
+
+// A chosen language always wins, then the browser's, then defaultLang.
+export function pickLang(explicit: Lang | null, browser: Lang | null, defaultLang?: string): Lang {
+  if (explicit) return explicit
+  if (browser) return browser
+  return isLang(defaultLang) ? defaultLang : "en"
+}
+
+export function useLanguage(defaultLang?: string) {
+  // The prerendered HTML is Khmer; the visitor's language is applied after it loads.
+  const [lang, setLang] = useState<Lang>("km")
+
+  useEffect(() => {
+    document.documentElement.lang = langTag(lang)
+  }, [lang])
+
+  // Runs on load, and again when links.json arrives with its defaultLang.
+  useEffect(() => {
+    setLang(pickLang(explicitLang(), browserLang(navigator.language || ""), defaultLang))
+  }, [defaultLang])
+
+  const choose = (l: Lang) => {
+    put("lang", l)
+    setLang(l)
+  }
+
+  return { lang, choose }
 }
 </file>
 
@@ -1331,28 +1176,276 @@ src/routeTree.gen.ts
 dist/
 </file>
 
-<file path="src/features/links/components/top-bar.tsx">
-import { LanguageSwitcher } from "@/features/links/components/language-switcher"
-import { ThemeToggle } from "@/features/links/components/theme-toggle"
-import type { Lang } from "@/features/links/i18n"
+<file path="src/features/links/components/language-switcher.tsx">
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
-export function TopBar({
-  lang,
-  onLang,
-  logo,
-}: {
-  lang: Lang
-  onLang: (l: Lang) => void
-  logo?: string
-}) {
+import { BrandIcon } from "@/features/links/components/brand-icon"
+import { Flag } from "@/features/links/components/flag"
+import { LANGS, UI, isLang, type Lang } from "@/features/links/i18n"
+
+// A dropdown, so a fourth language costs no room in the top bar. Both the button and the rows
+// are 44px high for thumbs. Each language is written in itself and tagged with `lang`, so the
+// right font is used for it whatever the page language is.
+export function LanguageSwitcher({ lang, onLang }: { lang: Lang; onLang: (l: Lang) => void }) {
+  const current = LANGS.find((l) => l.code === lang) ?? LANGS[0]
+
   return (
-    // Wider screens get a full-width header: logo on the left, controls on the right.
-    <header className="mx-auto mb-10 flex max-w-95 items-center justify-between gap-3 sm:-mx-6 sm:-mt-8 sm:mb-14 sm:max-w-none sm:justify-end sm:border-b sm:px-6 sm:py-2">
-      {logo && <img className="mr-auto hidden h-10 w-auto sm:block" src={logo} alt="" />}
-      <LanguageSwitcher lang={lang} onLang={onLang} />
-      <ThemeToggle lang={lang} />
-    </header>
+    // Not modal: a modal menu locks page scroll, and the lock overrides the body padding, which
+    // made the whole page jump up and sideways while the menu was open.
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="outline"
+          className="h-11 gap-2 rounded-lg px-3 text-base has-[>svg]:px-3"
+          aria-label={UI[lang].language}
+        >
+          <Flag lang={current.code} />
+          <span lang={current.tag}>{current.name}</span>
+          <BrandIcon slug="chevron-down" className="size-4 text-muted-foreground" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        <DropdownMenuRadioGroup
+          value={lang}
+          onValueChange={(v) => isLang(v) && onLang(v)}
+          aria-label={UI[lang].language}
+        >
+          {LANGS.map((l) => (
+            <DropdownMenuRadioItem key={l.code} value={l.code} lang={l.tag} className="text-base">
+              <Flag lang={l.code} />
+              {l.name}
+              <BrandIcon
+                slug="check"
+                className="ml-auto size-4 opacity-0 group-data-[state=checked]:opacity-100"
+              />
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
+}
+</file>
+
+<file path="src/features/links/components/link-card.tsx">
+import { Button } from "@/components/ui/button"
+
+import { BrandIcon } from "@/features/links/components/brand-icon"
+import { linkProps, type VisibleLink } from "@/features/links/links"
+import { cn } from "@/lib/utils"
+
+export function LinkCard({ link, chevron }: { link: VisibleLink; chevron?: boolean }) {
+  const { url, title, note, icon, primary, inline } = link
+  // Call-style rows read as one centred line in a pill: "Smart · 096 828 8646".
+  const oneLine = primary || inline
+  return (
+    <Button
+      asChild
+      variant={primary ? "default" : "secondary"}
+      className={cn(
+        "h-auto min-h-12 w-full gap-3 border px-4 py-2.5 text-base whitespace-normal has-[>svg]:px-4",
+        "hover:-translate-y-0.5 hover:shadow-lift active:translate-y-px active:scale-[0.985] active:shadow-none",
+        oneLine ? "justify-center rounded-full text-center" : "justify-start rounded-xl text-left",
+        primary
+          ? "border-primary font-semibold hover:border-primary-hover hover:bg-primary-hover"
+          : "border-card-border bg-card hover:border-border-strong hover:bg-card-hover",
+      )}
+    >
+      <a {...linkProps(url)}>
+        <BrandIcon slug={icon} />
+        <span className={cn(oneLine && "flex flex-wrap items-center justify-center gap-x-1.5")}>
+          <span className="t block leading-snug">{title}</span>
+          {note && oneLine && <span aria-hidden="true">·</span>}
+          {note && (
+            <span
+              className={cn(
+                "n block leading-snug",
+                !oneLine && "mt-1 text-sm font-normal text-muted-foreground",
+              )}
+            >
+              {note}
+            </span>
+          )}
+        </span>
+        {/* The arrow marks a row that opens another site. */}
+        {chevron && <BrandIcon slug="chevron" className="ml-auto size-4 text-muted-foreground" />}
+      </a>
+    </Button>
+  )
+}
+</file>
+
+<file path="src/features/links/links.test.ts">
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest"
+
+import { tr } from "@/features/links/i18n"
+import { safe, visibleLinks, visibleSocials } from "@/features/links/links"
+
+describe("safe", () => {
+  it("allows web, mail and phone links", () => {
+    for (const url of ["https://a.example", "http://a.example", "mailto:a@b.co", "tel:+85512"]) {
+      expect(safe(url)).toBe(url)
+    }
+  })
+
+  it("rejects anything that could run code, and non-text", () => {
+    for (const url of ["javascript:alert(1)", "data:text/html,x", " JavaScript:x", 5, undefined]) {
+      expect(safe(url)).toBeNull()
+    }
+  })
+})
+
+describe("tr", () => {
+  it("picks the language, falling back to English", () => {
+    expect(tr({ en: "Hi", km: "សួស្ដី" }, "km")).toBe("សួស្ដី")
+    expect(tr({ en: "Hi" }, "km")).toBe("Hi")
+    expect(tr({ en: "Hi", zh: "你好" }, "zh")).toBe("你好")
+    expect(tr({ en: "Hi", km: "សួស្ដី" }, "zh")).toBe("Hi")
+    expect(tr("Same", "km")).toBe("Same")
+  })
+})
+
+describe("visibleLinks", () => {
+  it("translates, and drops rows without a safe URL or a title", () => {
+    const rows = visibleLinks(
+      [
+        { url: "https://a.example", title: { en: "Hi", km: "សួស្ដី" } },
+        { url: "javascript:alert(1)", title: "Bad" },
+        { url: "https://b.example" },
+      ],
+      "km",
+    )
+    expect(rows).toEqual([{ url: "https://a.example", title: "សួស្ដី", note: "" }])
+  })
+})
+
+describe("visibleLinks: heading and inline", () => {
+  it("translates the heading, keeps inline, and leaves a missing heading out", () => {
+    const rows = visibleLinks(
+      [
+        {
+          url: "tel:+85512",
+          title: "Smart",
+          heading: { en: "Call to order", km: "ទូរស័ព្ទកម្មង់" },
+        },
+        { url: "tel:+85513", title: "Metfone", inline: true },
+      ],
+      "km",
+    )
+    expect(rows[0].heading).toBe("ទូរស័ព្ទកម្មង់")
+    expect(rows[1].heading).toBeUndefined()
+    expect(rows[1].inline).toBe(true)
+  })
+})
+
+describe("visibleSocials", () => {
+  it("drops rows without a title, and accepts a missing list", () => {
+    expect(visibleSocials([{ url: "tel:+85512" }], "en")).toEqual([])
+    expect(visibleSocials(undefined, "en")).toEqual([])
+  })
+
+  it("translates the second line, and leaves it empty when missing", () => {
+    const rows = visibleSocials(
+      [
+        { url: "https://a.example", title: "Instagram", note: "@a" },
+        { url: "tel:+85512", title: { en: "Phone", km: "ទូរស័ព្ទ" }, note: "012 345 678" },
+        { url: "https://b.example", label: "Old style: @b" },
+        { url: "https://c.example", title: "New", label: "Old" },
+      ],
+      "km",
+    )
+    expect(rows.map((r) => [r.title, r.note])).toEqual([
+      ["Instagram", "@a"],
+      ["ទូរស័ព្ទ", "012 345 678"],
+      ["Old style: @b", ""],
+      ["New", ""],
+    ])
+  })
+})
+</file>
+
+<file path="src/features/links/links.ts">
+import { tr, type Lang, type Text } from "./i18n"
+
+export type Item = {
+  url?: string
+  title?: Text
+  note?: Text
+  label?: Text
+  // A small label shown above this row, such as "Call to order" above two phone numbers.
+  heading?: Text
+  icon?: string
+  primary?: boolean
+  // One centred line, "title · note", in a pill. `primary` rows always look like this.
+  inline?: boolean
+}
+
+export type Data = {
+  defaultLang?: string
+  name?: Text
+  bio?: Text
+  avatar?: string
+  links?: Item[]
+  socials?: Item[]
+}
+
+// Never loosen this list: links.json must not be able to run code.
+export function safe(url: unknown): string | null {
+  if (typeof url !== "string") return null
+  try {
+    const p = new URL(url, location.href).protocol
+    return ["https:", "http:", "mailto:", "tel:"].includes(p) ? url : null
+  } catch {
+    return null
+  }
+}
+
+// Web links open in a new tab; mail and phone links stay put.
+export function linkProps(url: string) {
+  return /^https?:/i.test(url)
+    ? { href: url, target: "_blank", rel: "noopener noreferrer" }
+    : { href: url }
+}
+
+export type VisibleLink = Omit<Item, "url" | "title" | "note" | "heading"> & {
+  url: string
+  title: string
+  note: string
+  heading?: string
+}
+
+export type VisibleSocial = Omit<Item, "url" | "title" | "label" | "note"> & {
+  url: string
+  title: string
+  note: string
+}
+
+// A row needs a safe URL and some text; anything else is left out.
+export function visibleLinks(items: Item[] | undefined, lang: Lang): VisibleLink[] {
+  return (items || []).flatMap((l) => {
+    const url = safe(l.url)
+    const title = tr(l.title, lang)
+    return url && title
+      ? [{ ...l, url, title, note: tr(l.note, lang), heading: tr(l.heading, lang) || undefined }]
+      : []
+  })
+}
+
+export function visibleSocials(items: Item[] | undefined, lang: Lang): VisibleSocial[] {
+  return (items || []).flatMap((s) => {
+    const url = safe(s.url)
+    // `title` matches links[]; `label` is the older name and still works.
+    const title = tr(s.title, lang) || tr(s.label, lang)
+    return url && title ? [{ ...s, url, title, note: tr(s.note, lang) }] : []
+  })
 }
 </file>
 
@@ -1430,13 +1523,213 @@ export function Profile({ data, lang }: { data: Data; lang: Lang }) {
 }
 </file>
 
+<file path="src/features/links/components/top-bar.tsx">
+import { LanguageSwitcher } from "@/features/links/components/language-switcher"
+import { ThemeToggle } from "@/features/links/components/theme-toggle"
+import type { Lang } from "@/features/links/i18n"
+
+export function TopBar({
+  lang,
+  onLang,
+  logo,
+}: {
+  lang: Lang
+  onLang: (l: Lang) => void
+  logo?: string
+}) {
+  return (
+    // Wider screens get a full-width header: logo on the left, controls on the right.
+    <header className="mx-auto mb-10 flex w-full max-w-95 items-center justify-between gap-3 sm:-mx-6 sm:-mt-8 sm:mb-14 sm:w-[calc(100%+3rem)] sm:max-w-none sm:justify-end sm:border-b sm:px-6 sm:py-2">
+      {logo && <img className="mr-auto hidden h-10 w-auto sm:block" src={logo} alt="" />}
+      <LanguageSwitcher lang={lang} onLang={onLang} />
+      <ThemeToggle lang={lang} />
+    </header>
+  )
+}
+</file>
+
+<file path="src/features/links/i18n.ts">
+// The languages in the switcher, in the order shown. `name` is written in the language itself,
+// so a visitor can find theirs even when the page is in one they can't read. `tag` is the HTML
+// lang value: zh-Hant (Traditional) makes the browser pick Traditional glyphs for Chinese.
+export const LANGS = [
+  { code: "km", name: "ខ្មែរ", tag: "km" },
+  { code: "en", name: "English", tag: "en" },
+  { code: "zh", name: "中文", tag: "zh-Hant" },
+] as const
+
+export type Lang = (typeof LANGS)[number]["code"]
+
+export const UI = {
+  en: {
+    skip: "Skip to links",
+    language: "Language",
+    rights: "All rights reserved.",
+    toDark: "Switch to dark mode",
+    toLight: "Switch to light mode",
+    error:
+      "Couldn’t load links.json. Check that the file exists and is valid JSON. If you opened this file from your computer, view it through GitHub Pages or a local server instead.",
+  },
+  km: {
+    skip: "រំលងទៅតំណភ្ជាប់",
+    language: "ភាសា",
+    rights: "រក្សាសិទ្ធិគ្រប់យ៉ាង។",
+    toDark: "ប្ដូរទៅរបៀបងងឹត",
+    toLight: "ប្ដូរទៅរបៀបភ្លឺ",
+    error:
+      "មិនអាចផ្ទុក links.json បានទេ។ សូមពិនិត្យថាឯកសារមាន ហើយជា JSON ត្រឹមត្រូវ។ បើអ្នកបើកឯកសារនេះពីកុំព្យូទ័រ សូមបើកតាមរយៈ GitHub Pages ឬម៉ាស៊ីនមេក្នុងតំបន់វិញ។",
+  },
+  zh: {
+    skip: "跳到連結",
+    language: "語言",
+    rights: "版權所有。",
+    toDark: "切換到深色模式",
+    toLight: "切換到淺色模式",
+    error:
+      "無法載入 links.json。請檢查檔案是否存在，並且是有效的 JSON。如果您是從電腦上直接開啟此檔案，請改用 GitHub Pages 或本機伺服器檢視。",
+  },
+} as const
+
+// Any text in links.json can be a string or {"en": "...", "km": "...", "zh": "..."}.
+export type Text = string | Partial<Record<Lang, string>>
+
+export function tr(v: Text | null | undefined, lang: Lang): string {
+  if (v == null) return ""
+  if (typeof v === "string") return v
+  return v[lang] || v.en || v.km || v.zh || ""
+}
+
+export const langTag = (lang: Lang) => LANGS.find((l) => l.code === lang)?.tag ?? lang
+
+export function isLang(v: unknown): v is Lang {
+  return LANGS.some((l) => l.code === v)
+}
+</file>
+
+<file path="src/features/links/icons.ts">
+// Brand marks are filled (Simple Icons, CC0); interface icons are outlines (Lucide, ISC).
+// Both follow the text colour, so one set works on the cream and the dark theme.
+export const ICONS: Record<string, { stroke?: boolean; path: string }> = {
+  github: {
+    path: "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12",
+  },
+  linkedin: {
+    path: "M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z",
+  },
+  telegram: {
+    path: "M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z",
+  },
+  facebook: {
+    path: "M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z",
+  },
+  instagram: {
+    path: "M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077",
+  },
+  youtube: {
+    path: "M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z",
+  },
+  x: {
+    path: "M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z",
+  },
+  tiktok: {
+    path: "M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z",
+  },
+  whatsapp: {
+    path: "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z",
+  },
+  gmail: {
+    path: "M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z",
+  },
+  messenger: {
+    path: "M12 0C5.24 0 0 4.952 0 11.64c0 3.499 1.434 6.521 3.769 8.61a.96.96 0 0 1 .323.683l.065 2.135a.96.96 0 0 0 1.347.85l2.381-1.053a.96.96 0 0 1 .641-.046A13 13 0 0 0 12 23.28c6.76 0 12-4.952 12-11.64S18.76 0 12 0m6.806 7.44c.522-.03.971.567.63 1.094l-4.178 6.457a.707.707 0 0 1-.977.208l-3.87-2.504a.44.44 0 0 0-.49.007l-4.363 3.01c-.637.438-1.415-.317-.995-.966l4.179-6.457a.706.706 0 0 1 .977-.21l3.87 2.505c.15.097.344.094.491-.007l4.362-3.008a.7.7 0 0 1 .364-.13",
+  },
+  phone: {
+    stroke: true,
+    path: "M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384",
+  },
+  cart: {
+    stroke: true,
+    path: "m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25M16 20a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 20a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
+  },
+  location: {
+    stroke: true,
+    path: "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0M9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
+  },
+  chevron: {
+    stroke: true,
+    path: "m9 18 6-6-6-6",
+  },
+  "chevron-down": {
+    stroke: true,
+    path: "m6 9 6 6 6-6",
+  },
+  check: {
+    stroke: true,
+    path: "M20 6 9 17l-5-5",
+  },
+  send: {
+    stroke: true,
+    path: "M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04zM20.7 3.3 9.34 14.66",
+  },
+}
+</file>
+
+<file path="package.json">
+{
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "generate-routes": "tsr generate",
+    "format": "prettier --write .",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "build": "vite build",
+    "preview": "vite preview",
+    "pack": "repomix -o dara-birdnest.xml",
+    "pack:no-agents": "repomix -o dara-birdnest.xml --ignore \".agents/**\"",
+    "codebase:map": "tsx scripts/dev/codebase-map.ts",
+    "codebase:compile": "pnpm codebase:map && pnpm run pack"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-start": "^1.170.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "radix-ui": "^1.8.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.3.6"
+  },
+  "devDependencies": {
+    "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
+    "@tanstack/router-cli": "^1.132.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.0.1",
+    "codebase-map": "^0.6.1",
+    "jsdom": "^28.1.0",
+    "prettier": "^3.9.6",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.0",
+    "vitest": "^4.1.5"
+  },
+  "packageManager": "pnpm@10.32.1+sha512.a706938f0e89ac1456b6563eab4edf1d1faf3368d1191fc5c59790e96dc918e4456ab2e67d613de1043d2e8c81f87303e6b40d4ffeca9df15ef1ad567348f2be"
+}
+</file>
+
 <file path="src/routes/index.tsx">
 import { createFileRoute } from "@tanstack/react-router"
 
 import { ErrorBoundary } from "@/features/links/components/error-boundary"
 import { Profile } from "@/features/links/components/profile"
 import { TopBar } from "@/features/links/components/top-bar"
-import { UI } from "@/features/links/i18n"
+import { UI, tr } from "@/features/links/i18n"
 import { useLanguage } from "@/features/links/use-language"
 import { useLinksData } from "@/features/links/use-links-data"
 
@@ -1456,13 +1749,14 @@ function LinkPage() {
       >
         {UI[lang].skip}
       </a>
-      <div>
+      {/* A column that fills the screen: the footer is pushed to the bottom on a short page. */}
+      <div className="flex flex-1 flex-col">
         <TopBar
           lang={lang}
           logo={typeof data?.avatar === "string" ? data.avatar : undefined}
           onLang={choose}
         />
-        <main id="top" className="enter mx-auto max-w-95 text-center">
+        <main id="top" className="enter mx-auto w-full max-w-95 flex-1 text-center">
           {failed ? (
             error
           ) : (
@@ -1471,8 +1765,14 @@ function LinkPage() {
             </ErrorBoundary>
           )}
         </main>
-        <footer className="mt-8 text-center text-sm text-muted-foreground">
-          {__APP_VERSION__}
+        {/* Small print: one line, wrapping only on a narrow screen. */}
+        <footer className="mt-8 flex flex-wrap justify-center gap-x-3 text-center text-xs text-muted-foreground">
+          {/* The year is read in the browser, so it can differ from the prerendered one. */}
+          <span suppressHydrationWarning>
+            © {new Date().getFullYear()} {tr(data?.name, lang)}
+          </span>
+          <span>{UI[lang].rights}</span>
+          <span>{__APP_VERSION__}</span>
         </footer>
       </div>
     </>
@@ -1480,8 +1780,69 @@ function LinkPage() {
 }
 </file>
 
+<file path="AGENTS.md">
+# Instructions for AI agents (Claude, Codex, Cursor, etc.)
+
+Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static: a TanStack Start app (React, Tailwind CSS v4, shadcn/ui) in `src/`, prerendered at build time, reads `public/links.json` and draws the page. No server, no database. A GitHub Actions workflow builds `dist/client/` and deploys it. Read `README.md` first; it is also the guide for the person who owns the page.
+
+## Output format (always)
+
+1. **Deliver changes as one unified-diff patch file** that applies with `git apply` from the repo root. Use `a/` and `b/` paths. Do not paste whole files unless I ask for them.
+   **The file name must start with `patch`**, followed by a short description, for example `patch-add-dark-theme.patch`. If a change needs several patches, number them in apply order: `patch-1-lang.patch`, `patch-2-theme.patch`.
+2. **Verify before sending.** Apply the patch to a clean copy of the files I gave you with `git apply --check`, then run `pnpm typecheck`, `pnpm test` and `pnpm build`, and parse `public/links.json` (`node -e "JSON.parse(require('fs').readFileSync('public/links.json','utf8'))"`). Never send a patch you haven't applied.
+3. **State the base.** If the patch depends on another patch or on a file state, say so. If several patches are needed, name them and give the order.
+4. **Keep the reply short:** what changed (a few bullets), the command to apply it, and anything I must do by hand. Say plainly what you could not test, for example how the page looks on a real phone or with Khmer fonts.
+5. If something is ambiguous, ask one short question instead of guessing.
+6. If a patch fails for me, assume my files differ from yours. Ask for the failing file or the output of `git status`. Don't rewrite the patch blindly.
+
+## Commands
+
+- `pnpm install` once.
+- `pnpm dev` for local work, `pnpm build` to prerender, `pnpm preview` to serve the build, `pnpm typecheck`, `pnpm test`, `pnpm format`.
+- `pnpm run pack` writes `link-page.xml`: the whole repo in one file, for AI tools (needs Repomix installed: `pnpm add -g repomix`). `pnpm pack` is a built-in pnpm command, so always write `pnpm run pack`.
+- `pnpm codebase:map` writes `codebase-map.txt`. `pnpm codebase:compile` does the map, then the pack; if the map fails, the pack does not run.
+
+## Code map
+
+- `codebase-map.txt` (git-ignored) lists functions with their parameters and file. `scripts/dev/codebase-map.ts` was written for the old inline script, so check that it covers `src/` before relying on it. **Read it first to find where something lives, then open only the file you need** instead of reading whole files.
+- It lists names, not line numbers, and it can be stale: regenerate it after you add, rename or remove a function. It is not part of a patch.
+
+## Repomix for planning
+
+- **Every time you plan a change**, give me the repomix command for a pack that holds only the files it needs. Put it in the same reply as the plan.
+- Give it ready to run: `repomix --include "<comma-separated paths>" -o packs/<slug>.xml`. Packs go in `packs/` (git-ignored and listed in `.repomixignore`). Never overwrite `link-page.xml`; that is the full pack from `pnpm run pack`.
+- Under the command give the estimated size in tokens (characters ÷ 4, or from `repomix --token-count-tree`) and one line naming what you left out on purpose.
+- Always include `AGENTS.md`. Add `README.md` when behaviour changes, since it is updated in the same patch.
+- `.repomixignore` still applies to `--include`: a file it matches is dropped silently. Before sending the command, check each path against it, and name the line I must comment out if one is excluded.
+
+## Project rules
+
+- Keep it static: one page, prerendered, no server functions, database or auth. Ask before adding a runtime dependency. The only external requests are Google Fonts. `scripts/` is for AI tooling only and is never part of the deployed page.
+- shadcn components live in `src/components/ui/`, copied from KevinStarter. Restyle them with `className` where they are used, not by editing them.
+- Every link is checked by `safe()` in `src/features/links/links.ts`: only `https:`, `http:`, `mailto:` and `tel:` are allowed. Never loosen it, and never use `dangerouslySetInnerHTML`.
+- The page must keep working when `links.json` has a mistake (it shows a short error, not a blank page) and when JavaScript is off (a short notice).
+- `public/links.json` fields are documented in the `README.md` table. If you add or rename a field, update that table in the same patch, and keep old files working.
+- `TITLE` and `DESCRIPTION` in `src/routes/__root.tsx` are read by chat apps and search engines, which don't run scripts. Keep them in step with the page.
+- Icons follow the text colour. Brand marks are Simple Icons paths (CC0); interface icons are Lucide outlines (ISC, `stroke: true`). Add a new icon by adding its slug and path to `ICONS` in `src/features/links/icons.ts` and the slug to the README list.
+- The logo (`public/swiftlet-nest-logo.svg`) is the official one: don't redraw or recolour it.
+- Fonts: Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer text. Keep Khmer strings exactly as they are.
+- Brand colours: teal `#114c5d` and gold `#f5df91`, `#e8c04f`, `#d3a333`. The light look is the default, with the logo shown without a background box. Keep text readable and the tap targets at least 44 px high on a phone.
+- Format with `pnpm format` (Prettier: no semicolons, double quotes, 100 columns, sorted imports). Comments explain why.
+- Keep `README.md` in step with behaviour changes. Include it in the same patch, or tell me it is out of date.
+
+## Conventions from KevinStarter
+
+- Follow `.agents/rules/oklch-color-rules.md` (colours in `oklch()`; the `theme-color` hex is the one exception, for older phone browsers) and `.agents/rules/pull-request-style.md`.
+- Page logic goes in `src/features/<name>/`, shared hooks in `src/hooks/`, helpers in `src/lib/`, routes in `src/routes/`.
+- `src/routeTree.gen.ts` is generated; never edit it by hand.
+
+## Versioning
+
+- The version on the page is the deploy workflow's run number (`APP_VERSION`), filled in at build time. Never edit it by hand, and don't add another version number (`package.json`, etc.) without asking.
+</file>
+
 <file path="src/styles.css">
-@import url("https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..700&family=Red+Hat+Text:wght@400..600&family=Noto+Sans+Khmer:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..700&family=Red+Hat+Text:wght@400..600&family=Noto+Sans+Khmer:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -1578,8 +1939,8 @@ function LinkPage() {
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 4px);
   --radius-xl: calc(var(--radius) + 8px);
-  --font-sans: "Red Hat Text", "Noto Sans Khmer", system-ui, sans-serif;
-  --font-display: "Red Hat Display", "Noto Sans Khmer", system-ui, sans-serif;
+  --font-sans: "Red Hat Text", "Noto Sans Khmer", "Noto Sans TC", system-ui, sans-serif;
+  --font-display: "Red Hat Display", "Noto Sans Khmer", "Noto Sans TC", system-ui, sans-serif;
 }
 
 @layer base {
@@ -1587,7 +1948,7 @@ function LinkPage() {
     border-color: var(--border);
   }
   body {
-    @apply min-h-screen bg-background px-6 pt-6 pb-12 font-sans text-foreground sm:pt-8;
+    @apply flex min-h-dvh flex-col bg-background px-6 pt-6 pb-[max(3rem,env(safe-area-inset-bottom))] font-sans text-foreground sm:pt-8;
     line-height: 1.6;
   }
   button:not(:disabled) {
@@ -1606,6 +1967,11 @@ function LinkPage() {
 :root[lang="km"] .t,
 :root[lang="km"] .n {
   line-height: 1.6;
+}
+
+/* Chinese has no word gaps to tighten: no negative tracking on the heading. */
+:root[lang="zh-Hant"] h1 {
+  letter-spacing: 0;
 }
 
 /* One entrance on first load: the name rises, then everything else follows. */
@@ -1637,153 +2003,72 @@ function LinkPage() {
 }
 </file>
 
-<file path="package.json">
-{
-  "type": "module",
-  "scripts": {
-    "dev": "vite dev",
-    "generate-routes": "tsr generate",
-    "format": "prettier --write .",
-    "typecheck": "tsc",
-    "test": "vitest run",
-    "build": "vite build",
-    "preview": "vite preview",
-    "pack": "repomix -o dara-birdnest.xml",
-    "pack:no-agents": "repomix -o dara-birdnest.xml --ignore \".agents/**\"",
-    "codebase:map": "tsx scripts/dev/codebase-map.ts",
-    "codebase:compile": "pnpm codebase:map && pnpm run pack"
-  },
-  "dependencies": {
-    "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/react-router": "^1.171.0",
-    "@tanstack/react-start": "^1.170.1",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "radix-ui": "^1.8.4",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "tailwind-merge": "^3.7.3",
-    "tailwindcss": "^4.3.5",
-    "tw-animate-css": "^1.3.6"
-  },
-  "devDependencies": {
-    "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
-    "@tanstack/router-cli": "^1.132.0",
-    "@types/node": "^22.20.8",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.0.1",
-    "codebase-map": "^0.6.1",
-    "jsdom": "^28.1.0",
-    "prettier": "^3.9.6",
-    "prettier-plugin-tailwindcss": "^0.8.1",
-    "tsx": "^4.23.15",
-    "typescript": "^6.0.2",
-    "vite": "^8.0.0",
-    "vitest": "^4.1.5"
-  },
-  "packageManager": "pnpm@10.32.1+sha512.a706938f0e89ac1456b6563eab4edf1d1faf3368d1191fc5c59790e96dc918e4456ab2e67d613de1043d2e8c81f87303e6b40d4ffeca9df15ef1ad567348f2be"
-}
-</file>
-
 <file path="public/links.json">
 {
-   "defaultLang": "km",
+  "defaultLang": "km",
   "name": {
     "en": "Dara Bird's Nest",
+    "zh": "Dara 燕窩",
     "km": "តារា ទឹកត្រចៀកកាំធម្មជាតិ"
   },
   "bio": {
     "en": "Bird's nest and natural swiftlet saliva, freshly steamed.\nNo preservatives. Made fresh as soon as you order.",
-    "km": "មានលក់សំបុកត្រចៀកកាំ\nនិងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ\nមិនមានដាក់សារធាតុរក្សាទុក កម្មង់ភ្លាម ធ្វើភ្លាមជូន"
+    "zh": "臻選天然燕窩，匠心鮮燉。\n不添加防腐劑，每份下單後新鮮燉製。",
+    "km": "មានលក់សំបុកត្រចៀកកាំ\nនិងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ\nមិនមានដាក់សារធាតុរក្សាទុក\nកម្មង់ភ្លាម ធ្វើភ្លាមជូន"
   },
   "avatar": "swiftlet-nest-logo.svg",
   "links": [
     {
-      "title": {
-        "en": "Call to order",
-        "km": "ទូរស័ព្ទកម្មង់"
+      "heading": {
+        "en": "Call to Order",
+        "km": "ទូរស័ព្ទកម្មង់",
+        "zh": "電話訂購"
       },
-      "note": "096 61 88 083",
+      "title": "Smart",
+      "note": "096 828 8646",
       "icon": "phone",
-      "url": "tel:+855966188083",
+      "url": "tel:+855968288646",
+      "primary": true
+    },
+    {
+      "title": "Metfone",
+      "note": "097 736 1585",
+      "icon": "phone",
+      "url": "tel:+855977361585",
       "primary": true
     }
   ],
   "socials": [
-    { "label": "Facebook page: dara.birdnest", "icon": "facebook", "url": "https://www.facebook.com/dara.birdnest" },
-    { "label": "Instagram: @dara.birdnest", "icon": "instagram", "url": "https://www.instagram.com/dara.birdnest" },
-    { "label": "Tik Tok: @dara.birdnest", "icon": "tiktok", "url": "https://www.tiktok.com/@dara.birdnest" },
-    { "label": "096 61 88 083", "icon": "phone", "url": "tel:+855966188083" }
+    {
+      "title": {
+        "en": "Facebook Page",
+        "km": "ទំព័រ Facebook",
+        "zh": "Facebook 官方專頁"
+      },
+      "note": "@dara.birdnest",
+      "icon": "facebook",
+      "url": "https://www.facebook.com/dara.birdnest"
+    },
+    {
+      "title": "Instagram",
+      "note": "@dara.birdnest",
+      "icon": "instagram",
+      "url": "https://www.instagram.com/dara.birdnest"
+    },
+    {
+      "title": "TikTok",
+      "note": "@dara.birdnest",
+      "icon": "tiktok",
+      "url": "https://www.tiktok.com/@dara.birdnest"
+    }
   ]
 }
-</file>
-
-<file path="AGENTS.md">
-# Instructions for AI agents (Claude, Codex, Cursor, etc.)
-
-Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static: a TanStack Start app (React, Tailwind CSS v4, shadcn/ui) in `src/`, prerendered at build time, reads `public/links.json` and draws the page. No server, no database. A GitHub Actions workflow builds `dist/client/` and deploys it. Read `README.md` first; it is also the guide for the person who owns the page.
-
-## Output format (always)
-
-1. **Deliver changes as one unified-diff patch file** that applies with `git apply` from the repo root. Use `a/` and `b/` paths. Do not paste whole files unless I ask for them.
-   **The file name must start with `patch`**, followed by a short description, for example `patch-add-dark-theme.patch`. If a change needs several patches, number them in apply order: `patch-1-lang.patch`, `patch-2-theme.patch`.
-2. **Verify before sending.** Apply the patch to a clean copy of the files I gave you with `git apply --check`, then run `pnpm typecheck`, `pnpm test` and `pnpm build`, and parse `public/links.json` (`node -e "JSON.parse(require('fs').readFileSync('public/links.json','utf8'))"`). Never send a patch you haven't applied.
-3. **State the base.** If the patch depends on another patch or on a file state, say so. If several patches are needed, name them and give the order.
-4. **Keep the reply short:** what changed (a few bullets), the command to apply it, and anything I must do by hand. Say plainly what you could not test, for example how the page looks on a real phone or with Khmer fonts.
-5. If something is ambiguous, ask one short question instead of guessing.
-6. If a patch fails for me, assume my files differ from yours. Ask for the failing file or the output of `git status`. Don't rewrite the patch blindly.
-
-## Commands
-
-- `pnpm install` once.
-- `pnpm dev` for local work, `pnpm build` to prerender, `pnpm preview` to serve the build, `pnpm typecheck`, `pnpm test`, `pnpm format`.
-- `pnpm run pack` writes `link-page.xml`: the whole repo in one file, for AI tools (needs Repomix installed: `pnpm add -g repomix`). `pnpm pack` is a built-in pnpm command, so always write `pnpm run pack`.
-- `pnpm codebase:map` writes `codebase-map.txt`. `pnpm codebase:compile` does the map, then the pack; if the map fails, the pack does not run.
-
-## Code map
-
-- `codebase-map.txt` (git-ignored) lists functions with their parameters and file. `scripts/dev/codebase-map.ts` was written for the old inline script, so check that it covers `src/` before relying on it. **Read it first to find where something lives, then open only the file you need** instead of reading whole files.
-- It lists names, not line numbers, and it can be stale: regenerate it after you add, rename or remove a function. It is not part of a patch.
-
-## Repomix for planning
-
-- **Every time you plan a change**, give me the repomix command for a pack that holds only the files it needs. Put it in the same reply as the plan.
-- Give it ready to run: `repomix --include "<comma-separated paths>" -o packs/<slug>.xml`. Packs go in `packs/` (git-ignored and listed in `.repomixignore`). Never overwrite `link-page.xml`; that is the full pack from `pnpm run pack`.
-- Under the command give the estimated size in tokens (characters ÷ 4, or from `repomix --token-count-tree`) and one line naming what you left out on purpose.
-- Always include `AGENTS.md`. Add `README.md` when behaviour changes, since it is updated in the same patch.
-- `.repomixignore` still applies to `--include`: a file it matches is dropped silently. Before sending the command, check each path against it, and name the line I must comment out if one is excluded.
-
-## Project rules
-
-- Keep it static: one page, prerendered, no server functions, database or auth. Ask before adding a runtime dependency. The only external requests are Google Fonts. `scripts/` is for AI tooling only and is never part of the deployed page.
-- shadcn components live in `src/components/ui/`, copied from KevinStarter. Restyle them with `className` where they are used, not by editing them.
-- Every link is checked by `safe()` in `src/features/links/links.ts`: only `https:`, `http:`, `mailto:` and `tel:` are allowed. Never loosen it, and never use `dangerouslySetInnerHTML`.
-- The page must keep working when `links.json` has a mistake (it shows a short error, not a blank page) and when JavaScript is off (a short notice).
-- `public/links.json` fields are documented in the `README.md` table. If you add or rename a field, update that table in the same patch, and keep old files working.
-- `TITLE` and `DESCRIPTION` in `src/routes/__root.tsx` are read by chat apps and search engines, which don't run scripts. Keep them in step with the page.
-- Icons follow the text colour. Brand marks are Simple Icons paths (CC0); interface icons are Lucide outlines (ISC, `stroke: true`). Add a new icon by adding its slug and path to `ICONS` in `src/features/links/icons.ts` and the slug to the README list.
-- The logo (`public/swiftlet-nest-logo.svg`) is the official one: don't redraw or recolour it.
-- Fonts: Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer text. Keep Khmer strings exactly as they are.
-- Brand colours: teal `#114c5d` and gold `#f5df91`, `#e8c04f`, `#d3a333`. The light look is the default, with the logo shown without a background box. Keep text readable and the tap targets at least 44 px high on a phone.
-- Format with `pnpm format` (Prettier: no semicolons, double quotes, 100 columns, sorted imports). Comments explain why.
-- Keep `README.md` in step with behaviour changes. Include it in the same patch, or tell me it is out of date.
-
-## Conventions from KevinStarter
-
-- Follow `.agents/rules/oklch-color-rules.md` (colours in `oklch()`; the `theme-color` hex is the one exception, for older phone browsers) and `.agents/rules/pull-request-style.md`.
-- Page logic goes in `src/features/<name>/`, shared hooks in `src/hooks/`, helpers in `src/lib/`, routes in `src/routes/`.
-- `src/routeTree.gen.ts` is generated; never edit it by hand.
-
-## Versioning
-
-- The version on the page is the deploy workflow's run number (`APP_VERSION`), filled in at build time. Never edit it by hand, and don't add another version number (`package.json`, etc.) without asking.
 </file>
 
 <file path="README.md">
 # Link page on GitHub Pages
 
-A link-in-bio page in English and Khmer, with a light and dark theme. It runs entirely on GitHub: no server, no database. It follows the [KevinStarter](https://github.com/OpenK3vin/KevinStarter) setup (TanStack Start, React, Tailwind CSS, shadcn/ui), prerendered to static files by a GitHub Actions workflow.
+A link-in-bio page in English, Khmer and Chinese, with a light and dark theme. It runs entirely on GitHub: no server, no database. It follows the [KevinStarter](https://github.com/OpenK3vin/KevinStarter) setup (TanStack Start, React, Tailwind CSS, shadcn/ui), prerendered to static files by a GitHub Actions workflow.
 
 ## Set up (about 5 minutes)
 
@@ -1803,35 +2088,37 @@ Needs Node 22.12 or newer and pnpm.
 
 ## Check which version is live
 
-The page shows a version such as `v12` at the bottom. It should match the newest green run in the **Actions** tab, titled `Deploy v12`. The number is the workflow's run number, so it goes up by itself. Local builds show `dev`. If the page shows an older number, wait for the run to finish, then reload; GitHub Pages can be cached for about 10 minutes.
+The footer, always at the bottom of the screen, shows `© year`, the page name from `links.json` and "All rights reserved", then a version such as `v12`. It should match the newest green run in the **Actions** tab, titled `Deploy v12`. The number is the workflow's run number, so it goes up by itself. Local builds show `dev`. If the page shows an older number, wait for the run to finish, then reload; GitHub Pages can be cached for about 10 minutes.
 
 ## Edit your links
 
 Open `public/links.json` on GitHub, click the pencil icon, change it, and commit. The page updates in about a minute. This also works in the GitHub mobile app.
 
-| Field         | What it does                                                                                                                                                                                       |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultLang` | `"en"` or `"km"`: the language for visitors who haven't chosen one                                                                                                                                 |
-| `name`, `bio` | The heading and the line under it                                                                                                                                                                  |
-| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                                                               |
-| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`                                                                                                         |
-| `primary`     | `true` on one link fills it with the accent colour. Use it once                                                                                                                                    |
-| `socials[]`   | Cards under the links, one per account, in the same style. Needs `title` and `url` (the older name `label` also works). Optional: `icon`, `note` (a smaller second line, such as the account name) |
-| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `send`, `chevron`                       |
+| Field         | What it does                                                                                                                                                                                                                            |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultLang` | `"en"`, `"km"` or `"zh"`: the language for visitors who haven't chosen one                                                                                                                                                              |
+| `name`, `bio` | The heading and the line under it                                                                                                                                                                                                       |
+| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                                                                                                    |
+| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`, `inline`, `heading`                                                                                                                         |
+| `primary`     | `true` on one link fills it with the accent colour. Use it for the main action; put it on two rows when both matter equally, such as two phone numbers. It shows as a pill with the title and note on one line (`Smart · 096 828 8646`) |
+| `inline`      | `true` gives a row the same pill and one-line look without the fill, for a quieter button under a primary one                                                                                                                           |
+| `heading`     | A small label above that row, such as "Call to order" above two phone numbers. Put it on the first row of the group                                                                                                                     |
+| `socials[]`   | Cards under the links, one per account, in the same style. Needs `title` and `url` (the older name `label` also works). Optional: `icon`, `note` (a smaller second line, such as the account name)                                      |
+| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `send`, `chevron`, `chevron-down`, `check`                                   |
 
 Allowed link types are `https:`, `http:`, `mailto:` and `tel:`; anything else is skipped. If the page shows an error after an edit, look for a missing comma or quote in `links.json`.
 
-## Two languages
+## Three languages
 
 Any text field (`name`, `bio`, `title`, `note`, `label`) can be plain text or one entry per language:
 
 ```json
-"title": { "en": "Visit my website", "km": "ចូលមើលគេហទំព័ររបស់ខ្ញុំ" }
+"title": { "en": "Visit my website", "km": "ចូលមើលគេហទំព័ររបស់ខ្ញុំ", "zh": "訪問我的網站" }
 ```
 
-Plain text shows in both languages. If one language is missing, the English text is used. The Khmer in the template is a draft; have a Khmer speaker check it before you publish.
+Plain text shows in both languages. If one language is missing, the English text is used. The Khmer and Chinese (Traditional) in the template are drafts; have a speaker of each check them before you publish.
 
-The visitor picks a language with the EN / ខ្មែរ buttons, and the choice is remembered on their device. Without a choice, a phone set to Khmer opens in Khmer; everyone else gets `defaultLang`. To send someone straight to Khmer, share the link with `?lang=km` on the end.
+The visitor picks a language from the dropdown at the top left (ខ្មែរ, English, 中文, each with its flag), and the choice is remembered on their device. Without a choice, a phone set to Khmer or Chinese opens in that language; everyone else gets `defaultLang`. To send someone straight to a language, share the link with `?lang=km` (or `en`, `zh`) on the end.
 
 ## Colours and theme
 
@@ -1849,9 +2136,9 @@ Set your domain, such as `links.example.com`, under **Settings → Pages → Cus
 
 - GitHub Pages is static, so there are no click counts. Add a privacy-friendly analytics script to `scripts` in `src/routes/__root.tsx` if you need them.
 - The page is drawn with a script, so the page shows only a short notice if JavaScript is off.
-- Fonts are Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer text, loaded from Google Fonts.
+- Fonts are Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer and Noto Sans TC (Traditional Chinese) for Chinese text, loaded from Google Fonts.
 
-Brand icons are from [Simple Icons](https://simpleicons.org) (CC0); phone, cart, location and send are from [Lucide](https://lucide.dev) (ISC).
+Brand icons are from [Simple Icons](https://simpleicons.org) (CC0); phone, cart, location, send, chevron and check are from [Lucide](https://lucide.dev) (ISC).
 </file>
 
 </files>

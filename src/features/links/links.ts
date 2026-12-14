@@ -72,3 +72,17 @@ export function visibleSocials(items: Item[] | undefined, lang: Lang): VisibleSo
     return url && title ? [{ ...s, url, title, note: tr(s.note, lang) }] : []
   })
 }
+
+const isPhoneButton = (l: VisibleLink) => Boolean(l.primary) && /^tel:/i.test(l.url)
+
+// Neighbouring primary phone rows share one block. A heading starts a new block.
+export function groupLinks(links: VisibleLink[]) {
+  const groups: { phone: boolean; links: VisibleLink[] }[] = []
+  for (const link of links) {
+    const phone = isPhoneButton(link)
+    const last = groups.at(-1)
+    if (phone && last?.phone && !link.heading) last.links.push(link)
+    else groups.push({ phone, links: [link] })
+  }
+  return groups
+}
