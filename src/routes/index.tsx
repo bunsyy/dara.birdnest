@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { ErrorBoundary } from "@/features/links/components/error-boundary"
 import { Profile } from "@/features/links/components/profile"
 import { TopBar } from "@/features/links/components/top-bar"
-import { UI } from "@/features/links/i18n"
+import { UI, tr } from "@/features/links/i18n"
 import { useLanguage } from "@/features/links/use-language"
 import { useLinksData } from "@/features/links/use-links-data"
 
@@ -23,13 +23,14 @@ function LinkPage() {
       >
         {UI[lang].skip}
       </a>
-      <div>
+      {/* A column that fills the screen: the footer is pushed to the bottom on a short page. */}
+      <div className="flex flex-1 flex-col">
         <TopBar
           lang={lang}
           logo={typeof data?.avatar === "string" ? data.avatar : undefined}
           onLang={choose}
         />
-        <main id="top" className="enter mx-auto max-w-95 text-center">
+        <main id="top" className="enter mx-auto w-full max-w-95 flex-1 text-center">
           {failed ? (
             error
           ) : (
@@ -38,8 +39,13 @@ function LinkPage() {
             </ErrorBoundary>
           )}
         </main>
-        <footer className="mt-8 text-center text-sm text-muted-foreground">
-          {__APP_VERSION__}
+        <footer className="mt-8 grid gap-1 text-center text-sm text-muted-foreground">
+          {/* The year is read in the browser, so it can differ from the prerendered one. */}
+          <p suppressHydrationWarning>
+            © {new Date().getFullYear()} {tr(data?.name, lang)}
+          </p>
+          <p>{UI[lang].rights}</p>
+          <p>{__APP_VERSION__}</p>
         </footer>
       </div>
     </>

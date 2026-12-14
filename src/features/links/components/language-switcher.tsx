@@ -24,7 +24,7 @@ export function LanguageSwitcher({ lang, onLang }: { lang: Lang; onLang: (l: Lan
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
-          className="h-11 gap-2 rounded-lg px-3 has-[>svg]:px-3"
+          className="h-11 gap-2 rounded-lg px-3 text-base has-[>svg]:px-3"
           aria-label={UI[lang].language}
         >
           <Flag lang={current.code} />
@@ -39,7 +39,7 @@ export function LanguageSwitcher({ lang, onLang }: { lang: Lang; onLang: (l: Lan
           aria-label={UI[lang].language}
         >
           {LANGS.map((l) => (
-            <DropdownMenuRadioItem key={l.code} value={l.code} lang={l.tag}>
+            <DropdownMenuRadioItem key={l.code} value={l.code} lang={l.tag} className="text-base">
               <Flag lang={l.code} />
               {l.name}
               <BrandIcon

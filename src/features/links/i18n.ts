@@ -13,6 +13,7 @@ export const UI = {
   en: {
     skip: "Skip to links",
     language: "Language",
+    rights: "All rights reserved.",
     toDark: "Switch to dark mode",
     toLight: "Switch to light mode",
     error:
@@ -21,6 +22,7 @@ export const UI = {
   km: {
     skip: "រំលងទៅតំណភ្ជាប់",
     language: "ភាសា",
+    rights: "រក្សាសិទ្ធិគ្រប់យ៉ាង។",
     toDark: "ប្ដូរទៅរបៀបងងឹត",
     toLight: "ប្ដូរទៅរបៀបភ្លឺ",
     error:
@@ -29,6 +31,7 @@ export const UI = {
   zh: {
     skip: "跳到連結",
     language: "語言",
+    rights: "版權所有。",
     toDark: "切換到深色模式",
     toLight: "切換到淺色模式",
     error:

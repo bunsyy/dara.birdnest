@@ -11,7 +11,7 @@ export function LinkCard({ link, chevron }: { link: VisibleLink; chevron?: boole
       asChild
       variant={primary ? "default" : "secondary"}
       className={cn(
-        "h-auto min-h-12 w-full gap-3 rounded-xl border px-4 py-2.5 text-[15px] whitespace-normal has-[>svg]:px-4",
+        "h-auto min-h-12 w-full gap-3 rounded-xl border px-4 py-2.5 text-base whitespace-normal has-[>svg]:px-4",
         "hover:-translate-y-0.5 hover:shadow-lift active:translate-y-px active:scale-[0.985] active:shadow-none",
         primary
           ? "justify-center border-primary text-center font-semibold hover:border-primary-hover hover:bg-primary-hover"
@@ -28,7 +28,7 @@ export function LinkCard({ link, chevron }: { link: VisibleLink; chevron?: boole
             <span
               className={cn(
                 "n block leading-snug",
-                !primary && "mt-1 text-[13px] font-normal text-muted-foreground",
+                !primary && "mt-1 text-sm font-normal text-muted-foreground",
               )}
             >
               {note}
