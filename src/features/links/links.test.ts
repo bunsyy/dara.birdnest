@@ -42,6 +42,25 @@ describe("visibleLinks", () => {
   })
 })
 
+describe("visibleLinks: heading and inline", () => {
+  it("translates the heading, keeps inline, and leaves a missing heading out", () => {
+    const rows = visibleLinks(
+      [
+        {
+          url: "tel:+85512",
+          title: "Smart",
+          heading: { en: "Call to order", km: "ទូរស័ព្ទកម្មង់" },
+        },
+        { url: "tel:+85513", title: "Metfone", inline: true },
+      ],
+      "km",
+    )
+    expect(rows[0].heading).toBe("ទូរស័ព្ទកម្មង់")
+    expect(rows[1].heading).toBeUndefined()
+    expect(rows[1].inline).toBe(true)
+  })
+})
+
 describe("visibleSocials", () => {
   it("drops rows without a title, and accepts a missing list", () => {
     expect(visibleSocials([{ url: "tel:+85512" }], "en")).toEqual([])

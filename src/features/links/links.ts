@@ -5,8 +5,12 @@ export type Item = {
   title?: Text
   note?: Text
   label?: Text
+  // A small label shown above this row, such as "Call to order" above two phone numbers.
+  heading?: Text
   icon?: string
   primary?: boolean
+  // One centred line, "title · note", in a pill. `primary` rows always look like this.
+  inline?: boolean
 }
 
 export type Data = {
@@ -36,10 +40,11 @@ export function linkProps(url: string) {
     : { href: url }
 }
 
-export type VisibleLink = Omit<Item, "url" | "title" | "note"> & {
+export type VisibleLink = Omit<Item, "url" | "title" | "note" | "heading"> & {
   url: string
   title: string
   note: string
+  heading?: string
 }
 
 export type VisibleSocial = Omit<Item, "url" | "title" | "label" | "note"> & {
@@ -53,7 +58,9 @@ export function visibleLinks(items: Item[] | undefined, lang: Lang): VisibleLink
   return (items || []).flatMap((l) => {
     const url = safe(l.url)
     const title = tr(l.title, lang)
-    return url && title ? [{ ...l, url, title, note: tr(l.note, lang) }] : []
+    return url && title
+      ? [{ ...l, url, title, note: tr(l.note, lang), heading: tr(l.heading, lang) || undefined }]
+      : []
   })
 }
 
