@@ -1,49 +1,17 @@
-import { useEffect, useState } from "react"
-
 import { createFileRoute } from "@tanstack/react-router"
 
 import { ErrorBoundary } from "@/features/links/components/error-boundary"
 import { Profile } from "@/features/links/components/profile"
 import { TopBar } from "@/features/links/components/top-bar"
-import { UI, isLang, type Lang } from "@/features/links/i18n"
-import type { Data } from "@/features/links/links"
-import { get, put } from "@/lib/storage"
-
-// ?lang=km in the link wins, then the saved choice.
-function explicitLang(): Lang | null {
-  const q = new URLSearchParams(location.search).get("lang")
-  if (isLang(q)) return q
-  const saved = get("lang")
-  return isLang(saved) ? saved : null
-}
-
-const khmerBrowser = () => /^km/i.test(navigator.language || "")
+import { UI, tr } from "@/features/links/i18n"
+import { useLanguage } from "@/features/links/use-language"
+import { useLinksData } from "@/features/links/use-links-data"
 
 export const Route = createFileRoute("/")({ component: LinkPage })
 
 function LinkPage() {
-  // The prerendered HTML is Khmer; the visitor's language is applied after it loads.
-  const [lang, setLang] = useState<Lang>("km")
-  const [data, setData] = useState<Data | null>(null)
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    document.documentElement.lang = lang
-  }, [lang])
-
-  useEffect(() => {
-    setLang(explicitLang() || (khmerBrowser() ? "km" : "en"))
-    fetch(`${import.meta.env.BASE_URL}links.json`, { cache: "no-cache" })
-      .then((r) => {
-        if (!r.ok) throw new Error(String(r.status))
-        return r.json()
-      })
-      .then((d: Data) => {
-        if (!explicitLang() && !khmerBrowser() && isLang(d.defaultLang)) setLang(d.defaultLang)
-        setData(d)
-      })
-      .catch(() => setFailed(true))
-  }, [])
+  const { data, failed } = useLinksData()
+  const { lang, choose } = useLanguage(data?.defaultLang)
 
   const error = <p className="rounded-xl border border-border-strong p-6">{UI[lang].error}</p>
 
@@ -55,16 +23,14 @@ function LinkPage() {
       >
         {UI[lang].skip}
       </a>
-      <div>
+      {/* A column that fills the screen: the footer is pushed to the bottom on a short page. */}
+      <div className="flex flex-1 flex-col">
         <TopBar
           lang={lang}
           logo={typeof data?.avatar === "string" ? data.avatar : undefined}
-          onLang={(l) => {
-            put("lang", l)
-            setLang(l)
-          }}
+          onLang={choose}
         />
-        <main id="top" className="enter mx-auto max-w-95 text-center">
+        <main id="top" className="enter mx-auto w-full max-w-95 flex-1 text-center">
           {failed ? (
             error
           ) : (
@@ -73,8 +39,14 @@ function LinkPage() {
             </ErrorBoundary>
           )}
         </main>
-        <footer className="mt-8 text-center text-sm text-muted-foreground">
-          {__APP_VERSION__}
+        {/* Small print: one line, wrapping only on a narrow screen. */}
+        <footer className="mt-8 flex flex-wrap justify-center gap-x-3 text-center text-xs text-muted-foreground">
+          {/* The year is read in the browser, so it can differ from the prerendered one. */}
+          <span suppressHydrationWarning>
+            © {new Date().getFullYear()} {tr(data?.name, lang)}
+          </span>
+          <span>{UI[lang].rights}</span>
+          <span>{__APP_VERSION__}</span>
         </footer>
       </div>
     </>

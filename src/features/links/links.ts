@@ -42,7 +42,11 @@ export type VisibleLink = Omit<Item, "url" | "title" | "note"> & {
   note: string
 }
 
-export type VisibleSocial = Omit<Item, "url" | "label"> & { url: string; label: string }
+export type VisibleSocial = Omit<Item, "url" | "title" | "label" | "note"> & {
+  url: string
+  title: string
+  note: string
+}
 
 // A row needs a safe URL and some text; anything else is left out.
 export function visibleLinks(items: Item[] | undefined, lang: Lang): VisibleLink[] {
@@ -56,7 +60,8 @@ export function visibleLinks(items: Item[] | undefined, lang: Lang): VisibleLink
 export function visibleSocials(items: Item[] | undefined, lang: Lang): VisibleSocial[] {
   return (items || []).flatMap((s) => {
     const url = safe(s.url)
-    const label = tr(s.label, lang)
-    return url && label ? [{ ...s, url, label }] : []
+    // `title` matches links[]; `label` is the older name and still works.
+    const title = tr(s.title, lang) || tr(s.label, lang)
+    return url && title ? [{ ...s, url, title, note: tr(s.note, lang) }] : []
   })
 }

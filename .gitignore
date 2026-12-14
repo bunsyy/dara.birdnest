@@ -4,7 +4,6 @@ codebase-map.txt
 pack-*.txt
 packs/
 dist/
-dist/
 .output
 .tanstack
 .nitro

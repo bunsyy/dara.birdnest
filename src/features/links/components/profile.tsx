@@ -1,7 +1,7 @@
 import { step } from "@/features/links/animation"
 import { LinkList } from "@/features/links/components/link-list"
 import { ProfileHeader } from "@/features/links/components/profile-header"
-import { SocialRow } from "@/features/links/components/social-row"
+import { SocialList } from "@/features/links/components/social-list"
 import { tr, type Lang } from "@/features/links/i18n"
 import { visibleLinks, visibleSocials, type Data } from "@/features/links/links"
 import { useDocumentMeta } from "@/features/links/use-document-meta"
@@ -19,7 +19,7 @@ export function Profile({ data, lang }: { data: Data; lang: Lang }) {
     <>
       <ProfileHeader avatar={data.avatar} name={name} bio={bio} />
       <LinkList links={links} />
-      <SocialRow socials={socials} style={step(links.length + 1)} />
+      <SocialList socials={socials} style={step(links.length + 1)} />
     </>
   )
 }

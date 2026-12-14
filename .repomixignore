@@ -4,9 +4,11 @@ pnpm-lock.yaml
 codebase-map.txt
 packs/
 scripts/
+src/routeTree.gen.ts
 
 *.svg
 **/*.svg
 
 # Build output
 dist/
+

@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..700&family=Red+Hat+Text:wght@400..600&family=Noto+Sans+Khmer:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..700&family=Red+Hat+Text:wght@400..600&family=Noto+Sans+Khmer:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -95,8 +95,8 @@
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 4px);
   --radius-xl: calc(var(--radius) + 8px);
-  --font-sans: "Red Hat Text", "Noto Sans Khmer", system-ui, sans-serif;
-  --font-display: "Red Hat Display", "Noto Sans Khmer", system-ui, sans-serif;
+  --font-sans: "Red Hat Text", "Noto Sans Khmer", "Noto Sans TC", system-ui, sans-serif;
+  --font-display: "Red Hat Display", "Noto Sans Khmer", "Noto Sans TC", system-ui, sans-serif;
 }
 
 @layer base {
@@ -104,7 +104,7 @@
     border-color: var(--border);
   }
   body {
-    @apply min-h-screen bg-background px-6 pt-6 pb-12 font-sans text-foreground sm:pt-8;
+    @apply flex min-h-dvh flex-col bg-background px-6 pt-6 pb-[max(3rem,env(safe-area-inset-bottom))] font-sans text-foreground sm:pt-8;
     line-height: 1.6;
   }
   button:not(:disabled) {
@@ -123,6 +123,11 @@
 :root[lang="km"] .t,
 :root[lang="km"] .n {
   line-height: 1.6;
+}
+
+/* Chinese has no word gaps to tighten: no negative tracking on the heading. */
+:root[lang="zh-Hant"] h1 {
+  letter-spacing: 0;
 }
 
 /* One entrance on first load: the name rises, then everything else follows. */
