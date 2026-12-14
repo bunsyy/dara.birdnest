@@ -31,8 +31,10 @@ Open `public/links.json` on GitHub, click the pencil icon, change it, and commit
 | `defaultLang` | `"en"`, `"km"` or `"zh"`: the language for visitors who haven't chosen one                                                                                                                            |
 | `name`, `bio` | The heading and the line under it                                                                                                                                                                     |
 | `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                                                                  |
-| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`                                                                                                            |
-| `primary`     | `true` on one link fills it with the accent colour. Use it once                                                                                                                                       |
+| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`, `inline`, `heading`                                                                                       |
+| `primary`     | `true` fills a link with the accent colour, as a one-line pill. Use it for the main action, or on two when both matter. Neighbouring `primary` phone rows share one block, two to a row               |
+| `inline`      | `true` gives a row the same pill and one-line look without the fill, for a quieter button under a primary one                                                                                         |
+| `heading`     | A small label above that row, such as "Call to order" above two phone numbers. Put it on the first row of the group                                                                                   |
 | `socials[]`   | Cards under the links, one per account, in the same style. Needs `title` and `url` (the older name `label` also works). Optional: `icon`, `note` (a smaller second line, such as the account name)    |
 | `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `send`, `chevron`, `chevron-down`, `check` |
 

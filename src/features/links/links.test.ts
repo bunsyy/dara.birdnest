@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest"
 
 import { tr } from "@/features/links/i18n"
-import { safe, visibleLinks, visibleSocials } from "@/features/links/links"
+import { groupLinks, safe, visibleLinks, visibleSocials } from "@/features/links/links"
 
 describe("safe", () => {
   it("allows web, mail and phone links", () => {
@@ -42,6 +42,25 @@ describe("visibleLinks", () => {
   })
 })
 
+describe("visibleLinks: heading and inline", () => {
+  it("translates the heading, keeps inline, and leaves a missing heading out", () => {
+    const rows = visibleLinks(
+      [
+        {
+          url: "tel:+85512",
+          title: "Smart",
+          heading: { en: "Call to order", km: "ទូរស័ព្ទកម្មង់" },
+        },
+        { url: "tel:+85513", title: "Metfone", inline: true },
+      ],
+      "km",
+    )
+    expect(rows[0].heading).toBe("ទូរស័ព្ទកម្មង់")
+    expect(rows[1].heading).toBeUndefined()
+    expect(rows[1].inline).toBe(true)
+  })
+})
+
 describe("visibleSocials", () => {
   it("drops rows without a title, and accepts a missing list", () => {
     expect(visibleSocials([{ url: "tel:+85512" }], "en")).toEqual([])
@@ -64,5 +83,20 @@ describe("visibleSocials", () => {
       ["Old style: @b", ""],
       ["New", ""],
     ])
+  })
+})
+
+describe("groupLinks", () => {
+  const row = (url: string, extra = {}) => ({ url, title: "T", note: "", primary: true, ...extra })
+  const sizes = (rows: ReturnType<typeof row>[]) => groupLinks(rows).map((g) => g.links.length)
+
+  it("joins neighbouring primary phone rows", () => {
+    expect(sizes([row("tel:1"), row("tel:2"), row("tel:3")])).toEqual([3])
+  })
+
+  it("keeps other rows apart, and starts a new block at a heading", () => {
+    expect(sizes([row("tel:1"), row("https://a.example"), row("tel:2")])).toEqual([1, 1, 1])
+    expect(sizes([row("tel:1"), row("tel:2", { heading: "Shop" })])).toEqual([1, 1])
+    expect(sizes([row("tel:1", { primary: false }), row("tel:2")])).toEqual([1, 1])
   })
 })

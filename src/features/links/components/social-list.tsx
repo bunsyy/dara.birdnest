@@ -9,7 +9,7 @@ export function SocialList({ socials, style }: { socials: VisibleSocial[]; style
   if (socials.length === 0) return null
 
   return (
-    <ul className="socials mt-6 grid gap-2.5" style={style}>
+    <ul className="socials mt-6 grid gap-2" style={style}>
       {socials.map((s, i) => (
         <li key={i}>
           <LinkCard link={{ url: s.url, title: s.title, note: s.note, icon: s.icon }} chevron />

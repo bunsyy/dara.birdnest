@@ -13,14 +13,22 @@
   "avatar": "swiftlet-nest-logo.svg",
   "links": [
     {
-      "title": {
-        "en": "Call to order",
-        "zh": "電話訂購",
-        "km": "ទូរស័ព្ទកម្មង់"
+      "heading": {
+        "en": "Call to Order",
+        "km": "ទូរស័ព្ទកម្មង់",
+        "zh": "電話訂購"
       },
-      "note": "096 61 88 083",
+      "title": "Smart",
+      "note": "096 828 8646",
       "icon": "phone",
-      "url": "tel:+855966188083",
+      "url": "tel:+855968288646",
+      "primary": true
+    },
+    {
+      "title": "Metfone",
+      "note": "097 736 1585",
+      "icon": "phone",
+      "url": "tel:+855977361585",
       "primary": true
     }
   ],

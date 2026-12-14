@@ -5,8 +5,12 @@ export type Item = {
   title?: Text
   note?: Text
   label?: Text
+  // A small label shown above this row, such as "Call to order" above two phone numbers.
+  heading?: Text
   icon?: string
   primary?: boolean
+  // One centred line, "title · note", in a pill. `primary` rows always look like this.
+  inline?: boolean
 }
 
 export type Data = {
@@ -36,10 +40,11 @@ export function linkProps(url: string) {
     : { href: url }
 }
 
-export type VisibleLink = Omit<Item, "url" | "title" | "note"> & {
+export type VisibleLink = Omit<Item, "url" | "title" | "note" | "heading"> & {
   url: string
   title: string
   note: string
+  heading?: string
 }
 
 export type VisibleSocial = Omit<Item, "url" | "title" | "label" | "note"> & {
@@ -53,7 +58,9 @@ export function visibleLinks(items: Item[] | undefined, lang: Lang): VisibleLink
   return (items || []).flatMap((l) => {
     const url = safe(l.url)
     const title = tr(l.title, lang)
-    return url && title ? [{ ...l, url, title, note: tr(l.note, lang) }] : []
+    return url && title
+      ? [{ ...l, url, title, note: tr(l.note, lang), heading: tr(l.heading, lang) || undefined }]
+      : []
   })
 }
 
@@ -64,4 +71,18 @@ export function visibleSocials(items: Item[] | undefined, lang: Lang): VisibleSo
     const title = tr(s.title, lang) || tr(s.label, lang)
     return url && title ? [{ ...s, url, title, note: tr(s.note, lang) }] : []
   })
+}
+
+const isPhoneButton = (l: VisibleLink) => Boolean(l.primary) && /^tel:/i.test(l.url)
+
+// Neighbouring primary phone rows share one block. A heading starts a new block.
+export function groupLinks(links: VisibleLink[]) {
+  const groups: { phone: boolean; links: VisibleLink[] }[] = []
+  for (const link of links) {
+    const phone = isPhoneButton(link)
+    const last = groups.at(-1)
+    if (phone && last?.phone && !link.heading) last.links.push(link)
+    else groups.push({ phone, links: [link] })
+  }
+  return groups
 }
