@@ -1,12 +1,33 @@
 {
+  "defaultLang": "en",
   "name": "Your Name",
-  "bio": "Web developer and writer. Everything I publish is linked below.",
+  "bio": {
+    "en": "Web developer and writer. Everything I publish is linked below.",
+    "km": "អ្នកអភិវឌ្ឍគេហទំព័រ និងអ្នកសរសេរ។ ស្នាដៃទាំងអស់របស់ខ្ញុំមានតំណភ្ជាប់នៅខាងក្រោម។"
+  },
   "avatar": "",
   "links": [
-    { "title": "Visit my website", "note": "Projects and case studies", "url": "https://yourname.example", "primary": true },
-    { "title": "Read my latest article", "note": "Notes on building for the web", "url": "https://yourname.example/blog" },
-    { "title": "See my code on GitHub", "note": "Open-source projects", "url": "https://github.com/yourname" },
-    { "title": "Email me", "note": "For work and questions", "url": "mailto:hello@yourname.example" }
+    {
+      "title": { "en": "Visit my website", "km": "ចូលមើលគេហទំព័ររបស់ខ្ញុំ" },
+      "note": { "en": "Projects and case studies", "km": "គម្រោង និងករណីសិក្សា" },
+      "url": "https://yourname.example",
+      "primary": true
+    },
+    {
+      "title": { "en": "Read my latest article", "km": "អានអត្ថបទចុងក្រោយរបស់ខ្ញុំ" },
+      "note": { "en": "Notes on building for the web", "km": "កំណត់ត្រាអំពីការបង្កើតគេហទំព័រ" },
+      "url": "https://yourname.example/blog"
+    },
+    {
+      "title": { "en": "See my code on GitHub", "km": "មើលកូដរបស់ខ្ញុំនៅលើ GitHub" },
+      "note": { "en": "Open-source projects", "km": "គម្រោងកូដបើកចំហ" },
+      "url": "https://github.com/yourname"
+    },
+    {
+      "title": { "en": "Email me", "km": "ផ្ញើអ៊ីមែលមកខ្ញុំ" },
+      "note": { "en": "For work and questions", "km": "សម្រាប់ការងារ និងសំណួរ" },
+      "url": "mailto:hello@yourname.example"
+    }
   ],
   "socials": [
     { "label": "GitHub", "icon": "github", "url": "https://github.com/yourname" },
