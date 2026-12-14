@@ -11,7 +11,7 @@ const DESCRIPTION =
 
 const FAVICON = `${import.meta.env.BASE_URL}favicon.svg`
 
-// Set the theme before first paint. Light unless the visitor chose the teal one.
+// Set the theme before first paint. Light unless the visitor chose the dark one.
 const THEME_SCRIPT = `(function () {
   var t = null
   try { t = localStorage.getItem("theme") } catch (e) {}

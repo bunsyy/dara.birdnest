@@ -6,7 +6,7 @@ import { useTheme } from "@/hooks/use-theme"
 
 // Looks compact, but stays 44px high for thumbs.
 const item =
-  "h-11 min-w-11 rounded-md border-0 px-3 hover:bg-transparent hover:text-foreground data-[spacing=0]:rounded-md data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs"
+  "h-11 min-w-11 rounded-md border-0 px-3 hover:bg-transparent hover:text-foreground data-[spacing=0]:rounded-md data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs dark:data-[state=on]:bg-primary dark:data-[state=on]:text-primary-foreground"
 
 export function TopBar({
   lang,

@@ -41,7 +41,7 @@ Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static:
 - `public/links.json` fields are documented in the `README.md` table. If you add or rename a field, update that table in the same patch, and keep old files working.
 - `TITLE` and `DESCRIPTION` in `src/routes/__root.tsx` are read by chat apps and search engines, which don't run scripts. Keep them in step with the page.
 - Icons follow the text colour. Brand marks are Simple Icons paths (CC0); interface icons are Lucide outlines (ISC, `stroke: true`). Add a new icon by adding its slug and path to `ICONS` in `src/features/links/icons.ts` and the slug to the README list.
-- The logo (`public/logo.svg`) is the official one: don't redraw or recolour it.
+- The logo (`public/swiftlet-nest-logo.svg`) is the official one: don't redraw or recolour it.
 - Fonts: Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer text. Keep Khmer strings exactly as they are.
 - Brand colours: teal `#114c5d` and gold `#f5df91`, `#e8c04f`, `#d3a333`. The light look is the default, with the logo shown without a background box. Keep text readable and the tap targets at least 44 px high on a phone.
 - Format with `pnpm format` (Prettier: no semicolons, double quotes, 100 columns, sorted imports). Comments explain why.
