@@ -1,6 +1,6 @@
 # Link page on GitHub Pages
 
-A link-in-bio page in English and Khmer, with a light and dark theme. It runs entirely on GitHub: no server, no database. It is built with React, Vite, Tailwind CSS and shadcn/ui, and a GitHub Actions workflow builds it for you.
+A link-in-bio page in English and Khmer, with a light and dark theme. It runs entirely on GitHub: no server, no database. It follows the [KevinStarter](https://github.com/OpenK3vin/KevinStarter) setup (TanStack Start, React, Tailwind CSS, shadcn/ui), prerendered to static files by a GitHub Actions workflow.
 
 ## Set up (about 5 minutes)
 
@@ -14,22 +14,23 @@ A link-in-bio page in English and Khmer, with a light and dark theme. It runs en
 Needs Node 22.12 or newer and pnpm.
 
 - `pnpm dev` starts a local server that reloads as you edit.
-- `pnpm build` type-checks and builds into `dist/`; `pnpm preview` serves that build.
+- `pnpm build` renders the page into `dist/client/`; `pnpm preview` serves that build.
+- `pnpm typecheck`, `pnpm test` and `pnpm format` check types, run the tests and apply Prettier.
 - Add a shadcn/ui component with `pnpm dlx shadcn@latest add <name>`. It lands in `src/components/ui/`.
 
 ## Edit your links
 
 Open `public/links.json` on GitHub, click the pencil icon, change it, and commit. The page updates in about a minute. This also works in the GitHub mobile app.
 
-| Field | What it does |
-|---|---|
-| `defaultLang` | `"en"` or `"km"`: the language for visitors who haven't chosen one |
-| `name`, `bio` | The heading and the line under it |
-| `avatar` | Path to a photo in `public/`, such as `me.jpg` for `public/me.jpg`. Leave empty for none |
-| `links[]` | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary` |
-| `primary` | `true` on one link fills it with the accent colour. Use it once |
-| `socials[]` | The row at the bottom. Needs `label` and `url`. Optional: `icon` |
-| `icon` | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail` |
+| Field         | What it does                                                                                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------- |
+| `defaultLang` | `"en"` or `"km"`: the language for visitors who haven't chosen one                                              |
+| `name`, `bio` | The heading and the line under it                                                                               |
+| `avatar`      | Path to a photo in `public/`, such as `me.jpg` for `public/me.jpg`. Leave empty for none                        |
+| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`                      |
+| `primary`     | `true` on one link fills it with the accent colour. Use it once                                                 |
+| `socials[]`   | The row at the bottom. Needs `label` and `url`. Optional: `icon`                                                |
+| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail` |
 
 Allowed link types are `https:`, `http:`, `mailto:` and `tel:`; anything else is skipped. If the page shows an error after an edit, look for a missing comma or quote in `links.json`.
 
@@ -51,7 +52,7 @@ The moon/sun button switches theme and remembers the choice. Until someone choos
 
 ## Share previews
 
-Search engines and chat apps don't run scripts, so they read the `<title>` and `og:` lines at the top of `index.html` (English only). Change "Your Name" and the description there once. To add a preview picture, put a 1200×630 image in `public/` and add `<meta property="og:image" content="https://USERNAME.github.io/share.jpg">`.
+Search engines and chat apps don't run scripts, so they read the title and description at the top of `src/routes/__root.tsx` (English only). Change "Your Name" and the description there once. To add a preview picture, put a 1200×630 image in `public/` and add `{ property: "og:image", content: "https://USERNAME.github.io/share.jpg" }` to `meta` in that file.
 
 ## Custom domain (optional)
 
@@ -59,7 +60,7 @@ Set your domain, such as `links.example.com`, under **Settings → Pages → Cus
 
 ## Limits
 
-- GitHub Pages is static, so there are no click counts. Add a privacy-friendly analytics script to `index.html` if you need them.
+- GitHub Pages is static, so there are no click counts. Add a privacy-friendly analytics script to `scripts` in `src/routes/__root.tsx` if you need them.
 - The page is drawn with a script, so the page shows only a short notice if JavaScript is off.
 - Fonts are Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer text, loaded from Google Fonts.
 

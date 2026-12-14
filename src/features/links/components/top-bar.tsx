@@ -1,31 +1,35 @@
-import { Button } from "@/components/ui/button";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { isLang, UI, type Lang } from "@/lib/i18n";
-import { useTheme } from "@/lib/use-theme";
+import { Button } from "@/components/ui/button"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
-export function TopBar({
-  lang,
-  onLang,
-}: {
-  lang: Lang;
-  onLang: (l: Lang) => void;
-}) {
-  const { dark, toggle } = useTheme();
-  const label = dark ? UI[lang].toLight : UI[lang].toDark;
+import { UI, isLang, type Lang } from "@/features/links/i18n"
+import { useTheme } from "@/hooks/use-theme"
+
+export function TopBar({ lang, onLang }: { lang: Lang; onLang: (l: Lang) => void }) {
+  const { dark, toggle } = useTheme()
+  const label = dark ? UI[lang].toLight : UI[lang].toDark
 
   return (
     <div className="mb-12 flex items-center justify-between sm:mb-16">
       <ToggleGroup
         type="single"
+        variant="outline"
         value={lang}
         // Radix sends "" when the active item is clicked again; ignore it.
         onValueChange={(v) => isLang(v) && onLang(v)}
         aria-label={UI[lang].language}
       >
-        <ToggleGroupItem value="en" lang="en" className="h-11 min-w-14">
+        <ToggleGroupItem
+          value="en"
+          lang="en"
+          className="h-11 min-w-14 data-[state=on]:bg-foreground data-[state=on]:text-background"
+        >
           EN
         </ToggleGroupItem>
-        <ToggleGroupItem value="km" lang="km" className="h-11 min-w-14">
+        <ToggleGroupItem
+          value="km"
+          lang="km"
+          className="h-11 min-w-14 data-[state=on]:bg-foreground data-[state=on]:text-background"
+        >
           ខ្មែរ
         </ToggleGroupItem>
       </ToggleGroup>
@@ -53,5 +57,5 @@ export function TopBar({
         </svg>
       </Button>
     </div>
-  );
+  )
 }

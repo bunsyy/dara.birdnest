@@ -1,4 +1,4 @@
-export type Lang = "en" | "km";
+export type Lang = "en" | "km"
 
 export const UI = {
   en: {
@@ -19,17 +19,17 @@ export const UI = {
     error:
       "មិនអាចផ្ទុក links.json បានទេ។ សូមពិនិត្យថាឯកសារមាន ហើយជា JSON ត្រឹមត្រូវ។ បើអ្នកបើកឯកសារនេះពីកុំព្យូទ័រ សូមបើកតាមរយៈ GitHub Pages ឬម៉ាស៊ីនមេក្នុងតំបន់វិញ។",
   },
-} as const;
+} as const
 
 // Any text in links.json can be a string or {"en": "...", "km": "..."}.
-export type Text = string | { en?: string; km?: string };
+export type Text = string | { en?: string; km?: string }
 
 export function tr(v: Text | null | undefined, lang: Lang): string {
-  if (v == null) return "";
-  if (typeof v === "string") return v;
-  return v[lang] || v.en || v.km || "";
+  if (v == null) return ""
+  if (typeof v === "string") return v
+  return v[lang] || v.en || v.km || ""
 }
 
 export function isLang(v: unknown): v is Lang {
-  return v === "en" || v === "km";
+  return v === "en" || v === "km"
 }

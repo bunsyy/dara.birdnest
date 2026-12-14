@@ -1,48 +1,48 @@
-import { useEffect, type CSSProperties } from "react";
-import { BrandIcon } from "@/components/brand-icon";
-import { Button } from "@/components/ui/button";
-import { tr, UI, type Lang } from "@/lib/i18n";
-import { linkProps, safe, type Data } from "@/lib/links";
-import { cn } from "@/lib/utils";
+import { useEffect, type CSSProperties } from "react"
+
+import { Button } from "@/components/ui/button"
+
+import { BrandIcon } from "@/features/links/components/brand-icon"
+import { UI, tr, type Lang } from "@/features/links/i18n"
+import { linkProps, safe, type Data } from "@/features/links/links"
+import { cn } from "@/lib/utils"
 
 // Delay step for the entrance animation in index.css.
-const step = (i: number) => ({ "--i": Math.min(i, 6) }) as CSSProperties;
+const step = (i: number) => ({ "--i": Math.min(i, 6) }) as CSSProperties
 
 function setFavicon(name: string) {
-  const letter = name.trim().charAt(0).toUpperCase() || "L";
+  const letter = name.trim().charAt(0).toUpperCase() || "L"
   const svg =
-    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='#0b0c0e'/>" +
-    "<text x='16' y='23' text-anchor='middle' font-family='sans-serif' font-size='20' font-weight='600' fill='#eef0f3'>" +
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='oklch(0.154 0.005 264.43)'/>" +
+    "<text x='16' y='23' text-anchor='middle' font-family='sans-serif' font-size='20' font-weight='600' fill='oklch(0.954 0.005 258.32)'>" +
     letter.replace(/[<>&]/g, "") +
-    "</text></svg>";
-  const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-  if (link) link.href = "data:image/svg+xml," + encodeURIComponent(svg);
+    "</text></svg>"
+  const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+  if (link) link.href = "data:image/svg+xml," + encodeURIComponent(svg)
 }
 
 export function Profile({ data, lang }: { data: Data; lang: Lang }) {
-  const name = tr(data.name, lang) || "Links";
-  const bio = tr(data.bio, lang);
-  const iconName = tr(data.name, "en") || name;
+  const name = tr(data.name, lang) || "Links"
+  const bio = tr(data.bio, lang)
+  const iconName = tr(data.name, "en") || name
 
   useEffect(() => {
-    document.title = `${name}: ${UI[lang].suffix}`;
-    const meta = document.querySelector<HTMLMetaElement>(
-      'meta[name="description"]',
-    );
-    if (meta && bio) meta.content = bio;
-    setFavicon(iconName);
-  }, [name, bio, iconName, lang]);
+    document.title = `${name}: ${UI[lang].suffix}`
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="description"]')
+    if (meta && bio) meta.content = bio
+    setFavicon(iconName)
+  }, [name, bio, iconName, lang])
 
   const links = (data.links || []).flatMap((l) => {
-    const url = safe(l.url);
-    const title = tr(l.title, lang);
-    return url && title ? [{ ...l, url, title, note: tr(l.note, lang) }] : [];
-  });
+    const url = safe(l.url)
+    const title = tr(l.title, lang)
+    return url && title ? [{ ...l, url, title, note: tr(l.note, lang) }] : []
+  })
   const socials = (data.socials || []).flatMap((s) => {
-    const url = safe(s.url);
-    const label = tr(s.label, lang);
-    return url && label ? [{ ...s, url, label }] : [];
-  });
+    const url = safe(s.url)
+    const label = tr(s.label, lang)
+    return url && label ? [{ ...s, url, label }] : []
+  })
 
   return (
     <>
@@ -83,9 +83,7 @@ export function Profile({ data, lang }: { data: Data; lang: Lang }) {
                     <span
                       className={cn(
                         "n block text-sm leading-snug font-normal",
-                        l.primary
-                          ? "text-primary-note"
-                          : "text-muted-foreground",
+                        l.primary ? "text-primary-note" : "text-muted-foreground",
                       )}
                     >
                       {l.note}
@@ -98,10 +96,7 @@ export function Profile({ data, lang }: { data: Data; lang: Lang }) {
         ))}
       </ul>
       {socials.length > 0 && (
-        <ul
-          className="socials mt-12 flex flex-wrap gap-x-6"
-          style={step(links.length + 1)}
-        >
+        <ul className="socials mt-12 flex flex-wrap gap-x-6" style={step(links.length + 1)}>
           {socials.map((s, i) => (
             <li key={i}>
               <Button
@@ -119,5 +114,5 @@ export function Profile({ data, lang }: { data: Data; lang: Lang }) {
         </ul>
       )}
     </>
-  );
+  )
 }
