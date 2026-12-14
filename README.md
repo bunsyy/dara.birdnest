@@ -33,7 +33,7 @@ Open `public/links.json` on GitHub, click the pencil icon, change it, and commit
 | `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                              |
 | `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`                                                                        |
 | `primary`     | `true` on one link fills it with the accent colour. Use it once                                                                                                   |
-| `socials[]`   | The row at the bottom. Needs `label` and `url`. With an `icon`, only the icon shows                                                                               |
+| `socials[]`   | Cards under the links, one per account, in the same style. Needs `label` and `url`. Optional: `icon`                                                              |
 | `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `send` |
 
 Allowed link types are `https:`, `http:`, `mailto:` and `tel:`; anything else is skipped. If the page shows an error after an edit, look for a missing comma or quote in `links.json`.

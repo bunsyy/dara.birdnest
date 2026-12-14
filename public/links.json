@@ -19,14 +19,6 @@
       "icon": "phone",
       "url": "tel:+855966188083",
       "primary": true
-    },
-    {
-      "title": {
-        "en": "Facebook Page",
-        "km": "ទំព័រ Facebook"
-      },
-      "icon": "facebook",
-      "url": "https://www.facebook.com/dara.birdnest"
     }
   ],
   "socials": [
