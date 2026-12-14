@@ -6,14 +6,21 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { LocationCard } from "@/features/links/components/location-card"
 import type { Lang } from "@/features/links/i18n"
-import { mapEmbedUrl } from "@/features/links/location"
+import { mapEmbedUrl, type Place } from "@/features/links/location"
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+const place: Place = {
+  address: "Street 11",
+  lat: 11.5285,
+  lng: 104.958556,
+  googleMapsUrl: "https://maps.example/dir",
+}
 
 let host: HTMLDivElement
 let root: Root
 
-const show = (lang: Lang) => act(() => root.render(<LocationCard lang={lang} />))
+const show = (lang: Lang) => act(() => root.render(<LocationCard lang={lang} place={place} />))
 const toggle = () => act(() => host.querySelector("button")!.click())
 const iframe = () => host.querySelector("iframe")
 
@@ -38,7 +45,7 @@ describe("LocationCard", () => {
     toggle()
     expect(button.getAttribute("aria-expanded")).toBe("true")
     const map = iframe()!
-    expect(map.getAttribute("src")).toBe(mapEmbedUrl("en"))
+    expect(map.getAttribute("src")).toBe(mapEmbedUrl("en", place))
 
     toggle()
     expect(button.getAttribute("aria-expanded")).toBe("false")
