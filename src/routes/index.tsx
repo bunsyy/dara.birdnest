@@ -39,13 +39,14 @@ function LinkPage() {
             </ErrorBoundary>
           )}
         </main>
-        <footer className="mt-8 grid gap-1 text-center text-sm text-muted-foreground">
+        {/* Small print: one line, wrapping only on a narrow screen. */}
+        <footer className="mt-8 flex flex-wrap justify-center gap-x-3 text-center text-xs text-muted-foreground">
           {/* The year is read in the browser, so it can differ from the prerendered one. */}
-          <p suppressHydrationWarning>
+          <span suppressHydrationWarning>
             © {new Date().getFullYear()} {tr(data?.name, lang)}
-          </p>
-          <p>{UI[lang].rights}</p>
-          <p>{__APP_VERSION__}</p>
+          </span>
+          <span>{UI[lang].rights}</span>
+          <span>{__APP_VERSION__}</span>
         </footer>
       </div>
     </>
