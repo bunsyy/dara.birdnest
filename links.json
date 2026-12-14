@@ -1,0 +1,16 @@
+{
+  "name": "Your Name",
+  "bio": "Web developer and writer. Everything I publish is linked below.",
+  "avatar": "",
+  "links": [
+    { "title": "Visit my website", "note": "Projects and case studies", "url": "https://yourname.example", "primary": true },
+    { "title": "Read my latest article", "note": "Notes on building for the web", "url": "https://yourname.example/blog" },
+    { "title": "See my code on GitHub", "note": "Open-source projects", "url": "https://github.com/yourname" },
+    { "title": "Email me", "note": "For work and questions", "url": "mailto:hello@yourname.example" }
+  ],
+  "socials": [
+    { "label": "GitHub", "icon": "github", "url": "https://github.com/yourname" },
+    { "label": "LinkedIn", "icon": "linkedin", "url": "https://linkedin.com/in/yourname" },
+    { "label": "Telegram", "icon": "telegram", "url": "https://t.me/yourname" }
+  ]
+}
