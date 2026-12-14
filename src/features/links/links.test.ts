@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest"
 
 import { tr } from "@/features/links/i18n"
-import { groupLinks, safe, visibleLinks, visibleSocials } from "@/features/links/links"
+import { groupLinks, safe, telegramUrl, visibleLinks, visibleSocials } from "@/features/links/links"
 import { visibleLocation } from "@/features/links/location"
 
 describe("safe", () => {
@@ -59,6 +59,45 @@ describe("visibleLinks: heading and inline", () => {
     expect(rows[0].heading).toBe("ទូរស័ព្ទកម្មង់")
     expect(rows[1].heading).toBeUndefined()
     expect(rows[1].inline).toBe(true)
+  })
+})
+
+describe("telegramUrl", () => {
+  it("builds a link from a +country-code number, ignoring spaces and dashes", () => {
+    expect(telegramUrl("+855 96 618-8083")).toBe("https://t.me/+855966188083")
+  })
+
+  it("builds a link from a username, with or without the @", () => {
+    expect(telegramUrl("dara_birdnest")).toBe("https://t.me/dara_birdnest")
+    expect(telegramUrl(" @dara_birdnest ")).toBe("https://t.me/dara_birdnest")
+  })
+
+  it("rejects a local number, a short name, links and non-text", () => {
+    for (const v of [
+      "096 618 8083",
+      "abcd",
+      "9lives_bot",
+      "https://t.me/x",
+      "a b c d e",
+      5,
+      null,
+    ]) {
+      expect(telegramUrl(v)).toBeNull()
+    }
+  })
+})
+
+describe("visibleLinks: telegram", () => {
+  it("keeps a valid Telegram link on the row, and drops a bad one without dropping the row", () => {
+    const rows = visibleLinks(
+      [
+        { url: "tel:+85512", title: "Smart", telegram: "+85512345678" },
+        { url: "tel:+85513", title: "Metfone", telegram: "javascript:alert(1)" },
+        { url: "tel:+85514", title: "Cellcard" },
+      ],
+      "en",
+    )
+    expect(rows.map((r) => r.telegram)).toEqual(["https://t.me/+85512345678", undefined, undefined])
   })
 })
 

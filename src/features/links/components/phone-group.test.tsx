@@ -50,7 +50,8 @@ describe("PhoneGroup", () => {
     expect(dial.getAttribute("href")).toBe("tel:+855977361585")
     expect(dial.textContent).toContain("097 736 1585")
     expect(dial.contains(toggle)).toBe(false)
-    expect(toggle.textContent).toContain("+2")
+    expect(toggle.textContent).toContain(UI.en.otherNumbers)
+    expect(toggle.textContent).toContain("2")
     expect(toggle.getAttribute("aria-label")).toBe(UI.en.moreNumbers)
   })
 
@@ -62,12 +63,42 @@ describe("PhoneGroup", () => {
 
     act(() => toggle.click())
     expect(toggle.getAttribute("aria-expanded")).toBe("true")
-    expect(toggle.textContent).not.toContain("+2")
     const hrefs = [...host.querySelectorAll("a")].map((a) => a.getAttribute("href"))
     expect(hrefs).toEqual(["tel:+855977361585", "tel:+855968288646", "https://t.me/+85512345678"])
     const telegram = host.querySelectorAll("a")[2]
     expect(telegram.getAttribute("target")).toBe("_blank")
     expect(telegram.getAttribute("rel")).toBe("noopener noreferrer")
+  })
+
+  it("adds a Telegram button beside a number that has Telegram, apart from the dial link", () => {
+    const withTelegram: VisibleLink[] = [
+      { ...links[0], telegram: "https://t.me/+855977361585" },
+      { ...links[1], telegram: "https://t.me/+855968288646" },
+    ]
+    act(() => root.render(<PhoneGroup lang="en" links={withTelegram} />))
+    const [dial, telegram] = [...host.querySelectorAll("a")]
+    expect(dial.getAttribute("href")).toBe("tel:+855977361585")
+    expect(telegram.getAttribute("href")).toBe("https://t.me/+855977361585")
+    expect(telegram.getAttribute("aria-label")).toBe(UI.en.telegram)
+    expect(telegram.getAttribute("target")).toBe("_blank")
+    expect(telegram.getAttribute("rel")).toBe("noopener noreferrer")
+    expect(dial.contains(telegram)).toBe(false)
+
+    act(() => host.querySelector("button")!.click())
+    const hrefs = [...host.querySelectorAll("a")].map((a) => a.getAttribute("href"))
+    expect(hrefs).toEqual([
+      "tel:+855977361585",
+      "https://t.me/+855977361585",
+      "tel:+855968288646",
+      "https://t.me/+855968288646",
+    ])
+  })
+
+  it("adds no second button to a row that already opens Telegram", () => {
+    const row: VisibleLink = { ...links[2], telegram: "https://t.me/+85512345678" }
+    act(() => root.render(<PhoneGroup lang="en" links={[links[0], row]} />))
+    act(() => host.querySelector("button")!.click())
+    expect(host.querySelectorAll("a")).toHaveLength(2)
   })
 
   it("shows no toggle for a single number", () => {

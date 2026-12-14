@@ -28,6 +28,7 @@
       "note": "097 736 1585",
       "icon": "phone",
       "url": "tel:+855977361585",
+      "telegram": "+855977361585",
       "primary": true
     },
     {
@@ -38,10 +39,11 @@
       "primary": true
     },
     {
-      "title": "Telegram",
+      "title": "Smart",
       "note": "096 618 8083",
       "icon": "phone",
-      "url": "tel:+855968288646",
+      "url": "tel:+855966188083",
+      "telegram": "+855966188083",
       "primary": true
     }
   ],

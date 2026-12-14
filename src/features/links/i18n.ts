@@ -17,6 +17,8 @@ export const UI = {
     toDark: "Switch to dark mode",
     toLight: "Switch to light mode",
     moreNumbers: "Show more numbers",
+    otherNumbers: "More numbers",
+    telegram: "Message on Telegram",
     locationTitle: "Shop Location",
     directions: "Directions",
     error:
@@ -29,6 +31,8 @@ export const UI = {
     toDark: "ប្ដូរទៅរបៀបងងឹត",
     toLight: "ប្ដូរទៅរបៀបភ្លឺ",
     moreNumbers: "បង្ហាញលេខផ្សេងទៀត",
+    otherNumbers: "លេខផ្សេងទៀត",
+    telegram: "ផ្ញើសារតាម Telegram",
     locationTitle: "ទីតាំងហាង",
     directions: "នាំផ្លូវ",
     error:
@@ -41,6 +45,8 @@ export const UI = {
     toDark: "切換到深色模式",
     toLight: "切換到淺色模式",
     moreNumbers: "顯示更多號碼",
+    otherNumbers: "更多號碼",
+    telegram: "透過 Telegram 傳訊息",
     locationTitle: "店铺位置",
     directions: "导航",
     error:

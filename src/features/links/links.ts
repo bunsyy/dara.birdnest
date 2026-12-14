@@ -11,6 +11,9 @@ export type Item = {
   primary?: boolean
   // One centred line, "title · note", in a pill. `primary` rows always look like this.
   inline?: boolean
+  // This number is also on Telegram: a +855 number or a username. A phone row then gets a small
+  // Telegram button beside the call area.
+  telegram?: string
 }
 
 // The shop on the location card. Without `lat` and `lng` there is no card.
@@ -49,11 +52,13 @@ export function linkProps(url: string) {
     : { href: url }
 }
 
-export type VisibleLink = Omit<Item, "url" | "title" | "note" | "heading"> & {
+export type VisibleLink = Omit<Item, "url" | "title" | "note" | "heading" | "telegram"> & {
   url: string
   title: string
   note: string
   heading?: string
+  // The ready-to-open https://t.me/ link, already checked.
+  telegram?: string
 }
 
 export type VisibleSocial = Omit<Item, "url" | "title" | "label" | "note"> & {
@@ -62,13 +67,33 @@ export type VisibleSocial = Omit<Item, "url" | "title" | "label" | "note"> & {
   note: string
 }
 
+// Turns `telegram` from links.json into a t.me link. A phone number must start with "+" and
+// include the country code, because t.me reads the digits as they are. Anything else must look
+// like a Telegram username (5 to 32 letters, digits or underscores, starting with a letter).
+export function telegramUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null
+  const v = value.trim().replace(/^@/, "")
+  if (/^\+\d[\d\s-]{6,}$/.test(v)) return `https://t.me/+${v.replace(/\D/g, "")}`
+  return /^[A-Za-z]\w{4,31}$/.test(v) ? `https://t.me/${v}` : null
+}
+
 // A row needs a safe URL and some text; anything else is left out.
 export function visibleLinks(items: Item[] | undefined, lang: Lang): VisibleLink[] {
   return (items || []).flatMap((l) => {
     const url = safe(l.url)
     const title = tr(l.title, lang)
     return url && title
-      ? [{ ...l, url, title, note: tr(l.note, lang), heading: tr(l.heading, lang) || undefined }]
+      ? [
+          {
+            ...l,
+            url,
+            title,
+            note: tr(l.note, lang),
+            heading: tr(l.heading, lang) || undefined,
+            // A bad value only drops the Telegram button, never the call row.
+            telegram: telegramUrl(l.telegram) ?? undefined,
+          },
+        ]
       : []
   })
 }
