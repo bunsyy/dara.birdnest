@@ -4,7 +4,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Brand: teal #114c5d with gold #f5df91, #e8c04f, #d3a333. Light is the default; .dark is near-black. */
+/* Brand: teal #114c5d with gold #f5df91, #e8c04f, #d3a333. Light is the default; .dark is teal-black. */
 :root {
   color-scheme: light;
   --background: oklch(0.976 0.012 91.52); /* #faf7ee */
@@ -37,23 +37,23 @@
 
 .dark {
   color-scheme: dark;
-  --background: oklch(0.11 0.004 260);
+  --background: oklch(0.23 0.038 222);
   --foreground: oklch(0.973 0.03 92.32);
-  --primary: oklch(0.822 0.137 89.38); /* #e8c04f */
-  --primary-foreground: oklch(0.11 0.004 260);
-  --primary-hover: oklch(0.904 0.1 94.2); /* #f5df91 */
-  --primary-note: oklch(0.17 0.005 260);
-  --secondary: oklch(0.17 0.005 260);
+  --primary: oklch(0.822 0.137 89.38);
+  --primary-foreground: oklch(0.23 0.038 222);
+  --primary-hover: oklch(0.904 0.1 94.2);
+  --primary-note: oklch(0.23 0.038 222);
+  --secondary: oklch(0.28 0.042 222);
   --secondary-foreground: oklch(0.973 0.03 92.32);
-  --muted-foreground: oklch(0.74 0.015 90);
-  --accent: oklch(0.17 0.005 260);
+  --muted-foreground: oklch(0.84 0.022 215);
+  --accent: oklch(0.28 0.042 222);
   --accent-foreground: oklch(0.973 0.03 92.32);
-  --border: oklch(0.735 0.129 85.4 / 0.24); /* #d3a333 */
-  --border-strong: oklch(0.822 0.137 89.38 / 0.5);
+  --border: oklch(0.904 0.1 94.2 / 0.26);
+  --border-strong: oklch(0.904 0.1 94.2 / 0.52);
   --ring: oklch(0.904 0.1 94.2);
-  --lift: 0 8px 24px oklch(0 0 0 / 0.55);
+  --lift: 0 8px 24px oklch(0 0 0 / 0.6);
   --card: var(--secondary);
-  --card-hover: oklch(0.22 0.007 260);
+  --card-hover: oklch(0.33 0.046 222);
   --card-border: oklch(0.735 0.129 85.4 / 0.45);
   --card-foreground: var(--foreground);
   --popover: var(--background);
@@ -62,7 +62,7 @@
   --input: var(--border);
   --destructive: oklch(0.396 0.141 25.723);
   --radius: 0.75rem;
-  --heading: oklch(0.904 0.1 94.2); /* #f5df91 */
+  --heading: oklch(0.904 0.1 94.2);
 }
 
 @theme inline {

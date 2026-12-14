@@ -8,7 +8,7 @@ function apply(dark: boolean) {
   document.documentElement.classList.toggle("dark", dark)
   // theme-color stays hex: some phone browsers ignore oklch() here.
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-  if (meta) meta.content = dark ? "#040405" : "#faf7ee"
+  if (meta) meta.content = dark ? "#04212a" : "#faf7ee"
 }
 
 function subscribe(onChange: () => void) {

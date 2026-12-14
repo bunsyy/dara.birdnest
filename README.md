@@ -52,7 +52,7 @@ The visitor picks a language with the EN / ខ្មែរ buttons, and the choi
 
 ## Colours and theme
 
-The page opens light: cream, with teal `#114c5d` text and the gold logo. The moon/sun button switches to a near-black version and remembers the choice. The browser tab icon is `public/favicon.svg`; the logo is `public/swiftlet-nest-logo.svg`.
+The page opens light: cream, with teal `#114c5d` text and the gold logo. The moon/sun button switches to a deep teal-black version and remembers the choice. The browser tab icon is `public/favicon.svg`; the logo is `public/swiftlet-nest-logo.svg`.
 
 ## Share previews
 
