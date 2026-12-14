@@ -22,6 +22,8 @@ describe("tr", () => {
   it("picks the language, falling back to English", () => {
     expect(tr({ en: "Hi", km: "សួស្ដី" }, "km")).toBe("សួស្ដី")
     expect(tr({ en: "Hi" }, "km")).toBe("Hi")
+    expect(tr({ en: "Hi", zh: "你好" }, "zh")).toBe("你好")
+    expect(tr({ en: "Hi", km: "សួស្ដី" }, "zh")).toBe("Hi")
     expect(tr("Same", "km")).toBe("Same")
   })
 })
@@ -41,8 +43,26 @@ describe("visibleLinks", () => {
 })
 
 describe("visibleSocials", () => {
-  it("drops rows without a label, and accepts a missing list", () => {
+  it("drops rows without a title, and accepts a missing list", () => {
     expect(visibleSocials([{ url: "tel:+85512" }], "en")).toEqual([])
     expect(visibleSocials(undefined, "en")).toEqual([])
+  })
+
+  it("translates the second line, and leaves it empty when missing", () => {
+    const rows = visibleSocials(
+      [
+        { url: "https://a.example", title: "Instagram", note: "@a" },
+        { url: "tel:+85512", title: { en: "Phone", km: "ទូរស័ព្ទ" }, note: "012 345 678" },
+        { url: "https://b.example", label: "Old style: @b" },
+        { url: "https://c.example", title: "New", label: "Old" },
+      ],
+      "km",
+    )
+    expect(rows.map((r) => [r.title, r.note])).toEqual([
+      ["Instagram", "@a"],
+      ["ទូរស័ព្ទ", "012 345 678"],
+      ["Old style: @b", ""],
+      ["New", ""],
+    ])
   })
 })

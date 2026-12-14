@@ -1,27 +1,53 @@
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
-import { UI, isLang, type Lang } from "@/features/links/i18n"
+import { BrandIcon } from "@/features/links/components/brand-icon"
+import { LANGS, UI, isLang, type Lang } from "@/features/links/i18n"
 
-// Looks compact, but stays 44px high for thumbs.
-const item =
-  "h-11 min-w-11 rounded-md border-0 px-3 hover:bg-transparent hover:text-foreground data-[spacing=0]:rounded-md data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs dark:data-[state=on]:bg-primary dark:data-[state=on]:text-primary-foreground"
-
+// A dropdown, so a fourth language costs no room in the top bar. Both the button and the rows
+// are 44px high for thumbs. Each language is written in itself and tagged with `lang`, so the
+// right font is used for it whatever the page language is.
 export function LanguageSwitcher({ lang, onLang }: { lang: Lang; onLang: (l: Lang) => void }) {
+  const current = LANGS.find((l) => l.code === lang) ?? LANGS[0]
+
   return (
-    <ToggleGroup
-      type="single"
-      className="rounded-lg border bg-muted p-0.5"
-      value={lang}
-      // Radix sends "" when the active item is clicked again; ignore it.
-      onValueChange={(v) => isLang(v) && onLang(v)}
-      aria-label={UI[lang].language}
-    >
-      <ToggleGroupItem value="en" lang="en" className={item}>
-        EN
-      </ToggleGroupItem>
-      <ToggleGroupItem value="km" lang="km" className={item}>
-        ខ្មែរ
-      </ToggleGroupItem>
-    </ToggleGroup>
+    // Not modal: a modal menu locks page scroll, and the lock overrides the body padding, which
+    // made the whole page jump up and sideways while the menu was open.
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="outline"
+          className="h-11 gap-2 rounded-lg px-3 has-[>svg]:px-3"
+          aria-label={UI[lang].language}
+        >
+          <BrandIcon slug="globe" />
+          <span lang={current.code}>{current.name}</span>
+          <BrandIcon slug="chevron-down" className="size-4 text-muted-foreground" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        <DropdownMenuRadioGroup
+          value={lang}
+          onValueChange={(v) => isLang(v) && onLang(v)}
+          aria-label={UI[lang].language}
+        >
+          {LANGS.map((l) => (
+            <DropdownMenuRadioItem key={l.code} value={l.code} lang={l.code}>
+              {l.name}
+              <BrandIcon
+                slug="check"
+                className="ml-auto size-4 opacity-0 group-data-[state=checked]:opacity-100"
+              />
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

@@ -4,7 +4,7 @@ import { BrandIcon } from "@/features/links/components/brand-icon"
 import { linkProps, type VisibleLink } from "@/features/links/links"
 import { cn } from "@/lib/utils"
 
-export function LinkCard({ link }: { link: VisibleLink }) {
+export function LinkCard({ link, chevron }: { link: VisibleLink; chevron?: boolean }) {
   const { url, title, note, icon, primary } = link
   return (
     <Button
@@ -28,13 +28,15 @@ export function LinkCard({ link }: { link: VisibleLink }) {
             <span
               className={cn(
                 "n block leading-snug",
-                !primary && "text-sm font-normal text-muted-foreground",
+                !primary && "mt-1 text-[13px] font-normal text-muted-foreground",
               )}
             >
               {note}
             </span>
           )}
         </span>
+        {/* The arrow marks a row that opens another site. */}
+        {chevron && <BrandIcon slug="chevron" className="ml-auto size-4 text-muted-foreground" />}
       </a>
     </Button>
   )

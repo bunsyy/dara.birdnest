@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest"
 
-import { explicitLang, pickLang } from "@/features/links/use-language"
+import { browserLang, explicitLang, pickLang } from "@/features/links/use-language"
 
 afterEach(() => {
   localStorage.clear()
@@ -10,18 +10,29 @@ afterEach(() => {
 
 describe("pickLang", () => {
   it("lets a chosen language win over defaultLang and the browser", () => {
-    expect(pickLang("en", true, "km")).toBe("en")
-    expect(pickLang("km", false, "en")).toBe("km")
+    expect(pickLang("en", "km", "km")).toBe("en")
+    expect(pickLang("zh", null, "en")).toBe("zh")
   })
 
-  it("opens a Khmer browser in Khmer, whatever defaultLang says", () => {
-    expect(pickLang(null, true, "en")).toBe("km")
+  it("opens a Khmer or Chinese browser in that language, whatever defaultLang says", () => {
+    expect(pickLang(null, "km", "en")).toBe("km")
+    expect(pickLang(null, "zh", "km")).toBe("zh")
   })
 
   it("uses defaultLang for everyone else, and English when it is missing or wrong", () => {
-    expect(pickLang(null, false, "km")).toBe("km")
-    expect(pickLang(null, false, "fr")).toBe("en")
-    expect(pickLang(null, false, undefined)).toBe("en")
+    expect(pickLang(null, null, "km")).toBe("km")
+    expect(pickLang(null, null, "fr")).toBe("en")
+    expect(pickLang(null, null, undefined)).toBe("en")
+  })
+})
+
+describe("browserLang", () => {
+  it("matches Khmer and Chinese, with or without a region, and ignores the rest", () => {
+    expect(browserLang("km-KH")).toBe("km")
+    expect(browserLang("zh-CN")).toBe("zh")
+    expect(browserLang("ZH")).toBe("zh")
+    expect(browserLang("en-US")).toBeNull()
+    expect(browserLang("")).toBeNull()
   })
 })
 
@@ -33,6 +44,8 @@ describe("explicitLang", () => {
   it("reads the saved choice, and ignores a value it doesn't know", () => {
     localStorage.setItem("lang", "km")
     expect(explicitLang()).toBe("km")
+    localStorage.setItem("lang", "zh")
+    expect(explicitLang()).toBe("zh")
     localStorage.setItem("lang", "fr")
     expect(explicitLang()).toBeNull()
   })

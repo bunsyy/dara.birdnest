@@ -1,6 +1,6 @@
 # Link page on GitHub Pages
 
-A link-in-bio page in English and Khmer, with a light and dark theme. It runs entirely on GitHub: no server, no database. It follows the [KevinStarter](https://github.com/OpenK3vin/KevinStarter) setup (TanStack Start, React, Tailwind CSS, shadcn/ui), prerendered to static files by a GitHub Actions workflow.
+A link-in-bio page in English, Khmer and Chinese, with a light and dark theme. It runs entirely on GitHub: no server, no database. It follows the [KevinStarter](https://github.com/OpenK3vin/KevinStarter) setup (TanStack Start, React, Tailwind CSS, shadcn/ui), prerendered to static files by a GitHub Actions workflow.
 
 ## Set up (about 5 minutes)
 
@@ -26,29 +26,29 @@ The page shows a version such as `v12` at the bottom. It should match the newest
 
 Open `public/links.json` on GitHub, click the pencil icon, change it, and commit. The page updates in about a minute. This also works in the GitHub mobile app.
 
-| Field         | What it does                                                                                                                                                      |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultLang` | `"en"` or `"km"`: the language for visitors who haven't chosen one                                                                                                |
-| `name`, `bio` | The heading and the line under it                                                                                                                                 |
-| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                              |
-| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`                                                                        |
-| `primary`     | `true` on one link fills it with the accent colour. Use it once                                                                                                   |
-| `socials[]`   | Cards under the links, one per account, in the same style. Needs `label` and `url`. Optional: `icon`                                                              |
-| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `send` |
+| Field         | What it does                                                                                                                                                                                                   |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultLang` | `"en"`, `"km"` or `"zh"`: the language for visitors who haven't chosen one                                                                                                                                     |
+| `name`, `bio` | The heading and the line under it                                                                                                                                                                              |
+| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                                                                           |
+| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`                                                                                                                     |
+| `primary`     | `true` on one link fills it with the accent colour. Use it once                                                                                                                                                |
+| `socials[]`   | Cards under the links, one per account, in the same style. Needs `title` and `url` (the older name `label` also works). Optional: `icon`, `note` (a smaller second line, such as the account name)             |
+| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `send`, `chevron`, `chevron-down`, `check`, `globe` |
 
 Allowed link types are `https:`, `http:`, `mailto:` and `tel:`; anything else is skipped. If the page shows an error after an edit, look for a missing comma or quote in `links.json`.
 
-## Two languages
+## Three languages
 
 Any text field (`name`, `bio`, `title`, `note`, `label`) can be plain text or one entry per language:
 
 ```json
-"title": { "en": "Visit my website", "km": "ចូលមើលគេហទំព័ររបស់ខ្ញុំ" }
+"title": { "en": "Visit my website", "km": "ចូលមើលគេហទំព័ររបស់ខ្ញុំ", "zh": "访问我的网站" }
 ```
 
-Plain text shows in both languages. If one language is missing, the English text is used. The Khmer in the template is a draft; have a Khmer speaker check it before you publish.
+Plain text shows in both languages. If one language is missing, the English text is used. The Khmer and Chinese (Simplified) in the template are drafts; have a speaker of each check them before you publish.
 
-The visitor picks a language with the EN / ខ្មែរ buttons, and the choice is remembered on their device. Without a choice, a phone set to Khmer opens in Khmer; everyone else gets `defaultLang`. To send someone straight to Khmer, share the link with `?lang=km` on the end.
+The visitor picks a language from the dropdown at the top left (English, ខ្មែរ, 中文), and the choice is remembered on their device. Without a choice, a phone set to Khmer or Chinese opens in that language; everyone else gets `defaultLang`. To send someone straight to a language, share the link with `?lang=km` (or `en`, `zh`) on the end.
 
 ## Colours and theme
 
@@ -66,6 +66,6 @@ Set your domain, such as `links.example.com`, under **Settings → Pages → Cus
 
 - GitHub Pages is static, so there are no click counts. Add a privacy-friendly analytics script to `scripts` in `src/routes/__root.tsx` if you need them.
 - The page is drawn with a script, so the page shows only a short notice if JavaScript is off.
-- Fonts are Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer text, loaded from Google Fonts.
+- Fonts are Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer and Noto Sans SC for Chinese text, loaded from Google Fonts.
 
-Brand icons are from [Simple Icons](https://simpleicons.org) (CC0); phone, cart, location and send are from [Lucide](https://lucide.dev) (ISC).
+Brand icons are from [Simple Icons](https://simpleicons.org) (CC0); phone, cart, location, send, chevron, check and globe are from [Lucide](https://lucide.dev) (ISC).

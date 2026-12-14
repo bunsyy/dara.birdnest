@@ -62,7 +62,7 @@ src/
         link-list.tsx
         profile-header.tsx
         profile.tsx
-        social-row.tsx
+        social-list.tsx
         theme-toggle.tsx
         top-bar.tsx
       animation.ts
@@ -71,6 +71,9 @@ src/
       links.test.ts
       links.ts
       use-document-meta.ts
+      use-language.test.ts
+      use-language.ts
+      use-links-data.ts
   hooks/
     use-theme.ts
   lib/
@@ -81,7 +84,6 @@ src/
     index.tsx
   env.d.ts
   router.tsx
-  routeTree.gen.ts
   styles.css
 .gitignore
 .npmrc
@@ -211,7 +213,7 @@ import { BrandIcon } from "@/features/links/components/brand-icon"
 import { linkProps, type VisibleLink } from "@/features/links/links"
 import { cn } from "@/lib/utils"
 
-export function LinkCard({ link }: { link: VisibleLink }) {
+export function LinkCard({ link, chevron }: { link: VisibleLink; chevron?: boolean }) {
   const { url, title, note, icon, primary } = link
   return (
     <Button
@@ -235,13 +237,15 @@ export function LinkCard({ link }: { link: VisibleLink }) {
             <span
               className={cn(
                 "n block leading-snug",
-                !primary && "text-sm font-normal text-muted-foreground",
+                !primary && "mt-1 text-[13px] font-normal text-muted-foreground",
               )}
             >
               {note}
             </span>
           )}
         </span>
+        {/* The arrow marks a row that opens another site. */}
+        {chevron && <BrandIcon slug="chevron" className="ml-auto size-4 text-muted-foreground" />}
       </a>
     </Button>
   )
@@ -297,41 +301,24 @@ export function ProfileHeader({
 }
 </file>
 
-<file path="src/features/links/components/social-row.tsx">
+<file path="src/features/links/components/social-list.tsx">
 import type { CSSProperties } from "react"
 
-import { Button } from "@/components/ui/button"
+import { LinkCard } from "@/features/links/components/link-card"
+import type { VisibleSocial } from "@/features/links/links"
 
-import { BrandIcon } from "@/features/links/components/brand-icon"
-import { ICONS } from "@/features/links/icons"
-import { linkProps, type VisibleSocial } from "@/features/links/links"
-
-export function SocialRow({ socials, style }: { socials: VisibleSocial[]; style: CSSProperties }) {
+// Each account is a card like the ones in the link list: icon, the platform, under it the
+// account name (`note`), and an arrow at the right edge.
+export function SocialList({ socials, style }: { socials: VisibleSocial[]; style: CSSProperties }) {
   if (socials.length === 0) return null
 
   return (
-    <ul className="socials mt-6 flex flex-wrap justify-center gap-x-1" style={style}>
-      {socials.map((s, i) => {
-        const icon = !!s.icon && Object.hasOwn(ICONS, s.icon)
-        return (
-          <li key={i}>
-            <Button
-              asChild
-              variant="link"
-              className="h-auto min-h-11 min-w-11 px-0 text-sm text-heading has-[>svg]:px-0"
-            >
-              {/* An icon stands alone, so the label moves to the accessible name. */}
-              <a
-                {...linkProps(s.url)}
-                aria-label={icon ? s.label : undefined}
-                title={icon ? s.label : undefined}
-              >
-                {icon ? <BrandIcon slug={s.icon} /> : s.label}
-              </a>
-            </Button>
-          </li>
-        )
-      })}
+    <ul className="socials mt-6 grid gap-2.5" style={style}>
+      {socials.map((s, i) => (
+        <li key={i}>
+          <LinkCard link={{ url: s.url, title: s.title, note: s.note, icon: s.icon }} chevron />
+        </li>
+      ))}
     </ul>
   )
 }
@@ -395,6 +382,128 @@ export function useDocumentMeta(title: string, description: string) {
 }
 </file>
 
+<file path="src/features/links/use-language.test.ts">
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from "vitest"
+
+import { explicitLang, pickLang } from "@/features/links/use-language"
+
+afterEach(() => {
+  localStorage.clear()
+  history.replaceState(null, "", "/")
+})
+
+describe("pickLang", () => {
+  it("lets a chosen language win over defaultLang and the browser", () => {
+    expect(pickLang("en", true, "km")).toBe("en")
+    expect(pickLang("km", false, "en")).toBe("km")
+  })
+
+  it("opens a Khmer browser in Khmer, whatever defaultLang says", () => {
+    expect(pickLang(null, true, "en")).toBe("km")
+  })
+
+  it("uses defaultLang for everyone else, and English when it is missing or wrong", () => {
+    expect(pickLang(null, false, "km")).toBe("km")
+    expect(pickLang(null, false, "fr")).toBe("en")
+    expect(pickLang(null, false, undefined)).toBe("en")
+  })
+})
+
+describe("explicitLang", () => {
+  it("is null when nothing was chosen", () => {
+    expect(explicitLang()).toBeNull()
+  })
+
+  it("reads the saved choice, and ignores a value it doesn't know", () => {
+    localStorage.setItem("lang", "km")
+    expect(explicitLang()).toBe("km")
+    localStorage.setItem("lang", "fr")
+    expect(explicitLang()).toBeNull()
+  })
+
+  it("lets ?lang= in the link win over the saved choice", () => {
+    localStorage.setItem("lang", "en")
+    history.replaceState(null, "", "/?lang=km")
+    expect(explicitLang()).toBe("km")
+  })
+})
+</file>
+
+<file path="src/features/links/use-language.ts">
+import { useEffect, useState } from "react"
+
+import { isLang, type Lang } from "@/features/links/i18n"
+import { get, put } from "@/lib/storage"
+
+// ?lang=km in the link wins, then the saved choice.
+export function explicitLang(): Lang | null {
+  const q = new URLSearchParams(location.search).get("lang")
+  if (isLang(q)) return q
+  const saved = get("lang")
+  return isLang(saved) ? saved : null
+}
+
+const khmerBrowser = () => /^km/i.test(navigator.language || "")
+
+// A chosen language always wins; defaultLang only decides for visitors who haven't chosen.
+export function pickLang(explicit: Lang | null, khmer: boolean, defaultLang?: string): Lang {
+  if (explicit) return explicit
+  if (khmer) return "km"
+  return isLang(defaultLang) ? defaultLang : "en"
+}
+
+export function useLanguage(defaultLang?: string) {
+  // The prerendered HTML is Khmer; the visitor's language is applied after it loads.
+  const [lang, setLang] = useState<Lang>("km")
+
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
+
+  // Runs on load, and again when links.json arrives with its defaultLang.
+  useEffect(() => {
+    setLang(pickLang(explicitLang(), khmerBrowser(), defaultLang))
+  }, [defaultLang])
+
+  const choose = (l: Lang) => {
+    put("lang", l)
+    setLang(l)
+  }
+
+  return { lang, choose }
+}
+</file>
+
+<file path="src/features/links/use-links-data.ts">
+import { useEffect, useState } from "react"
+
+import type { Data } from "@/features/links/links"
+
+// Loads links.json once. A missing file or invalid JSON sets `failed`; valid JSON with the
+// wrong shape is caught later by the ErrorBoundary around Profile.
+export function useLinksData() {
+  const [data, setData] = useState<Data | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    fetch(`${import.meta.env.BASE_URL}links.json`, { cache: "no-cache" })
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status))
+        return r.json()
+      })
+      .then((d: unknown) => {
+        // `null` or a bare number is valid JSON but nothing to draw: show the error, not a blank page.
+        if (!d || typeof d !== "object") throw new Error("links.json is not an object")
+        setData(d as Data)
+      })
+      .catch(() => setFailed(true))
+  }, [])
+
+  return { data, failed }
+}
+</file>
+
 <file path="src/env.d.ts">
 // Filled in at build time by vite.config.ts.
 declare const __APP_VERSION__: string
@@ -412,77 +521,6 @@ export function getRouter() {
 declare module "@tanstack/react-router" {
   interface Register {
     router: ReturnType<typeof getRouter>
-  }
-}
-</file>
-
-<file path="src/routeTree.gen.ts">
-/* eslint-disable */
-
-// @ts-nocheck
-
-// noinspection JSUnusedGlobalSymbols
-
-// This file was automatically generated by TanStack Router.
-// You should NOT make any changes in this file as it will be overwritten.
-// Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
-
-import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-
-export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-}
-export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-}
-export interface FileRoutesById {
-  __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-}
-export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
-  fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
-  fileRoutesById: FileRoutesById
-}
-export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-}
-
-declare module '@tanstack/react-router' {
-  interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-  }
-}
-
-const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-}
-export const routeTree = rootRouteImport
-  ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
   }
 }
 </file>
@@ -892,9 +930,27 @@ describe("visibleLinks", () => {
 })
 
 describe("visibleSocials", () => {
-  it("drops rows without a label, and accepts a missing list", () => {
+  it("drops rows without a title, and accepts a missing list", () => {
     expect(visibleSocials([{ url: "tel:+85512" }], "en")).toEqual([])
     expect(visibleSocials(undefined, "en")).toEqual([])
+  })
+
+  it("translates the second line, and leaves it empty when missing", () => {
+    const rows = visibleSocials(
+      [
+        { url: "https://a.example", title: "Instagram", note: "@a" },
+        { url: "tel:+85512", title: { en: "Phone", km: "ទូរស័ព្ទ" }, note: "012 345 678" },
+        { url: "https://b.example", label: "Old style: @b" },
+        { url: "https://c.example", title: "New", label: "Old" },
+      ],
+      "km",
+    )
+    expect(rows.map((r) => [r.title, r.note])).toEqual([
+      ["Instagram", "@a"],
+      ["ទូរស័ព្ទ", "012 345 678"],
+      ["Old style: @b", ""],
+      ["New", ""],
+    ])
   })
 })
 </file>
@@ -944,7 +1000,11 @@ export type VisibleLink = Omit<Item, "url" | "title" | "note"> & {
   note: string
 }
 
-export type VisibleSocial = Omit<Item, "url" | "label"> & { url: string; label: string }
+export type VisibleSocial = Omit<Item, "url" | "title" | "label" | "note"> & {
+  url: string
+  title: string
+  note: string
+}
 
 // A row needs a safe URL and some text; anything else is left out.
 export function visibleLinks(items: Item[] | undefined, lang: Lang): VisibleLink[] {
@@ -958,8 +1018,9 @@ export function visibleLinks(items: Item[] | undefined, lang: Lang): VisibleLink
 export function visibleSocials(items: Item[] | undefined, lang: Lang): VisibleSocial[] {
   return (items || []).flatMap((s) => {
     const url = safe(s.url)
-    const label = tr(s.label, lang)
-    return url && label ? [{ ...s, url, label }] : []
+    // `title` matches links[]; `label` is the older name and still works.
+    const title = tr(s.title, lang) || tr(s.label, lang)
+    return url && title ? [{ ...s, url, title, note: tr(s.note, lang) }] : []
   })
 }
 </file>
@@ -991,21 +1052,6 @@ import { twMerge } from "tailwind-merge"
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
-</file>
-
-<file path=".repomixignore">
-# Never pack these
-link-page.xml
-pnpm-lock.yaml
-codebase-map.txt
-packs/
-scripts/
-
-*.svg
-**/*.svg
-
-# Build output
-dist/
 </file>
 
 <file path="components.json">
@@ -1187,6 +1233,10 @@ export const ICONS: Record<string, { stroke?: boolean; path: string }> = {
     stroke: true,
     path: "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0M9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
   },
+  chevron: {
+    stroke: true,
+    path: "m9 18 6-6-6-6",
+  },
   send: {
     stroke: true,
     path: "M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04zM20.7 3.3 9.34 14.66",
@@ -1265,45 +1315,20 @@ function RootDocument({ children }: { children: ReactNode }) {
 }
 </file>
 
-<file path=".gitignore">
-*.patch
-node_modules/
+<file path=".repomixignore">
+# Never pack these
+link-page.xml
+pnpm-lock.yaml
 codebase-map.txt
-pack-*.txt
 packs/
+scripts/
+src/routeTree.gen.ts
+
+*.svg
+**/*.svg
+
+# Build output
 dist/
-dist/
-.output
-.tanstack
-.nitro
-</file>
-
-<file path="src/features/links/components/profile.tsx">
-import { step } from "@/features/links/animation"
-import { LinkList } from "@/features/links/components/link-list"
-import { ProfileHeader } from "@/features/links/components/profile-header"
-import { SocialRow } from "@/features/links/components/social-row"
-import { tr, type Lang } from "@/features/links/i18n"
-import { visibleLinks, visibleSocials, type Data } from "@/features/links/links"
-import { useDocumentMeta } from "@/features/links/use-document-meta"
-
-export function Profile({ data, lang }: { data: Data; lang: Lang }) {
-  const name = tr(data.name, lang) || "Links"
-  const bio = tr(data.bio, lang)
-  useDocumentMeta(name, bio)
-
-  // Filtered here, inside the error boundary, so a wrong shape shows the error message.
-  const links = visibleLinks(data.links, lang)
-  const socials = visibleSocials(data.socials, lang)
-
-  return (
-    <>
-      <ProfileHeader avatar={data.avatar} name={name} bio={bio} />
-      <LinkList links={links} />
-      <SocialRow socials={socials} style={step(links.length + 1)} />
-    </>
-  )
-}
 </file>
 
 <file path="src/features/links/components/top-bar.tsx">
@@ -1365,53 +1390,61 @@ export function useTheme() {
 }
 </file>
 
-<file path="src/routes/index.tsx">
-import { useEffect, useState } from "react"
+<file path=".gitignore">
+*.patch
+node_modules/
+codebase-map.txt
+pack-*.txt
+packs/
+dist/
+.output
+.tanstack
+.nitro
+</file>
 
+<file path="src/features/links/components/profile.tsx">
+import { step } from "@/features/links/animation"
+import { LinkList } from "@/features/links/components/link-list"
+import { ProfileHeader } from "@/features/links/components/profile-header"
+import { SocialList } from "@/features/links/components/social-list"
+import { tr, type Lang } from "@/features/links/i18n"
+import { visibleLinks, visibleSocials, type Data } from "@/features/links/links"
+import { useDocumentMeta } from "@/features/links/use-document-meta"
+
+export function Profile({ data, lang }: { data: Data; lang: Lang }) {
+  const name = tr(data.name, lang) || "Links"
+  const bio = tr(data.bio, lang)
+  useDocumentMeta(name, bio)
+
+  // Filtered here, inside the error boundary, so a wrong shape shows the error message.
+  const links = visibleLinks(data.links, lang)
+  const socials = visibleSocials(data.socials, lang)
+
+  return (
+    <>
+      <ProfileHeader avatar={data.avatar} name={name} bio={bio} />
+      <LinkList links={links} />
+      <SocialList socials={socials} style={step(links.length + 1)} />
+    </>
+  )
+}
+</file>
+
+<file path="src/routes/index.tsx">
 import { createFileRoute } from "@tanstack/react-router"
 
 import { ErrorBoundary } from "@/features/links/components/error-boundary"
 import { Profile } from "@/features/links/components/profile"
 import { TopBar } from "@/features/links/components/top-bar"
-import { UI, isLang, type Lang } from "@/features/links/i18n"
-import type { Data } from "@/features/links/links"
-import { get, put } from "@/lib/storage"
-
-// ?lang=km in the link wins, then the saved choice.
-function explicitLang(): Lang | null {
-  const q = new URLSearchParams(location.search).get("lang")
-  if (isLang(q)) return q
-  const saved = get("lang")
-  return isLang(saved) ? saved : null
-}
-
-const khmerBrowser = () => /^km/i.test(navigator.language || "")
+import { UI } from "@/features/links/i18n"
+import { useLanguage } from "@/features/links/use-language"
+import { useLinksData } from "@/features/links/use-links-data"
 
 export const Route = createFileRoute("/")({ component: LinkPage })
 
 function LinkPage() {
-  // The prerendered HTML is Khmer; the visitor's language is applied after it loads.
-  const [lang, setLang] = useState<Lang>("km")
-  const [data, setData] = useState<Data | null>(null)
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    document.documentElement.lang = lang
-  }, [lang])
-
-  useEffect(() => {
-    setLang(explicitLang() || (khmerBrowser() ? "km" : "en"))
-    fetch(`${import.meta.env.BASE_URL}links.json`, { cache: "no-cache" })
-      .then((r) => {
-        if (!r.ok) throw new Error(String(r.status))
-        return r.json()
-      })
-      .then((d: Data) => {
-        if (!explicitLang() && !khmerBrowser() && isLang(d.defaultLang)) setLang(d.defaultLang)
-        setData(d)
-      })
-      .catch(() => setFailed(true))
-  }, [])
+  const { data, failed } = useLinksData()
+  const { lang, choose } = useLanguage(data?.defaultLang)
 
   const error = <p className="rounded-xl border border-border-strong p-6">{UI[lang].error}</p>
 
@@ -1427,10 +1460,7 @@ function LinkPage() {
         <TopBar
           lang={lang}
           logo={typeof data?.avatar === "string" ? data.avatar : undefined}
-          onLang={(l) => {
-            put("lang", l)
-            setLang(l)
-          }}
+          onLang={choose}
         />
         <main id="top" className="enter mx-auto max-w-95 text-center">
           {failed ? (
@@ -1447,47 +1477,6 @@ function LinkPage() {
       </div>
     </>
   )
-}
-</file>
-
-<file path="public/links.json">
-{
-   "defaultLang": "km",
-  "name": {
-    "en": "Dara Bird's Nest",
-    "km": "តារា ទឹកត្រចៀកកាំធម្មជាតិ"
-  },
-  "bio": {
-    "en": "Bird's nest and natural swiftlet saliva, freshly steamed.\nNo preservatives. Made fresh as soon as you order.",
-    "km": "មានលក់សំបុកត្រចៀកកាំ\nនិងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ\nមិនមានដាក់សារធាតុរក្សាទុក កម្មង់ភ្លាម ធ្វើភ្លាមជូន"
-  },
-  "avatar": "swiftlet-nest-logo.svg",
-  "links": [
-    {
-      "title": {
-        "en": "Call to order",
-        "km": "ទូរស័ព្ទកម្មង់"
-      },
-      "note": "096 61 88 083",
-      "icon": "phone",
-      "url": "tel:+855966188083",
-      "primary": true
-    },
-    {
-      "title": {
-        "en": "Facebook Page",
-        "km": "ទំព័រ Facebook"
-      },
-      "icon": "facebook",
-      "url": "https://www.facebook.com/dara.birdnest"
-    }
-  ],
-  "socials": [
-    { "label": "Facebook", "icon": "facebook", "url": "https://www.facebook.com/dara.birdnest" },
-    { "label": "Instagram", "icon": "instagram", "url": "https://www.instagram.com/dara.birdnest" },
-    { "label": "TikTok", "icon": "tiktok", "url": "https://www.tiktok.com/@dara.birdnest" },
-    { "label": "Phone", "icon": "phone", "url": "tel:+855966188083" }
-  ]
 }
 </file>
 
@@ -1697,6 +1686,39 @@ function LinkPage() {
 }
 </file>
 
+<file path="public/links.json">
+{
+   "defaultLang": "km",
+  "name": {
+    "en": "Dara Bird's Nest",
+    "km": "តារា ទឹកត្រចៀកកាំធម្មជាតិ"
+  },
+  "bio": {
+    "en": "Bird's nest and natural swiftlet saliva, freshly steamed.\nNo preservatives. Made fresh as soon as you order.",
+    "km": "មានលក់សំបុកត្រចៀកកាំ\nនិងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ\nមិនមានដាក់សារធាតុរក្សាទុក កម្មង់ភ្លាម ធ្វើភ្លាមជូន"
+  },
+  "avatar": "swiftlet-nest-logo.svg",
+  "links": [
+    {
+      "title": {
+        "en": "Call to order",
+        "km": "ទូរស័ព្ទកម្មង់"
+      },
+      "note": "096 61 88 083",
+      "icon": "phone",
+      "url": "tel:+855966188083",
+      "primary": true
+    }
+  ],
+  "socials": [
+    { "label": "Facebook page: dara.birdnest", "icon": "facebook", "url": "https://www.facebook.com/dara.birdnest" },
+    { "label": "Instagram: @dara.birdnest", "icon": "instagram", "url": "https://www.instagram.com/dara.birdnest" },
+    { "label": "Tik Tok: @dara.birdnest", "icon": "tiktok", "url": "https://www.tiktok.com/@dara.birdnest" },
+    { "label": "096 61 88 083", "icon": "phone", "url": "tel:+855966188083" }
+  ]
+}
+</file>
+
 <file path="AGENTS.md">
 # Instructions for AI agents (Claude, Codex, Cursor, etc.)
 
@@ -1787,15 +1809,15 @@ The page shows a version such as `v12` at the bottom. It should match the newest
 
 Open `public/links.json` on GitHub, click the pencil icon, change it, and commit. The page updates in about a minute. This also works in the GitHub mobile app.
 
-| Field         | What it does                                                                                                                                                      |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultLang` | `"en"` or `"km"`: the language for visitors who haven't chosen one                                                                                                |
-| `name`, `bio` | The heading and the line under it                                                                                                                                 |
-| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                              |
-| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`                                                                        |
-| `primary`     | `true` on one link fills it with the accent colour. Use it once                                                                                                   |
-| `socials[]`   | The row at the bottom. Needs `label` and `url`. With an `icon`, only the icon shows                                                                               |
-| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `send` |
+| Field         | What it does                                                                                                                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultLang` | `"en"` or `"km"`: the language for visitors who haven't chosen one                                                                                                                                 |
+| `name`, `bio` | The heading and the line under it                                                                                                                                                                  |
+| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                                                               |
+| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`                                                                                                         |
+| `primary`     | `true` on one link fills it with the accent colour. Use it once                                                                                                                                    |
+| `socials[]`   | Cards under the links, one per account, in the same style. Needs `title` and `url` (the older name `label` also works). Optional: `icon`, `note` (a smaller second line, such as the account name) |
+| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `send`, `chevron`                       |
 
 Allowed link types are `https:`, `http:`, `mailto:` and `tel:`; anything else is skipped. If the page shows an error after an edit, look for a missing comma or quote in `links.json`.
 
