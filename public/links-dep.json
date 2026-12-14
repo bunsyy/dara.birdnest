@@ -1,0 +1,74 @@
+{
+  "defaultLang": "km",
+  "name": {
+    "en": "Dara Bird's Nest",
+    "zh": "Dara 燕窩",
+    "km": "តារា ទឹកត្រចៀកកាំធម្មជាតិ"
+  },
+  "bio": {
+    "en": "Bird's nest and natural swiftlet saliva, freshly steamed.\nNo preservatives. Made fresh as soon as you order.",
+    "zh": "臻選天然燕窩，匠心鮮燉。\n不添加防腐劑，每份下單後新鮮燉製。",
+    "km": "មានលក់សំបុកត្រចៀកកាំ\nនិងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ\nមិនមានដាក់សារធាតុរក្សាទុក\nកម្មង់ភ្លាម ធ្វើភ្លាមជូន"
+  },
+  "avatar": "swiftlet-nest-logo.svg",
+  "location": {
+    "address": {
+      "en": "St. P11, Chbar Ampov, Phnom Penh",
+      "km": "St. P11, Chbar Ampov, Phnom Penh",
+      "zh": "St. P11, Chbar Ampov, Phnom Penh"
+    },
+    "lat": 11.5285,
+    "lng": 104.958556,
+    "googleMapsUrl": "https://www.google.com/maps?q=11.5285,104.958556"
+  },
+  "links": [
+    {
+      "heading": { "en": "Call to Order", "km": "ទូរស័ព្ទកម្មង់", "zh": "電話訂購" },
+      "title": "Metfone",
+      "note": "097 736 1585",
+      "icon": "phone",
+      "url": "tel:+855977361585",
+      "telegram": "+855977361585",
+      "primary": true
+    },
+    {
+      "title": "Smart",
+      "note": "096 828 8646",
+      "icon": "phone",
+      "url": "tel:+855968288646",
+      "primary": true
+    },
+    {
+      "title": "Smart",
+      "note": "096 618 8083",
+      "icon": "phone",
+      "url": "tel:+855966188083",
+      "telegram": "+855966188083",
+      "primary": true
+    }
+  ],
+  "socials": [
+    {
+      "title": {
+        "en": "Facebook Page",
+        "km": "ទំព័រ Facebook",
+        "zh": "Facebook 官方專頁"
+      },
+      "note": "@dara.birdnest",
+      "icon": "facebook",
+      "url": "https://www.facebook.com/dara.birdnest"
+    },
+    {
+      "title": "Instagram",
+      "note": "@dara.birdnest",
+      "icon": "instagram",
+      "url": "https://www.instagram.com/dara.birdnest"
+    },
+    {
+      "title": "TikTok",
+      "note": "@dara.birdnest",
+      "icon": "tiktok",
+      "url": "https://www.tiktok.com/@dara.birdnest"
+    }
+  ]
+}
