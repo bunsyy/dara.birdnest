@@ -1,32 +1,23 @@
 {
-  "defaultLang": "en",
-  "name": "តារា ទឹកត្រចៀកកាំធម្មជាតិ - Dara Bird's Nest",
-  "bio": {
-    "en": "មានលក់សំបុកត្រចៀកកាំ និងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ មិនមានដាក់សារធាតុរក្សាទុក កម្មង់ភ្លាម ធ្វើភ្លាមជូន ☎ 096 61 88 083",
-    "km": "មានលក់សំបុកត្រចៀកកាំ និងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ មិនមានដាក់សារធាតុរក្សាទុក កម្មង់ភ្លាម ធ្វើភ្លាមជូន ☎ 096 61 88 083"
+   "defaultLang": "km",
+  "name": {
+    "en": "Dara Bird's Nest",
+    "km": "តារា ទឹកត្រចៀកកាំធម្មជាតិ"
   },
-  "avatar": "",
+  "bio": {
+    "en": "Bird's nest and natural swiftlet saliva, freshly steamed.\nNo preservatives. Made fresh as soon as you order.",
+    "km": "មានលក់សំបុកត្រចៀកកាំ\nនិងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ\nមិនមានដាក់សារធាតុរក្សាទុក កម្មង់ភ្លាម ធ្វើភ្លាមជូន"
+  },
+  "avatar": "logo.svg",
   "links": [
     {
-      "title": { "en": "Visit my website", "km": "ចូលមើលគេហទំព័ររបស់ខ្ញុំ" },
-      "note": { "en": "Projects and case studies", "km": "គម្រោង និងករណីសិក្សា" },
-      "url": "https://yourname.example",
+      "title": {
+        "en": "Call to order",
+        "km": "ទូរស័ព្ទកម្មង់"
+      },
+      "note": "096 61 88 083",
+      "url": "tel:+855966188083",
       "primary": true
-    },
-    {
-      "title": { "en": "Read my latest article", "km": "អានអត្ថបទចុងក្រោយរបស់ខ្ញុំ" },
-      "note": { "en": "Notes on building for the web", "km": "កំណត់ត្រាអំពីការបង្កើតគេហទំព័រ" },
-      "url": "https://yourname.example/blog"
-    },
-    {
-      "title": { "en": "See my code on GitHub", "km": "មើលកូដរបស់ខ្ញុំនៅលើ GitHub" },
-      "note": { "en": "Open-source projects", "km": "គម្រោងកូដបើកចំហ" },
-      "url": "https://github.com/yourname"
-    },
-    {
-      "title": { "en": "Email me", "km": "ផ្ញើអ៊ីមែលមកខ្ញុំ" },
-      "note": { "en": "For work and questions", "km": "សម្រាប់ការងារ និងសំណួរ" },
-      "url": "mailto:hello@yourname.example"
     }
   ],
   "socials": [

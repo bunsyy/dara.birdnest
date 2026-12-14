@@ -22,8 +22,8 @@ const khmerBrowser = () => /^km/i.test(navigator.language || "")
 export const Route = createFileRoute("/")({ component: LinkPage })
 
 function LinkPage() {
-  // The prerendered HTML is English; the visitor's language is applied after it loads.
-  const [lang, setLang] = useState<Lang>("en")
+  // The prerendered HTML is Khmer; the visitor's language is applied after it loads.
+  const [lang, setLang] = useState<Lang>("km")
   const [data, setData] = useState<Data | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -63,7 +63,7 @@ function LinkPage() {
             setLang(l)
           }}
         />
-        <main id="top" className="enter">
+        <main id="top" className="enter text-center">
           {failed ? (
             error
           ) : (
@@ -72,7 +72,9 @@ function LinkPage() {
             </ErrorBoundary>
           )}
         </main>
-        <footer className="mt-12 text-sm text-muted-foreground">{__APP_VERSION__}</footer>
+        <footer className="mt-12 text-center text-sm text-muted-foreground">
+          {__APP_VERSION__}
+        </footer>
       </div>
     </>
   )

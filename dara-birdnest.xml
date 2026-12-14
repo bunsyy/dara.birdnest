@@ -40,863 +40,1074 @@ The content is organized as follows:
 </file_summary>
 
 <directory_structure>
+.agents/
+  rules/
+    oklch-color-rules.md
+    pull-request-style.md
+.github/
+  workflows/
+    deploy.yml
+public/
+  links.json
+src/
+  components/
+    ui/
+      button.tsx
+      toggle-group.tsx
+      toggle.tsx
+  features/
+    links/
+      components/
+        brand-icon.tsx
+        error-boundary.tsx
+        profile.tsx
+        top-bar.tsx
+      i18n.ts
+      icons.ts
+      links.test.ts
+      links.ts
+  hooks/
+    use-theme.ts
+  lib/
+    storage.ts
+    utils.ts
+  routes/
+    __root.tsx
+    index.tsx
+  env.d.ts
+  router.tsx
+  routeTree.gen.ts
+  styles.css
 .gitignore
+.npmrc
+.prettierignore
 .repomixignore
 AGENTS.md
 CLAUDE.md
-index.html
-links.json
+components.json
 package.json
 pnpm-workspace.yaml
+prettier.config.js
 README.md
+tsconfig.json
+tsr.config.json
+vite.config.ts
+vitest.config.ts
 </directory_structure>
 
 <files>
 This section contains the contents of the repository's files.
 
-<file path=".gitignore">
-*.patch
-node_modules/
-codebase-map.txt
-pack-*.txt
-packs/
+<file path=".agents/rules/oklch-color-rules.md">
+# OKLCH Color Space Enforcement Rule
+
+All styling, theme configurations, and color specifications in this project must strictly use the OKLCH color space (`oklch()`).
+
+## Rules
+
+1. **No Hex, RGB, or HSL**:
+   - Do **NOT** write Hex colors (`#...`), `rgb()`, `rgba()`, `hsl()`, or `hsla()` in CSS files, Tailwind styles, configurations, or component code.
+   - All colors must be defined and written using the `oklch(L C H)` or `oklch(L C H / Alpha)` formats.
+
+2. **Strict Conversion Requirement**:
+   - If the user or any requirement specifies a color in HEX (e.g., `#3a86ff`), you **MUST** convert it to its equivalent `oklch` value before writing it to the codebase or outputting it.
+   - Example Conversion:
+     - `#3a86ff` ➡️ `oklch(0.612 0.201 254.36)` or similar accurate OKLCH representation.
+
+3. **Theme & CSS Variables**:
+   - CSS variables representing theme tokens (e.g., `--primary`, `--background`, etc.) in `styles.css` must strictly follow the `oklch()` function structure.
 </file>
 
-<file path=".repomixignore">
-# Never pack these
-link-page.xml
+<file path=".agents/rules/pull-request-style.md">
+---
+trigger: always_on
+---
+
+# Rule: PR Description Format
+
+## Overview
+
+All pull request descriptions must follow a consistent five-section structure with standardized formatting. Output must only be generated **after agent confirmation AND explicit user approval ("yes")**, and must be saved as a markdown file in the `/agents-output` folder.
+
+## Generation Condition (Strict)
+
+- Generate the PR markdown immediately when given sufficient context (branch, changes, or description)
+- Output the complete PR in the conversation inside a fenced markdown code block
+- After outputting, ask: "Would you like me to save this to `/agents-output/pr-<short-description>.md`?"
+- ONLY save the file if the user explicitly confirms
+- Do NOT save without confirmation
+
+## Output Instructions
+
+- First, output the complete PR markdown in the conversation (inside a markdown code block)
+- After outputting, ask the user: "Would you like me to save this to `/agents-output/pr-<short-description>.md`?"
+- Only save the file if the user confirms
+- When saving: filename format is `pr-<short-description>.md` (e.g. `pr-fix-login-bug.md`)
+- The saved file must contain only the PR markdown — no extra commentary or wrapping
+- After the `## Expected Result` section, append a fenced code block containing the exact markdown that would be written to the file
+- Label the block with a comment: `<!-- file: /agents-output/pr-<short-description>.md -->`
+- The block must be language-tagged as` ```markdown
+
+## Required Structure
+
+### 1. `## Title` (required)
+
+- Concise, descriptive title tracking the main change
+- Format: `feat: ...`, `fix: ...`, `chore: ...` etc.
+- One line only
+
+### 2. `## Summary` (required)
+
+- 2–3 sentences maximum
+- First sentence: what problem this PR solves
+- Second sentence: what it introduces or changes at a high level
+- No bullet points — prose only
+
+### 3. `## Key Changes` (required)
+
+- Numbered list of logical change groups (e.g. `1. Feature Name`)
+- Each group has bullet points beneath it
+- Each bullet uses `- **Bold Label**:` followed by a description
+- Inline code (backticks) for variable names, config keys, and component names
+- Group count: 2–5 groups typical; each group has 1–4 items
+
+### 4. `## Testing Instructions` (required)
+
+- Numbered steps using repeating `1.` (markdown auto-increments)
+- Steps must be concrete and reproducible (specific env flags, screens, viewports)
+
+### 5. `## Expected Result` (required)
+
+- Numbered list or single group of checklist items
+- Each item uses `- [ ] **Bold Label**:` followed by a description
+- Clearly describes the observed behavior after following testing steps
+
+## Formatting Rules
+
+- Use `##` for all section headers (H2 only)
+- Checklist format for items: `- [ ] **Label**:` followed by description
+- Bullet format for items: `- **Label**:` followed by description
+- Backticks for: file paths, env variables, config keys, component/function names, CSS classes
+- No emoji, no horizontal rules, no nested numbered lists
+- Tense: present tense for descriptions ("ensures", "prevents"), past tense for changes ("Updated", "Removed", "Introduced")
+
+## Example Skeleton
+
+```markdown
+## Title
+
+feat: add user authentication
+
+## Summary
+
+[What problem this addresses.] [What it introduces or changes.]
+
+## Key Changes
+
+1. Group Name
+
+- **Label**: Description using `code` where relevant.
+- **Label**: Description.
+
+2. Another Group
+
+- **Label**: Description.
+
+## Testing Instructions
+
+1. [Setup step, e.g. enable a flag or navigate somewhere.]
+1. [Action step.]
+
+## Expected Result
+
+- [ ] **Label**: Clear description of the observed behavior.
+- [ ] **Label**: Another behavior.
+```
+</file>
+
+<file path="src/components/ui/toggle.tsx">
+"use client"
+
+import * as React from "react"
+
+import { cva, type VariantProps } from "class-variance-authority"
+import { Toggle as TogglePrimitive } from "radix-ui"
+
+import { cn } from "@/lib/utils"
+
+const toggleVariants = cva(
+  "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-[color,box-shadow] outline-none hover:bg-muted hover:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  {
+    variants: {
+      variant: {
+        default: "bg-transparent",
+        outline:
+          "border border-input bg-transparent shadow-xs hover:bg-accent hover:text-accent-foreground",
+      },
+      size: {
+        default: "h-9 min-w-9 px-2",
+        sm: "h-8 min-w-8 px-1.5",
+        lg: "h-10 min-w-10 px-2.5",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+      size: "default",
+    },
+  },
+)
+
+function Toggle({
+  className,
+  variant,
+  size,
+  ...props
+}: React.ComponentProps<typeof TogglePrimitive.Root> & VariantProps<typeof toggleVariants>) {
+  return (
+    <TogglePrimitive.Root
+      data-slot="toggle"
+      className={cn(toggleVariants({ variant, size, className }))}
+      {...props}
+    />
+  )
+}
+
+export { Toggle, toggleVariants }
+</file>
+
+<file path="src/features/links/components/brand-icon.tsx">
+import { ICONS } from "@/features/links/icons"
+
+export function BrandIcon({ slug }: { slug?: string }) {
+  if (!slug || !Object.hasOwn(ICONS, slug)) return null
+  // Black logos (mono) follow the text colour so they show on dark.
+  const { color, mono, path } = ICONS[slug]
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={mono ? "size-6 text-foreground" : "size-6"}
+    >
+      <path d={path} fill={mono ? "currentColor" : color} />
+    </svg>
+  )
+}
+</file>
+
+<file path="src/features/links/components/error-boundary.tsx">
+import { Component, type ReactNode } from "react"
+
+// Valid JSON with the wrong shape must still show an error, not a blank page.
+export class ErrorBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children
+  }
+}
+</file>
+
+<file path="src/features/links/components/profile.tsx">
+import { useEffect, type CSSProperties } from "react"
+
+import { Button } from "@/components/ui/button"
+
+import { BrandIcon } from "@/features/links/components/brand-icon"
+import { UI, tr, type Lang } from "@/features/links/i18n"
+import { linkProps, safe, type Data } from "@/features/links/links"
+import { cn } from "@/lib/utils"
+
+// Delay step for the entrance animation in index.css.
+const step = (i: number) => ({ "--i": Math.min(i, 6) }) as CSSProperties
+
+function setFavicon(name: string) {
+  const letter = name.trim().charAt(0).toUpperCase() || "L"
+  const svg =
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='oklch(0.154 0.005 264.43)'/>" +
+    "<text x='16' y='23' text-anchor='middle' font-family='sans-serif' font-size='20' font-weight='600' fill='oklch(0.954 0.005 258.32)'>" +
+    letter.replace(/[<>&]/g, "") +
+    "</text></svg>"
+  const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+  if (link) link.href = "data:image/svg+xml," + encodeURIComponent(svg)
+}
+
+export function Profile({ data, lang }: { data: Data; lang: Lang }) {
+  const name = tr(data.name, lang) || "Links"
+  const bio = tr(data.bio, lang)
+  const iconName = tr(data.name, "en") || name
+
+  useEffect(() => {
+    document.title = `${name}: ${UI[lang].suffix}`
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="description"]')
+    if (meta && bio) meta.content = bio
+    setFavicon(iconName)
+  }, [name, bio, iconName, lang])
+
+  const links = (data.links || []).flatMap((l) => {
+    const url = safe(l.url)
+    const title = tr(l.title, lang)
+    return url && title ? [{ ...l, url, title, note: tr(l.note, lang) }] : []
+  })
+  const socials = (data.socials || []).flatMap((s) => {
+    const url = safe(s.url)
+    const label = tr(s.label, lang)
+    return url && label ? [{ ...s, url, label }] : []
+  })
+
+  return (
+    <>
+      {data.avatar && (
+        <img
+          className="avatar mb-6 block size-22 rounded-xl bg-secondary object-cover"
+          src={data.avatar}
+          alt={name}
+        />
+      )}
+      <h1 className="mb-4 font-display text-[clamp(40px,11vw,56px)] leading-[1.05] font-normal tracking-[-0.035em] wrap-anywhere hyphens-auto">
+        {name}
+      </h1>
+      {bio && (
+        <p className="lead mb-8 max-w-[40ch] text-lg sm:mb-12" style={step(0)}>
+          {bio}
+        </p>
+      )}
+      <ul className="links grid gap-3 sm:gap-6">
+        {links.map((l, i) => (
+          <li key={i} style={step(i + 1)}>
+            <Button
+              asChild
+              variant={l.primary ? "default" : "secondary"}
+              className={cn(
+                "h-auto min-h-16 w-full justify-start gap-4 rounded-xl border px-6 py-3 text-left text-base whitespace-normal has-[>svg]:px-6",
+                "hover:-translate-y-0.5 hover:shadow-lift active:translate-y-px active:scale-[0.985] active:shadow-none",
+                l.primary
+                  ? "border-primary hover:border-primary-hover hover:bg-primary-hover"
+                  : "hover:border-border-strong hover:bg-secondary",
+              )}
+            >
+              <a {...linkProps(l.url)}>
+                <BrandIcon slug={l.icon} />
+                <span>
+                  <span className="t block leading-snug">{l.title}</span>
+                  {l.note && (
+                    <span
+                      className={cn(
+                        "n block text-sm leading-snug font-normal",
+                        l.primary ? "text-primary-note" : "text-muted-foreground",
+                      )}
+                    >
+                      {l.note}
+                    </span>
+                  )}
+                </span>
+              </a>
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {socials.length > 0 && (
+        <ul className="socials mt-12 flex flex-wrap gap-x-6" style={step(links.length + 1)}>
+          {socials.map((s, i) => (
+            <li key={i}>
+              <Button
+                asChild
+                variant="link"
+                className="h-auto min-h-11 px-0 text-base text-foreground has-[>svg]:px-0"
+              >
+                <a {...linkProps(s.url)}>
+                  <BrandIcon slug={s.icon} />
+                  {s.label}
+                </a>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+</file>
+
+<file path="src/features/links/components/top-bar.tsx">
+import { Button } from "@/components/ui/button"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+
+import { UI, isLang, type Lang } from "@/features/links/i18n"
+import { useTheme } from "@/hooks/use-theme"
+
+export function TopBar({ lang, onLang }: { lang: Lang; onLang: (l: Lang) => void }) {
+  const { dark, toggle } = useTheme()
+  const label = dark ? UI[lang].toLight : UI[lang].toDark
+
+  return (
+    <div className="mb-12 flex items-center justify-between sm:mb-16">
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        value={lang}
+        // Radix sends "" when the active item is clicked again; ignore it.
+        onValueChange={(v) => isLang(v) && onLang(v)}
+        aria-label={UI[lang].language}
+      >
+        <ToggleGroupItem
+          value="en"
+          lang="en"
+          className="h-11 min-w-14 data-[state=on]:bg-foreground data-[state=on]:text-background"
+        >
+          EN
+        </ToggleGroupItem>
+        <ToggleGroupItem
+          value="km"
+          lang="km"
+          className="h-11 min-w-14 data-[state=on]:bg-foreground data-[state=on]:text-background"
+        >
+          ខ្មែរ
+        </ToggleGroupItem>
+      </ToggleGroup>
+      <Button
+        variant="outline"
+        size="icon"
+        className="size-11"
+        onClick={toggle}
+        aria-label={label}
+        title={label}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          className="size-5 fill-none stroke-current stroke-[1.8] [stroke-linecap:round] [stroke-linejoin:round]"
+        >
+          {dark ? (
+            <>
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" />
+            </>
+          ) : (
+            <path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z" />
+          )}
+        </svg>
+      </Button>
+    </div>
+  )
+}
+</file>
+
+<file path="src/features/links/i18n.ts">
+export type Lang = "en" | "km"
+
+export const UI = {
+  en: {
+    skip: "Skip to links",
+    language: "Language",
+    toDark: "Switch to dark mode",
+    toLight: "Switch to light mode",
+    suffix: "all my links",
+    error:
+      "Couldn’t load links.json. Check that the file exists and is valid JSON. If you opened this file from your computer, view it through GitHub Pages or a local server instead.",
+  },
+  km: {
+    skip: "រំលងទៅតំណភ្ជាប់",
+    language: "ភាសា",
+    toDark: "ប្ដូរទៅរបៀបងងឹត",
+    toLight: "ប្ដូរទៅរបៀបភ្លឺ",
+    suffix: "តំណភ្ជាប់ទាំងអស់របស់ខ្ញុំ",
+    error:
+      "មិនអាចផ្ទុក links.json បានទេ។ សូមពិនិត្យថាឯកសារមាន ហើយជា JSON ត្រឹមត្រូវ។ បើអ្នកបើកឯកសារនេះពីកុំព្យូទ័រ សូមបើកតាមរយៈ GitHub Pages ឬម៉ាស៊ីនមេក្នុងតំបន់វិញ។",
+  },
+} as const
+
+// Any text in links.json can be a string or {"en": "...", "km": "..."}.
+export type Text = string | { en?: string; km?: string }
+
+export function tr(v: Text | null | undefined, lang: Lang): string {
+  if (v == null) return ""
+  if (typeof v === "string") return v
+  return v[lang] || v.en || v.km || ""
+}
+
+export function isLang(v: unknown): v is Lang {
+  return v === "en" || v === "km"
+}
+</file>
+
+<file path="src/features/links/icons.ts">
+// Real brand icons (Simple Icons, CC0): path and the brand's own colour.
+export const ICONS: Record<string, { color: string; mono?: boolean; path: string }> = {
+  github: {
+    color: "oklch(0.206 0.002 17.29)",
+    mono: true,
+    path: "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12",
+  },
+  linkedin: {
+    color: "oklch(0.516 0.163 254.73)",
+    path: "M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z",
+  },
+  telegram: {
+    color: "oklch(0.685 0.139 236.79)",
+    path: "M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z",
+  },
+  facebook: {
+    color: "oklch(0.564 0.24 261.15)",
+    path: "M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z",
+  },
+  instagram: {
+    color: "oklch(0.639 0.256 9.6)",
+    path: "M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077",
+  },
+  youtube: {
+    color: "oklch(0.628 0.258 29.23)",
+    path: "M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z",
+  },
+  x: {
+    color: "oklch(0 0 0)",
+    mono: true,
+    path: "M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z",
+  },
+  tiktok: {
+    color: "oklch(0 0 0)",
+    mono: true,
+    path: "M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z",
+  },
+  whatsapp: {
+    color: "oklch(0.761 0.201 149.74)",
+    path: "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z",
+  },
+  gmail: {
+    color: "oklch(0.626 0.206 29.08)",
+    path: "M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z",
+  },
+}
+</file>
+
+<file path="src/features/links/links.test.ts">
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest"
+
+import { tr } from "@/features/links/i18n"
+import { safe } from "@/features/links/links"
+
+describe("safe", () => {
+  it("allows web, mail and phone links", () => {
+    for (const url of ["https://a.example", "http://a.example", "mailto:a@b.co", "tel:+85512"]) {
+      expect(safe(url)).toBe(url)
+    }
+  })
+
+  it("rejects anything that could run code, and non-text", () => {
+    for (const url of ["javascript:alert(1)", "data:text/html,x", " JavaScript:x", 5, undefined]) {
+      expect(safe(url)).toBeNull()
+    }
+  })
+})
+
+describe("tr", () => {
+  it("picks the language, falling back to English", () => {
+    expect(tr({ en: "Hi", km: "សួស្ដី" }, "km")).toBe("សួស្ដី")
+    expect(tr({ en: "Hi" }, "km")).toBe("Hi")
+    expect(tr("Same", "km")).toBe("Same")
+  })
+})
+</file>
+
+<file path="src/features/links/links.ts">
+import type { Text } from "./i18n"
+
+export type Item = {
+  url?: string
+  title?: Text
+  note?: Text
+  label?: Text
+  icon?: string
+  primary?: boolean
+}
+
+export type Data = {
+  defaultLang?: string
+  name?: Text
+  bio?: Text
+  avatar?: string
+  links?: Item[]
+  socials?: Item[]
+}
+
+// Never loosen this list: links.json must not be able to run code.
+export function safe(url: unknown): string | null {
+  if (typeof url !== "string") return null
+  try {
+    const p = new URL(url, location.href).protocol
+    return ["https:", "http:", "mailto:", "tel:"].includes(p) ? url : null
+  } catch {
+    return null
+  }
+}
+
+// Web links open in a new tab; mail and phone links stay put.
+export function linkProps(url: string) {
+  return /^https?:/i.test(url)
+    ? { href: url, target: "_blank", rel: "noopener noreferrer" }
+    : { href: url }
+}
+</file>
+
+<file path="src/hooks/use-theme.ts">
+import { useEffect, useSyncExternalStore } from "react"
+
+import { get, put } from "@/lib/storage"
+
+// The .dark class is the source of truth: the script in the document head sets it before
+// first paint, so the prerendered HTML and React never disagree about the theme.
+function apply(dark: boolean) {
+  document.documentElement.classList.toggle("dark", dark)
+  // theme-color stays hex: some phone browsers ignore oklch() here.
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  if (meta) meta.content = dark ? "#0b0c0e" : "#eef0f3"
+}
+
+function subscribe(onChange: () => void) {
+  const observer = new MutationObserver(onChange)
+  observer.observe(document.documentElement, { attributeFilter: ["class"] })
+  return () => observer.disconnect()
+}
+
+const isDark = () => document.documentElement.classList.contains("dark")
+
+export function useTheme() {
+  const dark = useSyncExternalStore(subscribe, isDark, () => false)
+
+  // Follow the device until the visitor chooses.
+  useEffect(() => {
+    apply(isDark())
+    const mq = window.matchMedia?.("(prefers-color-scheme: dark)")
+    const follow = (e: MediaQueryListEvent) => {
+      if (!get("theme")) apply(e.matches)
+    }
+    mq?.addEventListener?.("change", follow)
+    return () => mq?.removeEventListener?.("change", follow)
+  }, [])
+
+  const toggle = () => {
+    put("theme", dark ? "light" : "dark")
+    apply(!dark)
+  }
+
+  return { dark, toggle }
+}
+</file>
+
+<file path="src/routes/__root.tsx">
+import type { ReactNode } from "react"
+
+import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router"
+
+import appCss from "../styles.css?url"
+
+// Chat apps and search engines read these without running scripts. Edit them here.
+const TITLE = "Your Name: all my links"
+const DESCRIPTION = "Web developer and writer. Everything I publish is linked below."
+
+const FAVICON =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='oklch(0.154 0.004 264.45)'/%3E%3C/svg%3E"
+
+// Set the theme before first paint: saved choice, else the device setting.
+const THEME_SCRIPT = `(function () {
+  var t = null;
+  try { t = localStorage.getItem("theme"); } catch (e) {}
+  if (t !== "light" && t !== "dark")
+    t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.classList.toggle("dark", t === "dark");
+})();`
+
+export const Route = createRootRoute({
+  head: () => ({
+    meta: [
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { title: TITLE },
+      { name: "description", content: DESCRIPTION },
+      { property: "og:title", content: TITLE },
+      { property: "og:description", content: DESCRIPTION },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "theme-color", content: "#eef0f3" },
+    ],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: FAVICON },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+    ],
+    scripts: [{ children: THEME_SCRIPT }],
+  }),
+  shellComponent: RootDocument,
+  notFoundComponent: () => (
+    <p className="p-8 text-center">
+      Page not found. <a href={import.meta.env.BASE_URL}>Go to the links</a>
+    </p>
+  ),
+})
+
+function RootDocument({ children }: { children: ReactNode }) {
+  return (
+    // The theme script and the language switch change <html> outside React.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <HeadContent />
+      </head>
+      <body suppressHydrationWarning>
+        {children}
+        <noscript>
+          <p className="rounded-xl border border-border-strong p-6">
+            This page needs JavaScript to show its links. / ទំព័រនេះត្រូវការ JavaScript ដើម្បីបង្ហាញតំណភ្ជាប់។
+          </p>
+        </noscript>
+        <Scripts />
+      </body>
+    </html>
+  )
+}
+</file>
+
+<file path="src/env.d.ts">
+// Filled in at build time by vite.config.ts.
+declare const __APP_VERSION__: string
+</file>
+
+<file path="src/router.tsx">
+import { createRouter as createTanStackRouter } from "@tanstack/react-router"
+
+import { routeTree } from "@/routeTree.gen"
+
+export function getRouter() {
+  return createTanStackRouter({ routeTree, scrollRestoration: true })
+}
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: ReturnType<typeof getRouter>
+  }
+}
+</file>
+
+<file path="src/routeTree.gen.ts">
+/* eslint-disable */
+
+// @ts-nocheck
+
+// noinspection JSUnusedGlobalSymbols
+
+// This file was automatically generated by TanStack Router.
+// You should NOT make any changes in this file as it will be overwritten.
+// Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
+
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths: '/'
+  fileRoutesByTo: FileRoutesByTo
+  to: '/'
+  id: '__root__' | '/'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}
+</file>
+
+<file path="src/styles.css">
+@import url("https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..700&family=Red+Hat+Text:wght@400..600&family=Noto+Sans+Khmer:wght@400;500&display=swap");
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* shadcn's token names, filled with this page's colours. --primary is the one accent. */
+:root {
+  color-scheme: light;
+  --background: oklch(0.954 0.005 258.32);
+  --foreground: oklch(0.154 0.005 264.43);
+  --primary: oklch(0.455 0.265 267.2);
+  --primary-foreground: oklch(1 0 0);
+  --primary-hover: color-mix(in oklab, oklch(0.455 0.265 267.2) 86%, oklch(0.154 0.005 264.43));
+  --primary-note: oklch(1 0 0 / 0.84);
+  --secondary: oklch(0.921 0.008 260.73);
+  --secondary-foreground: oklch(0.154 0.005 264.43);
+  --muted-foreground: oklch(0.501 0.021 261.29);
+  --accent: oklch(0.921 0.008 260.73);
+  --accent-foreground: oklch(0.154 0.005 264.43);
+  --border: oklch(0.154 0.005 264.43 / 0.14);
+  --border-strong: oklch(0.154 0.005 264.43 / 0.34);
+  --ring: oklch(0.455 0.265 267.2);
+  --lift: 0 8px 24px oklch(0.154 0.005 264.43 / 0.1);
+  --card: var(--secondary);
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --input: var(--border);
+  --destructive: oklch(0.577 0.245 27.325);
+  --radius: 0.75rem;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.154 0.005 264.43);
+  --foreground: oklch(0.954 0.005 258.32);
+  --primary: oklch(0.954 0.005 258.32);
+  --primary-foreground: oklch(0.154 0.005 264.43);
+  --primary-hover: oklch(0.882 0.009 264.52);
+  --primary-note: oklch(0.154 0.005 264.43 / 0.74);
+  --secondary: oklch(0.209 0.004 264.48);
+  --secondary-foreground: oklch(0.954 0.005 258.32);
+  --muted-foreground: oklch(0.65 0.005 271.34);
+  --accent: oklch(0.209 0.004 264.48);
+  --accent-foreground: oklch(0.954 0.005 258.32);
+  --border: oklch(0.954 0.005 258.32 / 0.14);
+  --border-strong: oklch(0.954 0.005 258.32 / 0.36);
+  --ring: oklch(0.954 0.005 258.32);
+  --lift: 0 8px 24px oklch(0 0 0 / 0.55);
+  --card: var(--secondary);
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --input: var(--border);
+  --destructive: oklch(0.396 0.141 25.723);
+  --radius: 0.75rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-note: var(--primary-note);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ring: var(--ring);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-input: var(--input);
+  --color-destructive: var(--destructive);
+  --shadow-lift: var(--lift);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 8px);
+  --font-sans: "Red Hat Text", "Noto Sans Khmer", system-ui, sans-serif;
+  --font-display: "Red Hat Display", "Noto Sans Khmer", system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    @apply min-h-screen bg-background px-6 pt-6 pb-12 font-sans text-foreground sm:pt-8;
+    line-height: 1.6;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Khmer needs open spacing and no negative tracking. Unlayered so it beats utilities. */
+:root[lang="km"] h1 {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+:root[lang="km"] body {
+  line-height: 1.75;
+}
+:root[lang="km"] .t,
+:root[lang="km"] .n {
+  line-height: 1.6;
+}
+
+/* One entrance on first load: the name rises, then everything else follows. */
+@media (prefers-reduced-motion: no-preference) {
+  .enter h1 {
+    animation: rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .enter .avatar {
+    animation: fade 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .enter .lead,
+  .enter .links li,
+  .enter .socials {
+    animation: fade 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(300ms + var(--i, 0) * 60ms);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+</file>
+
+<file path=".npmrc">
+ignore-scripts=false
+</file>
+
+<file path=".prettierignore">
+node_modules
+dist
+.output
+.vinxi
+.tanstack
+
+# auto-generated — do not reformat
+src/routeTree.gen.ts
+src/db/migrations
+
 pnpm-lock.yaml
-codebase-map.txt
-packs/
-scripts/
 
-*.svg
-**/*.svg
-</file>
-
-<file path="AGENTS.md">
-# Instructions for AI agents (Claude, Codex, Cursor, etc.)
-
-Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static: `index.html` (markup, CSS and one inline script) reads `links.json` and draws the page. No server, no database, no build step. Read `README.md` first; it is also the guide for the person who owns the page.
-
-## Output format (always)
-
-1. **Deliver changes as one unified-diff patch file** that applies with `git apply` from the repo root. Use `a/` and `b/` paths. Do not paste whole files unless I ask for them.
-   **The file name must start with `patch`**, followed by a short description, for example `patch-add-dark-theme.patch`. If a change needs several patches, number them in apply order: `patch-1-lang.patch`, `patch-2-theme.patch`.
-2. **Verify before sending.** Apply the patch to a clean copy of the files I gave you with `git apply --check`, and syntax-check the inline script of `index.html` (copy it to a `.js` file and run `node --check`) and `links.json` (`node -e "JSON.parse(require('fs').readFileSync('links.json','utf8'))"`). Never send a patch you haven't applied.
-3. **State the base.** If the patch depends on another patch or on a file state, say so. If several patches are needed, name them and give the order.
-4. **Keep the reply short:** what changed (a few bullets), the command to apply it, and anything I must do by hand. Say plainly what you could not test, for example how the page looks on a real phone or with Khmer fonts.
-5. If something is ambiguous, ask one short question instead of guessing.
-6. If a patch fails for me, assume my files differ from yours. Ask for the failing file or the output of `git status`. Don't rewrite the patch blindly.
-
-## Commands
-
-- `pnpm install` once, for the two dev tools behind the code map.
-- `pnpm run pack` writes `link-page.xml`: the whole repo in one file, for AI tools (needs Repomix installed: `pnpm add -g repomix`). `pnpm pack` is a built-in pnpm command, so always write `pnpm run pack`.
-- `pnpm codebase:map` writes `codebase-map.txt`. `pnpm codebase:compile` does the map, then the pack; if the map fails, the pack does not run.
-
-## Code map
-
-- `codebase-map.txt` (git-ignored) lists every function in the inline script of `index.html` and in `scripts/`, with its parameters and file. **Read it first to find where something lives, then open only the file you need** instead of reading whole files.
-- It lists names, not line numbers, and it can be stale: regenerate it after you add, rename or remove a function. It is not part of a patch.
-
-## Repomix for planning
-
-- **Every time you plan a change**, give me the repomix command for a pack that holds only the files it needs. Put it in the same reply as the plan.
-- Give it ready to run: `repomix --include "<comma-separated paths>" -o packs/<slug>.xml`. Packs go in `packs/` (git-ignored and listed in `.repomixignore`). Never overwrite `link-page.xml`; that is the full pack from `pnpm run pack`.
-- Under the command give the estimated size in tokens (characters ÷ 4, or from `repomix --token-count-tree`) and one line naming what you left out on purpose.
-- Always include `AGENTS.md`. Add `README.md` when behaviour changes, since it is updated in the same patch.
-- `.repomixignore` still applies to `--include`: a file it matches is dropped silently. Before sending the command, check each path against it, and name the line I must comment out if one is excluded.
-
-## Project rules
-
-- Keep it static and dependency-free in the browser: one `index.html`, one `links.json`, no framework, no bundler, no build step. The only external requests are Google Fonts. `package.json` and `scripts/` are for AI tooling only and are never part of the deployed page.
-- Every link is checked by `safe()` in the inline script: only `https:`, `http:`, `mailto:` and `tel:` are allowed. Never loosen it, and never write link text into the page with `innerHTML`; use `textContent`.
-- The page must keep working when `links.json` has a mistake (it shows a short error, not a blank page) and when JavaScript is off (a short notice).
-- `links.json` fields are documented in the `README.md` table. If you add or rename a field, update that table in the same patch, and keep old files working.
-- `<title>` and the `og:` lines in `index.html` are read by chat apps and search engines, which don't run scripts. Keep them in step with the page.
-- Icons are Simple Icons paths (CC0) drawn in the brand's own colour. Add a new icon by adding its slug, colour and path to the `ICONS` object and the slug to the README list.
-- Fonts: Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer text. Keep Khmer strings exactly as they are.
-- One accent colour (cobalt). Keep text readable and the tap targets at least 44 px high on a phone.
-- Match the existing style: 2-space indent, double quotes in JS and JSON, and comments that explain why.
-- Keep `README.md` in step with behaviour changes. Include it in the same patch, or tell me it is out of date.
-
-## Versioning
-
-- There is no version number. Never add one (README, package.json, etc.) without asking.
+# Visitors edit this by hand
+public/links.json
 </file>
 
 <file path="CLAUDE.md">
 @AGENTS.md
 </file>
 
-<file path="package.json">
-{
-  "scripts": {
-    "pack": "repomix -o dara-birdnest.xml",
-    "codebase:map": "tsx scripts/dev/codebase-map.ts",
-    "codebase:compile": "pnpm codebase:map && pnpm run pack"
-  },
-  "devDependencies": {
-    "codebase-map": "^0.6.1",
-    "tsx": "^4.23.15"
-  }
+<file path="prettier.config.js">
+/** @type {import('prettier').Config} */
+export default {
+  semi: false,
+  singleQuote: false,
+  trailingComma: "all",
+  printWidth: 100,
+
+  // Imported directly rather than referenced by string — pnpm's strict
+  // node_modules layout is known to sometimes prevent Prettier from
+  // resolving this plugin by name. tailwindcss plugin MUST still be
+  // listed last, or it silently disables the import-sort plugin's output.
+  plugins: ["@ianvs/prettier-plugin-sort-imports", "prettier-plugin-tailwindcss"],
+
+  // Tailwind v4 config lives in CSS, not a JS config file
+  tailwindStylesheet: "./src/styles.css",
+
+  importOrder: [
+    "^react$",
+    "^react-dom(/.*)?$",
+    "",
+    "^@tanstack/(.*)$",
+    "",
+    "^drizzle-orm(/.*)?$",
+    "^zod(/.*)?$",
+    "",
+    "<THIRD_PARTY_MODULES>",
+    "",
+    "^@/shared/(.*)$",
+    "^@/components/(.*)$",
+    "",
+    "^@/db(/.*)?$",
+    "",
+    "^@/features/(.*)$",
+    "^@/hooks/(.*)$",
+    "^@/integration/(.*)$",
+    "^@/lib/(.*)$",
+    "^@/modules/(.*)$",
+    "^@/routes/(.*)$",
+    "",
+    "^[./]",
+  ],
+  importOrderParserPlugins: ["typescript", "jsx"],
+  importOrderCaseSensitive: true,
 }
 </file>
 
-<file path="pnpm-workspace.yaml">
-allowBuilds:
-  esbuild: true
+<file path="tsr.config.json">
+{
+  "target": "react"
+}
 </file>
 
-<file path="index.html">
-<!doctype html>
-<html lang="en" data-theme="light">
-  <head>
-    <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
-    />
-    <title>Your Name: all my links</title>
-    <meta
-      name="description"
-      content="Web developer and writer. Everything I publish is linked below."
-    />
-    <meta property="og:title" content="Your Name: all my links" />
-    <meta
-      property="og:description"
-      content="Web developer and writer. Everything I publish is linked below."
-    />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="theme-color" content="#eef0f3" />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0c0e'/%3E%3C/svg%3E"
-    />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..700&family=Red+Hat+Text:wght@400..600&family=Noto+Sans+Khmer:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
-    <script>
-      /* Set the theme before first paint: saved choice, else the device setting. */
-      (function () {
-        var t = null;
-        try {
-          t = localStorage.getItem("theme");
-        } catch (e) {}
-        if (t !== "light" && t !== "dark")
-          t =
-            window.matchMedia &&
-            matchMedia("(prefers-color-scheme: dark)").matches
-              ? "dark"
-              : "light";
-        document.documentElement.setAttribute("data-theme", t);
-      })();
-    </script>
-    <style>
-      :root {
-        color-scheme: light;
-        --bg: #eef0f3;
-        --surface: #e2e5ea;
-        --ink: #0b0c0e;
-        --muted: #5d6470;
-        --action: #1f2de6;
-        --action-ink: #ffffff;
-        --action-hover: color-mix(in oklab, #1f2de6 86%, #0b0c0e);
-        --action-note: rgba(255, 255, 255, 0.84);
-        --line: rgba(11, 12, 14, 0.14);
-        --line-strong: rgba(11, 12, 14, 0.34);
-        --lift: 0 8px 24px rgba(11, 12, 14, 0.1);
-        --r-sm: 8px;
-        --r-md: 12px;
-        --r-lg: 20px;
-        --s-1: 4px;
-        --s-2: 8px;
-        --s-3: 12px;
-        --s-4: 16px;
-        --s-5: 24px;
-        --s-6: 32px;
-        --s-7: 48px;
-        --s-8: 64px;
-        --s-9: 96px;
-        --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-        --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
-        --font-display:
-          "Red Hat Display", "Noto Sans Khmer", system-ui, sans-serif;
-        --font-text: "Red Hat Text", "Noto Sans Khmer", system-ui, sans-serif;
-      }
-      :root[data-theme="dark"] {
-        color-scheme: dark;
-        --bg: #0b0c0e;
-        --surface: #17181a;
-        --ink: #eef0f3;
-        --muted: #8e8f92;
-        --action: #eef0f3;
-        --action-ink: #0b0c0e;
-        --action-hover: #d5d8de;
-        --action-note: rgba(11, 12, 14, 0.74);
-        --line: rgba(238, 240, 243, 0.14);
-        --line-strong: rgba(238, 240, 243, 0.36);
-        --lift: 0 8px 24px rgba(0, 0, 0, 0.55);
-      }
-      * {
-        box-sizing: border-box;
-      }
-      html,
-      body {
-        margin: 0;
-      }
-      body {
-        background: var(--bg);
-        color: var(--ink);
-        font: 400 16px/1.6 var(--font-text);
-        min-height: 100vh;
-        padding: var(--s-5) var(--s-5) var(--s-7);
-      }
-      @media (min-width: 640px) {
-        body {
-          padding-top: var(--s-6);
-        }
-      }
-      .page {
-        max-width: 480px;
-        margin: 0 auto;
-      }
+<file path="vitest.config.ts">
+import { defineConfig } from "vitest/config"
 
-      .skip-link {
-        position: absolute;
-        left: -9999px;
-      }
-      .skip-link:focus {
-        left: var(--s-4);
-        top: var(--s-4);
-        background: var(--ink);
-        color: var(--bg);
-        padding: var(--s-2) var(--s-4);
-        border-radius: var(--r-sm);
-        z-index: 10;
-      }
-
-      /* Switchers */
-      .bar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: var(--s-7);
-      }
-      @media (min-width: 640px) {
-        .bar {
-          margin-bottom: var(--s-8);
-        }
-      }
-      .seg {
-        display: inline-flex;
-        border: 1px solid var(--line);
-        border-radius: var(--r-md);
-        overflow: hidden;
-      }
-      .seg button,
-      .tbtn {
-        font: 500 14px/1 var(--font-text);
-        color: var(--ink);
-        background: transparent;
-        border: 0;
-        min-height: 44px;
-        cursor: pointer;
-        transition:
-          background-color 120ms var(--ease),
-          transform 90ms var(--ease);
-      }
-      .seg button {
-        min-width: 56px;
-        padding: 0 var(--s-4);
-      }
-      .seg button[aria-pressed="true"] {
-        background: var(--ink);
-        color: var(--bg);
-        cursor: default;
-      }
-      .tbtn {
-        width: 44px;
-        display: grid;
-        place-items: center;
-        border: 1px solid var(--line);
-        border-radius: var(--r-md);
-      }
-      .tbtn svg {
-        width: 20px;
-        height: 20px;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 1.8;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-      }
-      :root[data-theme="dark"] .i-moon,
-      :root:not([data-theme="dark"]) .i-sun {
-        display: none;
-      }
-      @media (hover: hover) and (pointer: fine) {
-        .seg button[aria-pressed="false"]:hover,
-        .tbtn:hover {
-          background: var(--surface);
-        }
-      }
-      .seg button:active,
-      .tbtn:active {
-        transform: scale(0.985);
-      }
-      button:focus-visible {
-        outline: 2px solid var(--action);
-        outline-offset: -2px;
-        transition: none;
-      }
-      .tbtn:focus-visible {
-        outline-offset: 2px;
-      }
-
-      /* Content */
-      .avatar {
-        width: 88px;
-        height: 88px;
-        object-fit: cover;
-        display: block;
-        border-radius: var(--r-lg);
-        margin-bottom: var(--s-5);
-        background: var(--surface);
-      }
-      h1 {
-        font: 400 clamp(40px, 11vw, 56px)/1.05 var(--font-display);
-        letter-spacing: -0.035em;
-        margin: 0 0 var(--s-4);
-        overflow-wrap: anywhere;
-        hyphens: auto;
-      }
-      .lead {
-        margin: 0 0 var(--s-6);
-        font-size: 18px;
-        max-width: 40ch;
-      }
-      @media (min-width: 640px) {
-        .lead {
-          margin-bottom: var(--s-7);
-        }
-      }
-      /* Khmer needs open spacing and no negative tracking. */
-      :root[lang="km"] h1 {
-        letter-spacing: 0;
-        line-height: 1.3;
-      }
-      :root[lang="km"] body {
-        line-height: 1.75;
-      }
-      :root[lang="km"] .card .t,
-      :root[lang="km"] .card .n {
-        line-height: 1.6;
-      }
-
-      .links {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: grid;
-        gap: var(--s-3);
-      }
-      @media (min-width: 640px) {
-        .links {
-          gap: var(--s-5);
-        }
-      }
-      .card {
-        display: flex;
-        align-items: center;
-        gap: var(--s-4);
-        min-height: 64px;
-        padding: var(--s-3) var(--s-5);
-        background: var(--surface);
-        color: var(--ink);
-        text-decoration: none;
-        border: 1px solid var(--line);
-        border-radius: var(--r-lg);
-        transition:
-          transform 120ms var(--ease),
-          border-color 120ms var(--ease),
-          box-shadow 120ms var(--ease),
-          background-color 120ms var(--ease);
-      }
-      .card .t {
-        display: block;
-        font-weight: 500;
-        line-height: 1.3;
-      }
-      .card .n {
-        display: block;
-        font-size: 14px;
-        color: var(--muted);
-        line-height: 1.4;
-      }
-      .card--primary {
-        background: var(--action);
-        border-color: var(--action);
-        color: var(--action-ink);
-      }
-      .card--primary .n {
-        color: var(--action-note);
-      }
-      .ico {
-        width: 24px;
-        height: 24px;
-        flex: none;
-      }
-      .ico--mono {
-        color: var(--ink);
-      }
-
-      @media (hover: hover) and (pointer: fine) {
-        .card:hover {
-          transform: translateY(-2px);
-          border-color: var(--line-strong);
-          box-shadow: var(--lift);
-          transition-duration: 180ms;
-        }
-        .card--primary:hover {
-          background: var(--action-hover);
-          border-color: var(--action-hover);
-        }
-      }
-      .card:active {
-        transform: translateY(1px) scale(0.985);
-        box-shadow: none;
-        transition-duration: 90ms;
-      }
-      a:focus-visible {
-        outline: 2px solid var(--action);
-        outline-offset: 2px;
-        transition: none;
-      }
-
-      .socials {
-        list-style: none;
-        margin: var(--s-7) 0 0;
-        padding: 0;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0 var(--s-5);
-      }
-      .socials a {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--s-2);
-        min-height: 44px;
-        color: var(--ink);
-        text-decoration: none;
-        font-weight: 500;
-      }
-      .socials .u {
-        padding-bottom: 2px;
-        background: linear-gradient(currentColor, currentColor) left bottom / 0
-          1px no-repeat;
-        transition: background-size 120ms var(--ease);
-      }
-      @media (hover: hover) and (pointer: fine) {
-        .socials a:hover .u {
-          background-size: 100% 1px;
-          transition-duration: 150ms;
-        }
-      }
-      .socials a:focus-visible .u {
-        background-size: 100% 1px;
-      }
-
-      .error {
-        border: 1px solid var(--line-strong);
-        border-radius: var(--r-lg);
-        padding: var(--s-5);
-        margin: 0;
-      }
-
-      /* One entrance on first load: the name rises, then everything else follows. Switching language or theme does not replay it. */
-      @media (prefers-reduced-motion: no-preference) {
-        .enter h1 {
-          animation: rise 700ms var(--ease-enter) both;
-        }
-        .enter .avatar {
-          animation: fade 520ms var(--ease-enter) both;
-        }
-        .enter .lead,
-        .enter .links li,
-        .enter .socials {
-          animation: fade 520ms var(--ease-enter) both;
-          animation-delay: calc(300ms + var(--i, 0) * 60ms);
-        }
-      }
-      @keyframes rise {
-        from {
-          opacity: 0;
-          transform: translateY(24px);
-        }
-      }
-      @keyframes fade {
-        from {
-          opacity: 0;
-          transform: translateY(12px);
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <a class="skip-link" id="skip" href="#top">Skip to links</a>
-    <div class="page">
-      <div class="bar">
-        <div class="seg" id="langs" role="group" aria-label="Language">
-          <button type="button" data-lang="en" lang="en" aria-pressed="true">
-            EN
-          </button>
-          <button type="button" data-lang="km" lang="km" aria-pressed="false">
-            ខ្មែរ
-          </button>
-        </div>
-        <button
-          type="button"
-          class="tbtn"
-          id="theme"
-          aria-label="Switch to dark mode"
-          title="Switch to dark mode"
-        >
-          <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z"
-            />
-          </svg>
-          <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="4" />
-            <path
-              d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"
-            />
-          </svg>
-        </button>
-      </div>
-      <main id="top"></main>
-    </div>
-    <noscript
-      ><p class="error">
-        This page needs JavaScript to show its links. / ទំព័រនេះត្រូវការ JavaScript
-        ដើម្បីបង្ហាញតំណភ្ជាប់។
-      </p></noscript
-    >
-    <script>
-      (function () {
-        var app = document.getElementById("top");
-        var root = document.documentElement;
-        // Real brand icons (Simple Icons, CC0): path and the brand's own colour.
-        var ICONS = {
-          github: {
-            hex: "181717",
-            path: "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12",
-          },
-          linkedin: {
-            hex: "0A66C2",
-            path: "M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z",
-          },
-          telegram: {
-            hex: "26A5E4",
-            path: "M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z",
-          },
-          facebook: {
-            hex: "0866FF",
-            path: "M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z",
-          },
-          instagram: {
-            hex: "FF0069",
-            path: "M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077",
-          },
-          youtube: {
-            hex: "FF0000",
-            path: "M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z",
-          },
-          x: {
-            hex: "000000",
-            path: "M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z",
-          },
-          tiktok: {
-            hex: "000000",
-            path: "M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z",
-          },
-          whatsapp: {
-            hex: "25D366",
-            path: "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z",
-          },
-          gmail: {
-            hex: "EA4335",
-            path: "M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z",
-          },
-        };
-        var UI = {
-          en: {
-            skip: "Skip to links",
-            language: "Language",
-            toDark: "Switch to dark mode",
-            toLight: "Switch to light mode",
-            suffix: "all my links",
-            error:
-              "Couldn’t load links.json. Check that the file exists and is valid JSON. If you opened this file from your computer, view it through GitHub Pages or a local server instead.",
-          },
-          km: {
-            skip: "រំលងទៅតំណភ្ជាប់",
-            language: "ភាសា",
-            toDark: "ប្ដូរទៅរបៀបងងឹត",
-            toLight: "ប្ដូរទៅរបៀបភ្លឺ",
-            suffix: "តំណភ្ជាប់ទាំងអស់របស់ខ្ញុំ",
-            error:
-              "មិនអាចផ្ទុក links.json បានទេ។ សូមពិនិត្យថាឯកសារមាន ហើយជា JSON ត្រឹមត្រូវ។ បើអ្នកបើកឯកសារនេះពីកុំព្យូទ័រ សូមបើកតាមរយៈ GitHub Pages ឬម៉ាស៊ីនមេក្នុងតំបន់វិញ។",
-          },
-        };
-        var lang = "en",
-          data = null,
-          first = true;
-
-        function get(k) {
-          try {
-            return localStorage.getItem(k);
-          } catch (e) {
-            return null;
-          }
-        }
-        function put(k, v) {
-          try {
-            localStorage.setItem(k, v);
-          } catch (e) {}
-        }
-        // Any text in links.json can be a string or {"en": "...", "km": "..."}.
-        function tr(v, l) {
-          l = l || lang;
-          if (v == null) return "";
-          if (typeof v === "string") return v;
-          return v[l] || v.en || v.km || "";
-        }
-        function safe(url) {
-          try {
-            var p = new URL(url, location.href).protocol;
-            return ["https:", "http:", "mailto:", "tel:"].indexOf(p) !== -1
-              ? url
-              : null;
-          } catch (e) {
-            return null;
-          }
-        }
-        function el(tag, cls, text) {
-          var n = document.createElement(tag);
-          if (cls) n.className = cls;
-          if (text) n.textContent = text;
-          return n;
-        }
-        function openIn(a, url) {
-          a.href = url;
-          if (/^https?:/i.test(url)) {
-            a.target = "_blank";
-            a.rel = "noopener noreferrer";
-          }
-        }
-        function icon(slug) {
-          var d = ICONS[slug];
-          if (!d) return null;
-          var ns = "http://www.w3.org/2000/svg";
-          var s = document.createElementNS(ns, "svg");
-          var dark = d.hex === "181717" || d.hex === "000000"; // black logos follow the text colour so they show on dark
-          s.setAttribute("viewBox", "0 0 24 24");
-          s.setAttribute("class", "ico" + (dark ? " ico--mono" : ""));
-          s.setAttribute("aria-hidden", "true");
-          var p = document.createElementNS(ns, "path");
-          p.setAttribute("d", d.path);
-          p.setAttribute("fill", dark ? "currentColor" : "#" + d.hex);
-          s.appendChild(p);
-          return s;
-        }
-        function setFavicon(name) {
-          var letter = (name || "L").trim().charAt(0).toUpperCase() || "L";
-          var svg =
-            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='#0b0c0e'/>" +
-            "<text x='16' y='23' text-anchor='middle' font-family='sans-serif' font-size='20' font-weight='600' fill='#eef0f3'>" +
-            letter.replace(/[<>&]/g, "") +
-            "</text></svg>";
-          var l = document.querySelector('link[rel="icon"]');
-          if (l) l.href = "data:image/svg+xml," + encodeURIComponent(svg);
-        }
-
-        /* Theme */
-        function theme() {
-          return root.getAttribute("data-theme") === "dark" ? "dark" : "light";
-        }
-        function paintTheme() {
-          var b = document.getElementById("theme");
-          var label = theme() === "dark" ? UI[lang].toLight : UI[lang].toDark;
-          b.setAttribute("aria-label", label);
-          b.title = label;
-          var m = document.querySelector('meta[name="theme-color"]');
-          if (m) m.content = theme() === "dark" ? "#0b0c0e" : "#eef0f3";
-        }
-        function setTheme(t, save) {
-          root.setAttribute("data-theme", t);
-          if (save) put("theme", t);
-          paintTheme();
-        }
-        document.getElementById("theme").addEventListener("click", function () {
-          setTheme(theme() === "dark" ? "light" : "dark", true);
-        });
-        if (window.matchMedia) {
-          var mq = matchMedia("(prefers-color-scheme: dark)");
-          var follow = function (e) {
-            if (!get("theme")) setTheme(e.matches ? "dark" : "light", false);
-          };
-          if (mq.addEventListener) mq.addEventListener("change", follow);
-        }
-
-        /* Language: ?lang=km in the link, else the saved choice, else a Khmer browser, else defaultLang from links.json */
-        function explicitLang() {
-          var q = new URLSearchParams(location.search).get("lang");
-          if (q === "en" || q === "km") return q;
-          var s = get("lang");
-          return s === "en" || s === "km" ? s : null;
-        }
-        function paintLang() {
-          root.setAttribute("lang", lang);
-          document.getElementById("skip").textContent = UI[lang].skip;
-          document
-            .getElementById("langs")
-            .setAttribute("aria-label", UI[lang].language);
-          var bs = document.querySelectorAll("#langs button");
-          for (var i = 0; i < bs.length; i++)
-            bs[i].setAttribute(
-              "aria-pressed",
-              bs[i].getAttribute("data-lang") === lang ? "true" : "false",
-            );
-          paintTheme();
-        }
-        function setLang(l, save) {
-          lang = l;
-          if (save) put("lang", l);
-          paintLang();
-          if (data) render(data);
-        }
-        document
-          .getElementById("langs")
-          .addEventListener("click", function (e) {
-            var b = e.target.closest
-              ? e.target.closest("button[data-lang]")
-              : null;
-            if (b && b.getAttribute("data-lang") !== lang)
-              setLang(b.getAttribute("data-lang"), true);
-          });
-
-        function render(d) {
-          app.textContent = "";
-          var name = tr(d.name) || "Links";
-          document.title = name + ": " + UI[lang].suffix;
-          var bio = tr(d.bio);
-          var meta = document.querySelector('meta[name="description"]');
-          if (meta && bio) meta.content = bio;
-          setFavicon(tr(d.name, "en") || name);
-
-          if (d.avatar) {
-            var img = el("img", "avatar");
-            img.src = d.avatar;
-            img.alt = name;
-            app.appendChild(img);
-          }
-          app.appendChild(el("h1", "", name));
-          if (bio) {
-            var lead = el("p", "lead", bio);
-            lead.style.setProperty("--i", 0);
-            app.appendChild(lead);
-          }
-
-          var ul = el("ul", "links");
-          var i = 1;
-          (d.links || []).forEach(function (l) {
-            var url = safe(l.url),
-              title = tr(l.title);
-            if (!url || !title) return;
-            var li = el("li");
-            li.style.setProperty("--i", Math.min(i++, 6));
-            var a = el("a", "card" + (l.primary ? " card--primary" : ""));
-            openIn(a, url);
-            var ic = l.icon && icon(l.icon);
-            if (ic) a.appendChild(ic);
-            var t = el("span");
-            t.appendChild(el("span", "t", title));
-            var note = tr(l.note);
-            if (note) t.appendChild(el("span", "n", note));
-            a.appendChild(t);
-            li.appendChild(a);
-            ul.appendChild(li);
-          });
-          app.appendChild(ul);
-
-          if (d.socials && d.socials.length) {
-            var nav = el("ul", "socials");
-            nav.style.setProperty("--i", Math.min(i, 6));
-            d.socials.forEach(function (x) {
-              var url = safe(x.url),
-                label = tr(x.label);
-              if (!url || !label) return;
-              var li = el("li");
-              var a = el("a");
-              openIn(a, url);
-              var ic = x.icon && icon(x.icon);
-              if (ic) a.appendChild(ic);
-              a.appendChild(el("span", "u", label));
-              li.appendChild(a);
-              nav.appendChild(li);
-            });
-            app.appendChild(nav);
-          }
-          app.classList.toggle("enter", first);
-          first = false;
-        }
-
-        // Show the switchers right away, in the language we can already tell.
-        lang =
-          explicitLang() ||
-          (/^km/i.test(navigator.language || "") ? "km" : "en");
-        paintLang();
-
-        fetch("links.json", { cache: "no-cache" })
-          .then(function (r) {
-            if (!r.ok) throw new Error(r.status);
-            return r.json();
-          })
-          .then(function (d) {
-            data = d;
-            if (
-              !explicitLang() &&
-              !/^km/i.test(navigator.language || "") &&
-              (d.defaultLang === "km" || d.defaultLang === "en")
-            )
-              lang = d.defaultLang;
-            paintLang();
-            render(d);
-          })
-          .catch(function () {
-            app.textContent = "";
-            app.appendChild(el("p", "error", UI[lang].error));
-          });
-      })();
-    </script>
-  </body>
-</html>
+// Separate from vite.config.ts: the TanStack Start plugin does not run under Vitest.
+export default defineConfig({
+  resolve: { tsconfigPaths: true },
+})
 </file>
 
-<file path="links.json">
+<file path="public/links.json">
 {
   "defaultLang": "en",
-  "name": "Your Name",
+  "name": "តារា ទឹកត្រចៀកកាំធម្មជាតិ - Dara Bird's Nest",
   "bio": {
-    "en": "Web developer and writer. Everything I publish is linked below.",
-    "km": "អ្នកអភិវឌ្ឍគេហទំព័រ និងអ្នកសរសេរ។ ស្នាដៃទាំងអស់របស់ខ្ញុំមានតំណភ្ជាប់នៅខាងក្រោម។"
+    "en": "មានលក់សំបុកត្រចៀកកាំ និងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ មិនមានដាក់សារធាតុរក្សាទុក កម្មង់ភ្លាម ធ្វើភ្លាមជូន ☎ 096 61 88 083",
+    "km": "មានលក់សំបុកត្រចៀកកាំ និងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ មិនមានដាក់សារធាតុរក្សាទុក កម្មង់ភ្លាម ធ្វើភ្លាមជូន ☎ 096 61 88 083"
   },
   "avatar": "",
   "links": [
@@ -930,31 +1141,574 @@ allowBuilds:
 }
 </file>
 
+<file path="src/components/ui/button.tsx">
+import * as React from "react"
+
+import { cva, type VariantProps } from "class-variance-authority"
+import { Slot } from "radix-ui"
+
+import { cn } from "@/lib/utils"
+
+const buttonVariants = cva(
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  {
+    variants: {
+      variant: {
+        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        destructive:
+          "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40",
+        outline:
+          "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        ghost: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
+        link: "text-primary underline-offset-4 hover:underline",
+      },
+      size: {
+        default: "h-9 px-4 py-2 has-[>svg]:px-3",
+        xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",
+        lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
+        icon: "size-9",
+        "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
+        "icon-sm": "size-8",
+        "icon-lg": "size-10",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+      size: "default",
+    },
+  },
+)
+
+function Button({
+  className,
+  variant = "default",
+  size = "default",
+  asChild = false,
+  ...props
+}: React.ComponentProps<"button"> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean
+  }) {
+  const Comp = asChild ? Slot.Root : "button"
+
+  return (
+    <Comp
+      data-slot="button"
+      data-variant={variant}
+      data-size={size}
+      className={cn(buttonVariants({ variant, size, className }))}
+      {...props}
+    />
+  )
+}
+
+export { Button, buttonVariants }
+</file>
+
+<file path="src/components/ui/toggle-group.tsx">
+"use client"
+
+import * as React from "react"
+
+import { type VariantProps } from "class-variance-authority"
+import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui"
+
+import { toggleVariants } from "@/components/ui/toggle"
+
+import { cn } from "@/lib/utils"
+
+const ToggleGroupContext = React.createContext<
+  VariantProps<typeof toggleVariants> & {
+    spacing?: number
+  }
+>({
+  size: "default",
+  variant: "default",
+  spacing: 0,
+})
+
+function ToggleGroup({
+  className,
+  variant,
+  size,
+  spacing = 0,
+  children,
+  ...props
+}: React.ComponentProps<typeof ToggleGroupPrimitive.Root> &
+  VariantProps<typeof toggleVariants> & {
+    spacing?: number
+  }) {
+  return (
+    <ToggleGroupPrimitive.Root
+      data-slot="toggle-group"
+      data-variant={variant}
+      data-size={size}
+      data-spacing={spacing}
+      style={{ "--gap": spacing } as React.CSSProperties}
+      className={cn(
+        "group/toggle-group flex w-fit items-center gap-[--spacing(var(--gap))] rounded-md data-[spacing=default]:data-[variant=outline]:shadow-xs",
+        className,
+      )}
+      {...props}
+    >
+      <ToggleGroupContext.Provider value={{ variant, size, spacing }}>
+        {children}
+      </ToggleGroupContext.Provider>
+    </ToggleGroupPrimitive.Root>
+  )
+}
+
+function ToggleGroupItem({
+  className,
+  children,
+  variant,
+  size,
+  ...props
+}: React.ComponentProps<typeof ToggleGroupPrimitive.Item> & VariantProps<typeof toggleVariants>) {
+  const context = React.useContext(ToggleGroupContext)
+
+  return (
+    <ToggleGroupPrimitive.Item
+      data-slot="toggle-group-item"
+      data-variant={context.variant || variant}
+      data-size={context.size || size}
+      data-spacing={context.spacing}
+      className={cn(
+        toggleVariants({
+          variant: context.variant || variant,
+          size: context.size || size,
+        }),
+        "w-auto min-w-0 shrink-0 px-3 focus:z-10 focus-visible:z-10",
+        "data-[spacing=0]:rounded-none data-[spacing=0]:shadow-none data-[spacing=0]:first:rounded-l-md data-[spacing=0]:last:rounded-r-md data-[spacing=0]:data-[variant=outline]:border-l-0 data-[spacing=0]:data-[variant=outline]:first:border-l",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </ToggleGroupPrimitive.Item>
+  )
+}
+
+export { ToggleGroup, ToggleGroupItem }
+</file>
+
+<file path="src/lib/storage.ts">
+// Storage can throw in private windows, so every access is wrapped.
+export function get(key: string): string | null {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+export function put(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // Not being able to remember the choice is fine.
+  }
+}
+</file>
+
+<file path="src/lib/utils.ts">
+import type { ClassValue } from "clsx"
+import { clsx } from "clsx"
+import { twMerge } from "tailwind-merge"
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs))
+}
+</file>
+
+<file path="src/routes/index.tsx">
+import { useEffect, useState } from "react"
+
+import { createFileRoute } from "@tanstack/react-router"
+
+import { ErrorBoundary } from "@/features/links/components/error-boundary"
+import { Profile } from "@/features/links/components/profile"
+import { TopBar } from "@/features/links/components/top-bar"
+import { UI, isLang, type Lang } from "@/features/links/i18n"
+import type { Data } from "@/features/links/links"
+import { get, put } from "@/lib/storage"
+
+// ?lang=km in the link wins, then the saved choice.
+function explicitLang(): Lang | null {
+  const q = new URLSearchParams(location.search).get("lang")
+  if (isLang(q)) return q
+  const saved = get("lang")
+  return isLang(saved) ? saved : null
+}
+
+const khmerBrowser = () => /^km/i.test(navigator.language || "")
+
+export const Route = createFileRoute("/")({ component: LinkPage })
+
+function LinkPage() {
+  // The prerendered HTML is English; the visitor's language is applied after it loads.
+  const [lang, setLang] = useState<Lang>("en")
+  const [data, setData] = useState<Data | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
+
+  useEffect(() => {
+    setLang(explicitLang() || (khmerBrowser() ? "km" : "en"))
+    fetch(`${import.meta.env.BASE_URL}links.json`, { cache: "no-cache" })
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status))
+        return r.json()
+      })
+      .then((d: Data) => {
+        if (!explicitLang() && !khmerBrowser() && isLang(d.defaultLang)) setLang(d.defaultLang)
+        setData(d)
+      })
+      .catch(() => setFailed(true))
+  }, [])
+
+  const error = <p className="rounded-xl border border-border-strong p-6">{UI[lang].error}</p>
+
+  return (
+    <>
+      <a
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-10 focus:rounded-md focus:bg-foreground focus:px-4 focus:py-2 focus:text-background"
+        href="#top"
+      >
+        {UI[lang].skip}
+      </a>
+      <div className="mx-auto max-w-120">
+        <TopBar
+          lang={lang}
+          onLang={(l) => {
+            put("lang", l)
+            setLang(l)
+          }}
+        />
+        <main id="top" className="enter">
+          {failed ? (
+            error
+          ) : (
+            <ErrorBoundary fallback={error}>
+              {data && <Profile data={data} lang={lang} />}
+            </ErrorBoundary>
+          )}
+        </main>
+        <footer className="mt-12 text-sm text-muted-foreground">{__APP_VERSION__}</footer>
+      </div>
+    </>
+  )
+}
+</file>
+
+<file path=".repomixignore">
+# Never pack these
+link-page.xml
+pnpm-lock.yaml
+codebase-map.txt
+packs/
+scripts/
+
+*.svg
+**/*.svg
+
+# Build output
+dist/
+</file>
+
+<file path="components.json">
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/styles.css",
+    "baseColor": "zinc",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "aliases": {
+    "components": "@/components",
+    "utils": "@/lib/utils",
+    "ui": "@/components/ui",
+    "lib": "@/lib",
+    "hooks": "@/hooks"
+  },
+  "iconLibrary": "lucide"
+}
+</file>
+
+<file path="pnpm-workspace.yaml">
+allowBuilds:
+  esbuild: true
+  lightningcss: true
+</file>
+
+<file path="tsconfig.json">
+{
+  "include": ["src", "vite.config.ts", "vitest.config.ts"],
+  "compilerOptions": {
+    "target": "ES2022",
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    /* Linting */
+    "skipLibCheck": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true
+  }
+}
+</file>
+
+<file path="vite.config.ts">
+import { tanstackStart } from "@tanstack/react-start/plugin/vite"
+
+import tailwindcss from "@tailwindcss/vite"
+import viteReact from "@vitejs/plugin-react"
+import { defineConfig } from "vite"
+
+export default defineConfig({
+  // GitHub Pages serves a project site from /REPO/; the deploy workflow passes that in.
+  base: `${process.env.BASE_PATH ?? ""}/`,
+  resolve: { tsconfigPaths: true },
+  // Set by the deploy workflow; local builds show "dev".
+  define: { __APP_VERSION__: JSON.stringify(process.env.APP_VERSION || "dev") },
+  plugins: [
+    tailwindcss(),
+    // No server in production: the page is rendered to HTML at build time.
+    tanstackStart({ prerender: { enabled: true, crawlLinks: false }, pages: [{ path: "/" }] }),
+    viteReact(),
+  ],
+})
+</file>
+
+<file path=".github/workflows/deploy.yml">
+name: Deploy to GitHub Pages
+# The title of each run in the Actions tab. The page shows the same number.
+run-name: Deploy v${{ github.run_number }}
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      # The pnpm version comes from "packageManager" in package.json.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - id: pages
+        uses: actions/configure-pages@v6
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          APP_VERSION: v${{ github.run_number }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/client
+      - id: deployment
+        uses: actions/deploy-pages@v5
+      - run: echo "Deployed **v${{ github.run_number }}** (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
+</file>
+
+<file path=".gitignore">
+*.patch
+node_modules/
+codebase-map.txt
+pack-*.txt
+packs/
+dist/
+dist/
+.output
+.tanstack
+.nitro
+</file>
+
+<file path="AGENTS.md">
+# Instructions for AI agents (Claude, Codex, Cursor, etc.)
+
+Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static: a TanStack Start app (React, Tailwind CSS v4, shadcn/ui) in `src/`, prerendered at build time, reads `public/links.json` and draws the page. No server, no database. A GitHub Actions workflow builds `dist/client/` and deploys it. Read `README.md` first; it is also the guide for the person who owns the page.
+
+## Output format (always)
+
+1. **Deliver changes as one unified-diff patch file** that applies with `git apply` from the repo root. Use `a/` and `b/` paths. Do not paste whole files unless I ask for them.
+   **The file name must start with `patch`**, followed by a short description, for example `patch-add-dark-theme.patch`. If a change needs several patches, number them in apply order: `patch-1-lang.patch`, `patch-2-theme.patch`.
+2. **Verify before sending.** Apply the patch to a clean copy of the files I gave you with `git apply --check`, then run `pnpm typecheck`, `pnpm test` and `pnpm build`, and parse `public/links.json` (`node -e "JSON.parse(require('fs').readFileSync('public/links.json','utf8'))"`). Never send a patch you haven't applied.
+3. **State the base.** If the patch depends on another patch or on a file state, say so. If several patches are needed, name them and give the order.
+4. **Keep the reply short:** what changed (a few bullets), the command to apply it, and anything I must do by hand. Say plainly what you could not test, for example how the page looks on a real phone or with Khmer fonts.
+5. If something is ambiguous, ask one short question instead of guessing.
+6. If a patch fails for me, assume my files differ from yours. Ask for the failing file or the output of `git status`. Don't rewrite the patch blindly.
+
+## Commands
+
+- `pnpm install` once.
+- `pnpm dev` for local work, `pnpm build` to prerender, `pnpm preview` to serve the build, `pnpm typecheck`, `pnpm test`, `pnpm format`.
+- `pnpm run pack` writes `link-page.xml`: the whole repo in one file, for AI tools (needs Repomix installed: `pnpm add -g repomix`). `pnpm pack` is a built-in pnpm command, so always write `pnpm run pack`.
+- `pnpm codebase:map` writes `codebase-map.txt`. `pnpm codebase:compile` does the map, then the pack; if the map fails, the pack does not run.
+
+## Code map
+
+- `codebase-map.txt` (git-ignored) lists functions with their parameters and file. `scripts/dev/codebase-map.ts` was written for the old inline script, so check that it covers `src/` before relying on it. **Read it first to find where something lives, then open only the file you need** instead of reading whole files.
+- It lists names, not line numbers, and it can be stale: regenerate it after you add, rename or remove a function. It is not part of a patch.
+
+## Repomix for planning
+
+- **Every time you plan a change**, give me the repomix command for a pack that holds only the files it needs. Put it in the same reply as the plan.
+- Give it ready to run: `repomix --include "<comma-separated paths>" -o packs/<slug>.xml`. Packs go in `packs/` (git-ignored and listed in `.repomixignore`). Never overwrite `link-page.xml`; that is the full pack from `pnpm run pack`.
+- Under the command give the estimated size in tokens (characters ÷ 4, or from `repomix --token-count-tree`) and one line naming what you left out on purpose.
+- Always include `AGENTS.md`. Add `README.md` when behaviour changes, since it is updated in the same patch.
+- `.repomixignore` still applies to `--include`: a file it matches is dropped silently. Before sending the command, check each path against it, and name the line I must comment out if one is excluded.
+
+## Project rules
+
+- Keep it static: one page, prerendered, no server functions, database or auth. Ask before adding a runtime dependency. The only external requests are Google Fonts. `scripts/` is for AI tooling only and is never part of the deployed page.
+- shadcn components live in `src/components/ui/`, copied from KevinStarter. Restyle them with `className` where they are used, not by editing them.
+- Every link is checked by `safe()` in `src/features/links/links.ts`: only `https:`, `http:`, `mailto:` and `tel:` are allowed. Never loosen it, and never use `dangerouslySetInnerHTML`.
+- The page must keep working when `links.json` has a mistake (it shows a short error, not a blank page) and when JavaScript is off (a short notice).
+- `public/links.json` fields are documented in the `README.md` table. If you add or rename a field, update that table in the same patch, and keep old files working.
+- `TITLE` and `DESCRIPTION` in `src/routes/__root.tsx` are read by chat apps and search engines, which don't run scripts. Keep them in step with the page.
+- Icons are Simple Icons paths (CC0) drawn in the brand's own colour. Add a new icon by adding its slug, colour and path to `ICONS` in `src/features/links/icons.ts` and the slug to the README list.
+- Fonts: Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer text. Keep Khmer strings exactly as they are.
+- One accent colour (cobalt). Keep text readable and the tap targets at least 44 px high on a phone.
+- Format with `pnpm format` (Prettier: no semicolons, double quotes, 100 columns, sorted imports). Comments explain why.
+- Keep `README.md` in step with behaviour changes. Include it in the same patch, or tell me it is out of date.
+
+## Conventions from KevinStarter
+
+- Follow `.agents/rules/oklch-color-rules.md` (colours in `oklch()`; the `theme-color` hex is the one exception, for older phone browsers) and `.agents/rules/pull-request-style.md`.
+- Page logic goes in `src/features/<name>/`, shared hooks in `src/hooks/`, helpers in `src/lib/`, routes in `src/routes/`.
+- `src/routeTree.gen.ts` is generated; never edit it by hand.
+
+## Versioning
+
+- The version on the page is the deploy workflow's run number (`APP_VERSION`), filled in at build time. Never edit it by hand, and don't add another version number (`package.json`, etc.) without asking.
+</file>
+
+<file path="package.json">
+{
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "generate-routes": "tsr generate",
+    "format": "prettier --write .",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "build": "vite build",
+    "preview": "vite preview",
+    "pack": "repomix -o dara-birdnest.xml",
+    "codebase:map": "tsx scripts/dev/codebase-map.ts",
+    "codebase:compile": "pnpm codebase:map && pnpm run pack"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-start": "^1.170.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "radix-ui": "^1.8.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.3.6"
+  },
+  "devDependencies": {
+    "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
+    "@tanstack/router-cli": "^1.132.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.0.1",
+    "codebase-map": "^0.6.1",
+    "jsdom": "^28.1.0",
+    "prettier": "^3.9.6",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.0",
+    "vitest": "^4.1.5"
+  },
+  "packageManager": "pnpm@10.32.1+sha512.a706938f0e89ac1456b6563eab4edf1d1faf3368d1191fc5c59790e96dc918e4456ab2e67d613de1043d2e8c81f87303e6b40d4ffeca9df15ef1ad567348f2be"
+}
+</file>
+
 <file path="README.md">
 # Link page on GitHub Pages
 
-A link-in-bio page in English and Khmer, with a light and dark theme. It runs entirely on GitHub: no server, no database, no build step.
+A link-in-bio page in English and Khmer, with a light and dark theme. It runs entirely on GitHub: no server, no database. It follows the [KevinStarter](https://github.com/OpenK3vin/KevinStarter) setup (TanStack Start, React, Tailwind CSS, shadcn/ui), prerendered to static files by a GitHub Actions workflow.
 
-## Set up (about 3 minutes)
+## Set up (about 5 minutes)
 
 1. Create a public repository. Named `USERNAME.github.io` it gets the address `https://USERNAME.github.io`; any other name gives `https://USERNAME.github.io/REPO`.
-2. Upload `index.html`, `links.json` and your photo (optional) to the repository root.
-3. Go to **Settings → Pages**. Set **Source** to **Deploy from a branch**, choose `main` and `/ (root)`, then **Save**.
-4. Wait a minute, then open the address shown at the top of the Pages settings.
+2. Run `pnpm install`, then push all the files, including `pnpm-lock.yaml`, to the `main` branch.
+3. Go to **Settings → Pages** and set **Source** to **GitHub Actions**.
+4. Open the **Actions** tab and wait for "Deploy to GitHub Pages" to finish (run it by hand if it hasn't started), then open the address shown in the Pages settings.
+
+## Work on it locally
+
+Needs Node 22.12 or newer and pnpm.
+
+- `pnpm dev` starts a local server that reloads as you edit.
+- `pnpm build` renders the page into `dist/client/`; `pnpm preview` serves that build.
+- `pnpm typecheck`, `pnpm test` and `pnpm format` check types, run the tests and apply Prettier.
+- Add a shadcn/ui component with `pnpm dlx shadcn@latest add <name>`. It lands in `src/components/ui/`.
+
+## Check which version is live
+
+The page shows a version such as `v12` at the bottom. It should match the newest green run in the **Actions** tab, titled `Deploy v12`. The number is the workflow's run number, so it goes up by itself. Local builds show `dev`. If the page shows an older number, wait for the run to finish, then reload; GitHub Pages can be cached for about 10 minutes.
 
 ## Edit your links
 
-Open `links.json` on GitHub, click the pencil icon, change it, and commit. The page updates in about a minute. This also works in the GitHub mobile app.
+Open `public/links.json` on GitHub, click the pencil icon, change it, and commit. The page updates in about a minute. This also works in the GitHub mobile app.
 
-| Field | What it does |
-|---|---|
-| `defaultLang` | `"en"` or `"km"`: the language for visitors who haven't chosen one |
-| `name`, `bio` | The heading and the line under it |
-| `avatar` | Path to a photo in the repo, such as `me.jpg`. Leave empty for none |
-| `links[]` | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary` |
-| `primary` | `true` on one link fills it with the accent colour. Use it once |
-| `socials[]` | The row at the bottom. Needs `label` and `url`. Optional: `icon` |
-| `icon` | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail` |
+| Field         | What it does                                                                                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------- |
+| `defaultLang` | `"en"` or `"km"`: the language for visitors who haven't chosen one                                              |
+| `name`, `bio` | The heading and the line under it                                                                               |
+| `avatar`      | Path to a photo in `public/`, such as `me.jpg` for `public/me.jpg`. Leave empty for none                        |
+| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`                      |
+| `primary`     | `true` on one link fills it with the accent colour. Use it once                                                 |
+| `socials[]`   | The row at the bottom. Needs `label` and `url`. Optional: `icon`                                                |
+| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail` |
 
 Allowed link types are `https:`, `http:`, `mailto:` and `tel:`; anything else is skipped. If the page shows an error after an edit, look for a missing comma or quote in `links.json`.
 
@@ -976,16 +1730,16 @@ The moon/sun button switches theme and remembers the choice. Until someone choos
 
 ## Share previews
 
-Search engines and chat apps don't run scripts, so they read the `<title>` and `og:` lines at the top of `index.html` (English only). Change "Your Name" and the description there once. To add a preview picture, put a 1200×630 image in the repo and add `<meta property="og:image" content="https://USERNAME.github.io/share.jpg">`.
+Search engines and chat apps don't run scripts, so they read the title and description at the top of `src/routes/__root.tsx` (English only). Change "Your Name" and the description there once. To add a preview picture, put a 1200×630 image in `public/` and add `{ property: "og:image", content: "https://USERNAME.github.io/share.jpg" }` to `meta` in that file.
 
 ## Custom domain (optional)
 
-Add a file named `CNAME` containing your domain, such as `links.example.com`, and add a DNS CNAME record pointing to `USERNAME.github.io`. Then turn on **Enforce HTTPS** in Settings → Pages.
+Set your domain, such as `links.example.com`, under **Settings → Pages → Custom domain**, and add a DNS CNAME record pointing to `USERNAME.github.io`. Then turn on **Enforce HTTPS** in Settings → Pages.
 
 ## Limits
 
-- GitHub Pages is static, so there are no click counts. Add a privacy-friendly analytics script to `index.html` if you need them.
-- The links load from `links.json` with a script, so the page shows only a short notice if JavaScript is off.
+- GitHub Pages is static, so there are no click counts. Add a privacy-friendly analytics script to `scripts` in `src/routes/__root.tsx` if you need them.
+- The page is drawn with a script, so the page shows only a short notice if JavaScript is off.
 - Fonts are Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer text, loaded from Google Fonts.
 
 Icons are from [Simple Icons](https://simpleicons.org) (CC0).

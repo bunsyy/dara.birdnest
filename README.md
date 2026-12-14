@@ -26,15 +26,15 @@ The page shows a version such as `v12` at the bottom. It should match the newest
 
 Open `public/links.json` on GitHub, click the pencil icon, change it, and commit. The page updates in about a minute. This also works in the GitHub mobile app.
 
-| Field         | What it does                                                                                                    |
-| ------------- | --------------------------------------------------------------------------------------------------------------- |
-| `defaultLang` | `"en"` or `"km"`: the language for visitors who haven't chosen one                                              |
-| `name`, `bio` | The heading and the line under it                                                                               |
-| `avatar`      | Path to a photo in `public/`, such as `me.jpg` for `public/me.jpg`. Leave empty for none                        |
-| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`                      |
-| `primary`     | `true` on one link fills it with the accent colour. Use it once                                                 |
-| `socials[]`   | The row at the bottom. Needs `label` and `url`. Optional: `icon`                                                |
-| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail` |
+| Field         | What it does                                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `defaultLang` | `"en"` or `"km"`: the language for visitors who haven't chosen one                                                                   |
+| `name`, `bio` | The heading and the line under it                                                                                                    |
+| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none |
+| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`                                           |
+| `primary`     | `true` on one link fills it with the accent colour. Use it once                                                                      |
+| `socials[]`   | The row at the bottom. Needs `label` and `url`. Optional: `icon`                                                                     |
+| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`                      |
 
 Allowed link types are `https:`, `http:`, `mailto:` and `tel:`; anything else is skipped. If the page shows an error after an edit, look for a missing comma or quote in `links.json`.
 
@@ -50,13 +50,13 @@ Plain text shows in both languages. If one language is missing, the English text
 
 The visitor picks a language with the EN / ខ្មែរ buttons, and the choice is remembered on their device. Without a choice, a phone set to Khmer opens in Khmer; everyone else gets `defaultLang`. To send someone straight to Khmer, share the link with `?lang=km` on the end.
 
-## Light and dark theme
+## Colours and theme
 
-The moon/sun button switches theme and remembers the choice. Until someone chooses, the page follows their device setting.
+The page opens light: cream, with teal `#114c5d` text and the gold logo. The moon/sun button switches to a teal version and remembers the choice. The browser tab icon is `public/favicon.svg`; the logo is `public/logo.svg`.
 
 ## Share previews
 
-Search engines and chat apps don't run scripts, so they read the title and description at the top of `src/routes/__root.tsx` (English only). Change "Your Name" and the description there once. To add a preview picture, put a 1200×630 image in `public/` and add `{ property: "og:image", content: "https://USERNAME.github.io/share.jpg" }` to `meta` in that file.
+Search engines and chat apps don't run scripts, so they read the title and description at the top of `src/routes/__root.tsx` (English only). To add a preview picture, put a 1200×630 image in `public/` and add `{ property: "og:image", content: "https://USERNAME.github.io/share.jpg" }` to `meta` in that file.
 
 ## Custom domain (optional)
 

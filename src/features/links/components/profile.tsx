@@ -3,35 +3,22 @@ import { useEffect, type CSSProperties } from "react"
 import { Button } from "@/components/ui/button"
 
 import { BrandIcon } from "@/features/links/components/brand-icon"
-import { UI, tr, type Lang } from "@/features/links/i18n"
+import { tr, type Lang } from "@/features/links/i18n"
 import { linkProps, safe, type Data } from "@/features/links/links"
 import { cn } from "@/lib/utils"
 
 // Delay step for the entrance animation in index.css.
 const step = (i: number) => ({ "--i": Math.min(i, 6) }) as CSSProperties
 
-function setFavicon(name: string) {
-  const letter = name.trim().charAt(0).toUpperCase() || "L"
-  const svg =
-    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='oklch(0.154 0.005 264.43)'/>" +
-    "<text x='16' y='23' text-anchor='middle' font-family='sans-serif' font-size='20' font-weight='600' fill='oklch(0.954 0.005 258.32)'>" +
-    letter.replace(/[<>&]/g, "") +
-    "</text></svg>"
-  const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
-  if (link) link.href = "data:image/svg+xml," + encodeURIComponent(svg)
-}
-
 export function Profile({ data, lang }: { data: Data; lang: Lang }) {
   const name = tr(data.name, lang) || "Links"
   const bio = tr(data.bio, lang)
-  const iconName = tr(data.name, "en") || name
 
   useEffect(() => {
-    document.title = `${name}: ${UI[lang].suffix}`
+    document.title = name
     const meta = document.querySelector<HTMLMetaElement>('meta[name="description"]')
     if (meta && bio) meta.content = bio
-    setFavicon(iconName)
-  }, [name, bio, iconName, lang])
+  }, [name, bio])
 
   const links = (data.links || []).flatMap((l) => {
     const url = safe(l.url)
@@ -47,17 +34,16 @@ export function Profile({ data, lang }: { data: Data; lang: Lang }) {
   return (
     <>
       {data.avatar && (
-        <img
-          className="avatar mb-6 block size-22 rounded-xl bg-secondary object-cover"
-          src={data.avatar}
-          alt={name}
-        />
+        <img className="avatar mx-auto mb-6 block h-auto w-48" src={data.avatar} alt={name} />
       )}
-      <h1 className="mb-4 font-display text-[clamp(40px,11vw,56px)] leading-[1.05] font-normal tracking-[-0.035em] wrap-anywhere hyphens-auto">
+      <h1 className="mb-4 font-display text-[clamp(28px,8vw,40px)] leading-[1.05] font-normal tracking-[-0.035em] wrap-anywhere hyphens-auto text-heading">
         {name}
       </h1>
       {bio && (
-        <p className="lead mb-8 max-w-[40ch] text-lg sm:mb-12" style={step(0)}>
+        <p
+          className="lead mx-auto mb-8 max-w-[40ch] text-lg whitespace-pre-line sm:mb-12"
+          style={step(0)}
+        >
           {bio}
         </p>
       )}
@@ -68,7 +54,7 @@ export function Profile({ data, lang }: { data: Data; lang: Lang }) {
               asChild
               variant={l.primary ? "default" : "secondary"}
               className={cn(
-                "h-auto min-h-16 w-full justify-start gap-4 rounded-xl border px-6 py-3 text-left text-base whitespace-normal has-[>svg]:px-6",
+                "h-auto min-h-16 w-full justify-center gap-4 rounded-xl border px-6 py-3 text-center text-base whitespace-normal has-[>svg]:px-6",
                 "hover:-translate-y-0.5 hover:shadow-lift active:translate-y-px active:scale-[0.985] active:shadow-none",
                 l.primary
                   ? "border-primary hover:border-primary-hover hover:bg-primary-hover"
@@ -96,7 +82,10 @@ export function Profile({ data, lang }: { data: Data; lang: Lang }) {
         ))}
       </ul>
       {socials.length > 0 && (
-        <ul className="socials mt-12 flex flex-wrap gap-x-6" style={step(links.length + 1)}>
+        <ul
+          className="socials mt-12 flex flex-wrap justify-center gap-x-6"
+          style={step(links.length + 1)}
+        >
           {socials.map((s, i) => (
             <li key={i}>
               <Button
