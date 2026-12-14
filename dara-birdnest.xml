@@ -62,6 +62,7 @@ src/
         language-switcher.tsx
         link-card.tsx
         link-list.tsx
+        phone-group.tsx
         profile-header.tsx
         profile.tsx
         social-list.tsx
@@ -301,6 +302,34 @@ export function Flag({ lang, className }: { lang: Lang; className?: string }) {
     >
       {FLAGS[lang]}
     </svg>
+  )
+}
+</file>
+
+<file path="src/features/links/components/phone-group.tsx">
+import { BrandIcon } from "@/features/links/components/brand-icon"
+import { linkProps, type VisibleLink } from "@/features/links/links"
+
+// Phone numbers as halves of one block: carrier on top, the number large underneath.
+export function PhoneGroup({ links }: { links: VisibleLink[] }) {
+  return (
+    // The 1px gaps let the pale background through as divider lines.
+    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-primary-foreground/25">
+      {links.map(({ url, title, note, icon }, i) => (
+        <a
+          key={i}
+          {...linkProps(url)}
+          // An odd last number takes the whole row. The outline is inset so it isn't clipped.
+          className="flex min-h-16 flex-col items-center justify-center bg-primary px-1 py-2.5 text-primary-foreground -outline-offset-4 last:odd:col-span-2 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary-foreground"
+        >
+          <span className="flex items-center gap-1.5 text-primary-label">
+            <BrandIcon slug={icon} className="size-3.5" />
+            <span className="t text-sm leading-snug">{title}</span>
+          </span>
+          {note && <span className="n text-lg leading-snug font-semibold">{note}</span>}
+        </a>
+      ))}
+    </div>
   )
 }
 </file>
@@ -738,33 +767,6 @@ export function BrandIcon({ slug, className }: { slug?: string; className?: stri
 }
 </file>
 
-<file path="src/features/links/components/link-list.tsx">
-import { Fragment } from "react"
-
-import { step } from "@/features/links/animation"
-import { LinkCard } from "@/features/links/components/link-card"
-import type { VisibleLink } from "@/features/links/links"
-
-export function LinkList({ links }: { links: VisibleLink[] }) {
-  return (
-    <ul className="links grid gap-2">
-      {links.map((l, i) => (
-        <Fragment key={i}>
-          {l.heading && (
-            <li style={step(i + 1)}>
-              <h2 className="text-sm text-muted-foreground">{l.heading}</h2>
-            </li>
-          )}
-          <li style={step(i + 1)}>
-            <LinkCard link={l} />
-          </li>
-        </Fragment>
-      ))}
-    </ul>
-  )
-}
-</file>
-
 <file path="src/features/links/components/profile-header.tsx">
 import { step } from "@/features/links/animation"
 
@@ -1014,6 +1016,37 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
       - run: echo "Deployed **v${{ github.run_number }}** (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
+</file>
+
+<file path="src/features/links/components/link-list.tsx">
+import { Fragment } from "react"
+
+import { step } from "@/features/links/animation"
+import { LinkCard } from "@/features/links/components/link-card"
+import { PhoneGroup } from "@/features/links/components/phone-group"
+import { groupLinks, type VisibleLink } from "@/features/links/links"
+
+export function LinkList({ links }: { links: VisibleLink[] }) {
+  return (
+    <ul className="links grid gap-2">
+      {groupLinks(links).map(({ phone, links: group }, i) => {
+        const l = group[0]
+        return (
+          <Fragment key={i}>
+            {l.heading && (
+              <li style={step(i + 1)}>
+                <h2 className="text-sm text-muted-foreground">{l.heading}</h2>
+              </li>
+            )}
+            <li style={step(i + 1)}>
+              {phone ? <PhoneGroup links={group} /> : <LinkCard link={l} />}
+            </li>
+          </Fragment>
+        )
+      })}
+    </ul>
+  )
+}
 </file>
 
 <file path="src/features/links/components/social-list.tsx">
@@ -1282,173 +1315,6 @@ export function LinkCard({ link, chevron }: { link: VisibleLink; chevron?: boole
 }
 </file>
 
-<file path="src/features/links/links.test.ts">
-// @vitest-environment jsdom
-import { describe, expect, it } from "vitest"
-
-import { tr } from "@/features/links/i18n"
-import { safe, visibleLinks, visibleSocials } from "@/features/links/links"
-
-describe("safe", () => {
-  it("allows web, mail and phone links", () => {
-    for (const url of ["https://a.example", "http://a.example", "mailto:a@b.co", "tel:+85512"]) {
-      expect(safe(url)).toBe(url)
-    }
-  })
-
-  it("rejects anything that could run code, and non-text", () => {
-    for (const url of ["javascript:alert(1)", "data:text/html,x", " JavaScript:x", 5, undefined]) {
-      expect(safe(url)).toBeNull()
-    }
-  })
-})
-
-describe("tr", () => {
-  it("picks the language, falling back to English", () => {
-    expect(tr({ en: "Hi", km: "សួស្ដី" }, "km")).toBe("សួស្ដី")
-    expect(tr({ en: "Hi" }, "km")).toBe("Hi")
-    expect(tr({ en: "Hi", zh: "你好" }, "zh")).toBe("你好")
-    expect(tr({ en: "Hi", km: "សួស្ដី" }, "zh")).toBe("Hi")
-    expect(tr("Same", "km")).toBe("Same")
-  })
-})
-
-describe("visibleLinks", () => {
-  it("translates, and drops rows without a safe URL or a title", () => {
-    const rows = visibleLinks(
-      [
-        { url: "https://a.example", title: { en: "Hi", km: "សួស្ដី" } },
-        { url: "javascript:alert(1)", title: "Bad" },
-        { url: "https://b.example" },
-      ],
-      "km",
-    )
-    expect(rows).toEqual([{ url: "https://a.example", title: "សួស្ដី", note: "" }])
-  })
-})
-
-describe("visibleLinks: heading and inline", () => {
-  it("translates the heading, keeps inline, and leaves a missing heading out", () => {
-    const rows = visibleLinks(
-      [
-        {
-          url: "tel:+85512",
-          title: "Smart",
-          heading: { en: "Call to order", km: "ទូរស័ព្ទកម្មង់" },
-        },
-        { url: "tel:+85513", title: "Metfone", inline: true },
-      ],
-      "km",
-    )
-    expect(rows[0].heading).toBe("ទូរស័ព្ទកម្មង់")
-    expect(rows[1].heading).toBeUndefined()
-    expect(rows[1].inline).toBe(true)
-  })
-})
-
-describe("visibleSocials", () => {
-  it("drops rows without a title, and accepts a missing list", () => {
-    expect(visibleSocials([{ url: "tel:+85512" }], "en")).toEqual([])
-    expect(visibleSocials(undefined, "en")).toEqual([])
-  })
-
-  it("translates the second line, and leaves it empty when missing", () => {
-    const rows = visibleSocials(
-      [
-        { url: "https://a.example", title: "Instagram", note: "@a" },
-        { url: "tel:+85512", title: { en: "Phone", km: "ទូរស័ព្ទ" }, note: "012 345 678" },
-        { url: "https://b.example", label: "Old style: @b" },
-        { url: "https://c.example", title: "New", label: "Old" },
-      ],
-      "km",
-    )
-    expect(rows.map((r) => [r.title, r.note])).toEqual([
-      ["Instagram", "@a"],
-      ["ទូរស័ព្ទ", "012 345 678"],
-      ["Old style: @b", ""],
-      ["New", ""],
-    ])
-  })
-})
-</file>
-
-<file path="src/features/links/links.ts">
-import { tr, type Lang, type Text } from "./i18n"
-
-export type Item = {
-  url?: string
-  title?: Text
-  note?: Text
-  label?: Text
-  // A small label shown above this row, such as "Call to order" above two phone numbers.
-  heading?: Text
-  icon?: string
-  primary?: boolean
-  // One centred line, "title · note", in a pill. `primary` rows always look like this.
-  inline?: boolean
-}
-
-export type Data = {
-  defaultLang?: string
-  name?: Text
-  bio?: Text
-  avatar?: string
-  links?: Item[]
-  socials?: Item[]
-}
-
-// Never loosen this list: links.json must not be able to run code.
-export function safe(url: unknown): string | null {
-  if (typeof url !== "string") return null
-  try {
-    const p = new URL(url, location.href).protocol
-    return ["https:", "http:", "mailto:", "tel:"].includes(p) ? url : null
-  } catch {
-    return null
-  }
-}
-
-// Web links open in a new tab; mail and phone links stay put.
-export function linkProps(url: string) {
-  return /^https?:/i.test(url)
-    ? { href: url, target: "_blank", rel: "noopener noreferrer" }
-    : { href: url }
-}
-
-export type VisibleLink = Omit<Item, "url" | "title" | "note" | "heading"> & {
-  url: string
-  title: string
-  note: string
-  heading?: string
-}
-
-export type VisibleSocial = Omit<Item, "url" | "title" | "label" | "note"> & {
-  url: string
-  title: string
-  note: string
-}
-
-// A row needs a safe URL and some text; anything else is left out.
-export function visibleLinks(items: Item[] | undefined, lang: Lang): VisibleLink[] {
-  return (items || []).flatMap((l) => {
-    const url = safe(l.url)
-    const title = tr(l.title, lang)
-    return url && title
-      ? [{ ...l, url, title, note: tr(l.note, lang), heading: tr(l.heading, lang) || undefined }]
-      : []
-  })
-}
-
-export function visibleSocials(items: Item[] | undefined, lang: Lang): VisibleSocial[] {
-  return (items || []).flatMap((s) => {
-    const url = safe(s.url)
-    // `title` matches links[]; `label` is the older name and still works.
-    const title = tr(s.title, lang) || tr(s.label, lang)
-    return url && title ? [{ ...s, url, title, note: tr(s.note, lang) }] : []
-  })
-}
-</file>
-
 <file path="src/hooks/use-theme.ts">
 import { useSyncExternalStore } from "react"
 
@@ -1674,6 +1540,202 @@ export const ICONS: Record<string, { stroke?: boolean; path: string }> = {
 }
 </file>
 
+<file path="src/features/links/links.test.ts">
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest"
+
+import { tr } from "@/features/links/i18n"
+import { groupLinks, safe, visibleLinks, visibleSocials } from "@/features/links/links"
+
+describe("safe", () => {
+  it("allows web, mail and phone links", () => {
+    for (const url of ["https://a.example", "http://a.example", "mailto:a@b.co", "tel:+85512"]) {
+      expect(safe(url)).toBe(url)
+    }
+  })
+
+  it("rejects anything that could run code, and non-text", () => {
+    for (const url of ["javascript:alert(1)", "data:text/html,x", " JavaScript:x", 5, undefined]) {
+      expect(safe(url)).toBeNull()
+    }
+  })
+})
+
+describe("tr", () => {
+  it("picks the language, falling back to English", () => {
+    expect(tr({ en: "Hi", km: "សួស្ដី" }, "km")).toBe("សួស្ដី")
+    expect(tr({ en: "Hi" }, "km")).toBe("Hi")
+    expect(tr({ en: "Hi", zh: "你好" }, "zh")).toBe("你好")
+    expect(tr({ en: "Hi", km: "សួស្ដី" }, "zh")).toBe("Hi")
+    expect(tr("Same", "km")).toBe("Same")
+  })
+})
+
+describe("visibleLinks", () => {
+  it("translates, and drops rows without a safe URL or a title", () => {
+    const rows = visibleLinks(
+      [
+        { url: "https://a.example", title: { en: "Hi", km: "សួស្ដី" } },
+        { url: "javascript:alert(1)", title: "Bad" },
+        { url: "https://b.example" },
+      ],
+      "km",
+    )
+    expect(rows).toEqual([{ url: "https://a.example", title: "សួស្ដី", note: "" }])
+  })
+})
+
+describe("visibleLinks: heading and inline", () => {
+  it("translates the heading, keeps inline, and leaves a missing heading out", () => {
+    const rows = visibleLinks(
+      [
+        {
+          url: "tel:+85512",
+          title: "Smart",
+          heading: { en: "Call to order", km: "ទូរស័ព្ទកម្មង់" },
+        },
+        { url: "tel:+85513", title: "Metfone", inline: true },
+      ],
+      "km",
+    )
+    expect(rows[0].heading).toBe("ទូរស័ព្ទកម្មង់")
+    expect(rows[1].heading).toBeUndefined()
+    expect(rows[1].inline).toBe(true)
+  })
+})
+
+describe("visibleSocials", () => {
+  it("drops rows without a title, and accepts a missing list", () => {
+    expect(visibleSocials([{ url: "tel:+85512" }], "en")).toEqual([])
+    expect(visibleSocials(undefined, "en")).toEqual([])
+  })
+
+  it("translates the second line, and leaves it empty when missing", () => {
+    const rows = visibleSocials(
+      [
+        { url: "https://a.example", title: "Instagram", note: "@a" },
+        { url: "tel:+85512", title: { en: "Phone", km: "ទូរស័ព្ទ" }, note: "012 345 678" },
+        { url: "https://b.example", label: "Old style: @b" },
+        { url: "https://c.example", title: "New", label: "Old" },
+      ],
+      "km",
+    )
+    expect(rows.map((r) => [r.title, r.note])).toEqual([
+      ["Instagram", "@a"],
+      ["ទូរស័ព្ទ", "012 345 678"],
+      ["Old style: @b", ""],
+      ["New", ""],
+    ])
+  })
+})
+
+describe("groupLinks", () => {
+  const row = (url: string, extra = {}) => ({ url, title: "T", note: "", primary: true, ...extra })
+  const sizes = (rows: ReturnType<typeof row>[]) => groupLinks(rows).map((g) => g.links.length)
+
+  it("joins neighbouring primary phone rows", () => {
+    expect(sizes([row("tel:1"), row("tel:2"), row("tel:3")])).toEqual([3])
+  })
+
+  it("keeps other rows apart, and starts a new block at a heading", () => {
+    expect(sizes([row("tel:1"), row("https://a.example"), row("tel:2")])).toEqual([1, 1, 1])
+    expect(sizes([row("tel:1"), row("tel:2", { heading: "Shop" })])).toEqual([1, 1])
+    expect(sizes([row("tel:1", { primary: false }), row("tel:2")])).toEqual([1, 1])
+  })
+})
+</file>
+
+<file path="src/features/links/links.ts">
+import { tr, type Lang, type Text } from "./i18n"
+
+export type Item = {
+  url?: string
+  title?: Text
+  note?: Text
+  label?: Text
+  // A small label shown above this row, such as "Call to order" above two phone numbers.
+  heading?: Text
+  icon?: string
+  primary?: boolean
+  // One centred line, "title · note", in a pill. `primary` rows always look like this.
+  inline?: boolean
+}
+
+export type Data = {
+  defaultLang?: string
+  name?: Text
+  bio?: Text
+  avatar?: string
+  links?: Item[]
+  socials?: Item[]
+}
+
+// Never loosen this list: links.json must not be able to run code.
+export function safe(url: unknown): string | null {
+  if (typeof url !== "string") return null
+  try {
+    const p = new URL(url, location.href).protocol
+    return ["https:", "http:", "mailto:", "tel:"].includes(p) ? url : null
+  } catch {
+    return null
+  }
+}
+
+// Web links open in a new tab; mail and phone links stay put.
+export function linkProps(url: string) {
+  return /^https?:/i.test(url)
+    ? { href: url, target: "_blank", rel: "noopener noreferrer" }
+    : { href: url }
+}
+
+export type VisibleLink = Omit<Item, "url" | "title" | "note" | "heading"> & {
+  url: string
+  title: string
+  note: string
+  heading?: string
+}
+
+export type VisibleSocial = Omit<Item, "url" | "title" | "label" | "note"> & {
+  url: string
+  title: string
+  note: string
+}
+
+// A row needs a safe URL and some text; anything else is left out.
+export function visibleLinks(items: Item[] | undefined, lang: Lang): VisibleLink[] {
+  return (items || []).flatMap((l) => {
+    const url = safe(l.url)
+    const title = tr(l.title, lang)
+    return url && title
+      ? [{ ...l, url, title, note: tr(l.note, lang), heading: tr(l.heading, lang) || undefined }]
+      : []
+  })
+}
+
+export function visibleSocials(items: Item[] | undefined, lang: Lang): VisibleSocial[] {
+  return (items || []).flatMap((s) => {
+    const url = safe(s.url)
+    // `title` matches links[]; `label` is the older name and still works.
+    const title = tr(s.title, lang) || tr(s.label, lang)
+    return url && title ? [{ ...s, url, title, note: tr(s.note, lang) }] : []
+  })
+}
+
+const isPhoneButton = (l: VisibleLink) => Boolean(l.primary) && /^tel:/i.test(l.url)
+
+// Neighbouring primary phone rows share one block. A heading starts a new block.
+export function groupLinks(links: VisibleLink[]) {
+  const groups: { phone: boolean; links: VisibleLink[] }[] = []
+  for (const link of links) {
+    const phone = isPhoneButton(link)
+    const last = groups.at(-1)
+    if (phone && last?.phone && !link.heading) last.links.push(link)
+    else groups.push({ phone, links: [link] })
+  }
+  return groups
+}
+</file>
+
 <file path="package.json">
 {
   "type": "module",
@@ -1841,6 +1903,68 @@ Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static:
 - The version on the page is the deploy workflow's run number (`APP_VERSION`), filled in at build time. Never edit it by hand, and don't add another version number (`package.json`, etc.) without asking.
 </file>
 
+<file path="public/links.json">
+{
+  "defaultLang": "km",
+  "name": {
+    "en": "Dara Bird's Nest",
+    "zh": "Dara 燕窩",
+    "km": "តារា ទឹកត្រចៀកកាំធម្មជាតិ"
+  },
+  "bio": {
+    "en": "Bird's nest and natural swiftlet saliva, freshly steamed.\nNo preservatives. Made fresh as soon as you order.",
+    "zh": "臻選天然燕窩，匠心鮮燉。\n不添加防腐劑，每份下單後新鮮燉製。",
+    "km": "មានលក់សំបុកត្រចៀកកាំ\nនិងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ\nមិនមានដាក់សារធាតុរក្សាទុក\nកម្មង់ភ្លាម ធ្វើភ្លាមជូន"
+  },
+  "avatar": "swiftlet-nest-logo.svg",
+  "links": [
+    {
+      "heading": {
+        "en": "Call to Order",
+        "km": "ទូរស័ព្ទកម្មង់",
+        "zh": "電話訂購"
+      },
+      "title": "Smart",
+      "note": "096 828 8646",
+      "icon": "phone",
+      "url": "tel:+855968288646",
+      "primary": true
+    },
+    {
+      "title": "Metfone",
+      "note": "097 736 1585",
+      "icon": "phone",
+      "url": "tel:+855977361585",
+      "primary": true
+    }
+  ],
+  "socials": [
+    {
+      "title": {
+        "en": "Facebook Page",
+        "km": "ទំព័រ Facebook",
+        "zh": "Facebook 官方專頁"
+      },
+      "note": "@dara.birdnest",
+      "icon": "facebook",
+      "url": "https://www.facebook.com/dara.birdnest"
+    },
+    {
+      "title": "Instagram",
+      "note": "@dara.birdnest",
+      "icon": "instagram",
+      "url": "https://www.instagram.com/dara.birdnest"
+    },
+    {
+      "title": "TikTok",
+      "note": "@dara.birdnest",
+      "icon": "tiktok",
+      "url": "https://www.tiktok.com/@dara.birdnest"
+    }
+  ]
+}
+</file>
+
 <file path="src/styles.css">
 @import url("https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..700&family=Red+Hat+Text:wght@400..600&family=Noto+Sans+Khmer:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap");
 @import "tailwindcss";
@@ -1857,6 +1981,7 @@ Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static:
   --primary-foreground: oklch(0.973 0.03 92.32); /* #fdf6e0 */
   --primary-hover: oklch(0.329 0.054 222.66); /* #0d3b49 */
   --primary-note: oklch(0.973 0.03 92.32); /* #fdf6e0 */
+  --primary-label: oklch(0.904 0.1 94.2); /* #f5df91 */
   --secondary: oklch(0.94 0.026 92.4); /* #f1ebd8 */
   --secondary-foreground: oklch(0.329 0.054 222.66); /* #0d3b49 */
   --muted-foreground: oklch(0.503 0.04 217.14); /* #4a6a73 */
@@ -1887,6 +2012,7 @@ Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static:
   --primary-foreground: oklch(0.23 0.038 222);
   --primary-hover: oklch(0.904 0.1 94.2);
   --primary-note: oklch(0.23 0.038 222);
+  --primary-label: oklch(0.23 0.038 222);
   --secondary: oklch(0.28 0.042 222);
   --secondary-foreground: oklch(0.973 0.03 92.32);
   --muted-foreground: oklch(0.84 0.022 215);
@@ -1916,6 +2042,7 @@ Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static:
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-hover: var(--primary-hover);
   --color-primary-note: var(--primary-note);
+  --color-primary-label: var(--primary-label);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted-foreground: var(--muted-foreground);
@@ -2003,68 +2130,6 @@ Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static:
 }
 </file>
 
-<file path="public/links.json">
-{
-  "defaultLang": "km",
-  "name": {
-    "en": "Dara Bird's Nest",
-    "zh": "Dara 燕窩",
-    "km": "តារា ទឹកត្រចៀកកាំធម្មជាតិ"
-  },
-  "bio": {
-    "en": "Bird's nest and natural swiftlet saliva, freshly steamed.\nNo preservatives. Made fresh as soon as you order.",
-    "zh": "臻選天然燕窩，匠心鮮燉。\n不添加防腐劑，每份下單後新鮮燉製。",
-    "km": "មានលក់សំបុកត្រចៀកកាំ\nនិងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ\nមិនមានដាក់សារធាតុរក្សាទុក\nកម្មង់ភ្លាម ធ្វើភ្លាមជូន"
-  },
-  "avatar": "swiftlet-nest-logo.svg",
-  "links": [
-    {
-      "heading": {
-        "en": "Call to Order",
-        "km": "ទូរស័ព្ទកម្មង់",
-        "zh": "電話訂購"
-      },
-      "title": "Smart",
-      "note": "096 828 8646",
-      "icon": "phone",
-      "url": "tel:+855968288646",
-      "primary": true
-    },
-    {
-      "title": "Metfone",
-      "note": "097 736 1585",
-      "icon": "phone",
-      "url": "tel:+855977361585",
-      "primary": true
-    }
-  ],
-  "socials": [
-    {
-      "title": {
-        "en": "Facebook Page",
-        "km": "ទំព័រ Facebook",
-        "zh": "Facebook 官方專頁"
-      },
-      "note": "@dara.birdnest",
-      "icon": "facebook",
-      "url": "https://www.facebook.com/dara.birdnest"
-    },
-    {
-      "title": "Instagram",
-      "note": "@dara.birdnest",
-      "icon": "instagram",
-      "url": "https://www.instagram.com/dara.birdnest"
-    },
-    {
-      "title": "TikTok",
-      "note": "@dara.birdnest",
-      "icon": "tiktok",
-      "url": "https://www.tiktok.com/@dara.birdnest"
-    }
-  ]
-}
-</file>
-
 <file path="README.md">
 # Link page on GitHub Pages
 
@@ -2094,17 +2159,17 @@ The footer, always at the bottom of the screen, shows `© year`, the page name f
 
 Open `public/links.json` on GitHub, click the pencil icon, change it, and commit. The page updates in about a minute. This also works in the GitHub mobile app.
 
-| Field         | What it does                                                                                                                                                                                                                            |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultLang` | `"en"`, `"km"` or `"zh"`: the language for visitors who haven't chosen one                                                                                                                                                              |
-| `name`, `bio` | The heading and the line under it                                                                                                                                                                                                       |
-| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                                                                                                    |
-| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`, `inline`, `heading`                                                                                                                         |
-| `primary`     | `true` on one link fills it with the accent colour. Use it for the main action; put it on two rows when both matter equally, such as two phone numbers. It shows as a pill with the title and note on one line (`Smart · 096 828 8646`) |
-| `inline`      | `true` gives a row the same pill and one-line look without the fill, for a quieter button under a primary one                                                                                                                           |
-| `heading`     | A small label above that row, such as "Call to order" above two phone numbers. Put it on the first row of the group                                                                                                                     |
-| `socials[]`   | Cards under the links, one per account, in the same style. Needs `title` and `url` (the older name `label` also works). Optional: `icon`, `note` (a smaller second line, such as the account name)                                      |
-| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `send`, `chevron`, `chevron-down`, `check`                                   |
+| Field         | What it does                                                                                                                                                                                          |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultLang` | `"en"`, `"km"` or `"zh"`: the language for visitors who haven't chosen one                                                                                                                            |
+| `name`, `bio` | The heading and the line under it                                                                                                                                                                     |
+| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                                                                  |
+| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`, `inline`, `heading`                                                                                       |
+| `primary`     | `true` fills a link with the accent colour, as a one-line pill. Use it for the main action, or on two when both matter. Neighbouring `primary` phone rows share one block, two to a row               |
+| `inline`      | `true` gives a row the same pill and one-line look without the fill, for a quieter button under a primary one                                                                                         |
+| `heading`     | A small label above that row, such as "Call to order" above two phone numbers. Put it on the first row of the group                                                                                   |
+| `socials[]`   | Cards under the links, one per account, in the same style. Needs `title` and `url` (the older name `label` also works). Optional: `icon`, `note` (a smaller second line, such as the account name)    |
+| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `send`, `chevron`, `chevron-down`, `check` |
 
 Allowed link types are `https:`, `http:`, `mailto:` and `tel:`; anything else is skipped. If the page shows an error after an edit, look for a missing comma or quote in `links.json`.
 

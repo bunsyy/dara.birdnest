@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 
 import { tr } from "@/features/links/i18n"
 import { groupLinks, safe, visibleLinks, visibleSocials } from "@/features/links/links"
+import { visibleLocation } from "@/features/links/location"
 
 describe("safe", () => {
   it("allows web, mail and phone links", () => {
@@ -98,5 +99,32 @@ describe("groupLinks", () => {
     expect(sizes([row("tel:1"), row("https://a.example"), row("tel:2")])).toEqual([1, 1, 1])
     expect(sizes([row("tel:1"), row("tel:2", { heading: "Shop" })])).toEqual([1, 1])
     expect(sizes([row("tel:1", { primary: false }), row("tel:2")])).toEqual([1, 1])
+  })
+})
+
+describe("visibleLocation", () => {
+  it("translates the address and keeps a safe URL", () => {
+    const data = { address: { en: "A", km: "ក" }, lat: 11.5, lng: 104.9 }
+    expect(visibleLocation({ ...data, googleMapsUrl: "https://maps.example" }, "km")).toEqual({
+      address: "ក",
+      lat: 11.5,
+      lng: 104.9,
+      googleMapsUrl: "https://maps.example",
+    })
+  })
+
+  it("falls back to the coordinates for a missing or unsafe URL", () => {
+    for (const googleMapsUrl of [undefined, "", "javascript:alert(1)"]) {
+      expect(visibleLocation({ lat: 1, lng: 2, googleMapsUrl }, "en")?.googleMapsUrl).toBe(
+        "https://www.google.com/maps?q=1,2",
+      )
+    }
+  })
+
+  it("hides the card without a usable position", () => {
+    expect(visibleLocation(undefined, "en")).toBeNull()
+    expect(visibleLocation({ lat: 1 }, "en")).toBeNull()
+    expect(visibleLocation({ lat: 91, lng: 2 }, "en")).toBeNull()
+    expect(visibleLocation({ lat: "1" as unknown as number, lng: 2 }, "en")).toBeNull()
   })
 })

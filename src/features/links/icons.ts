@@ -46,6 +46,10 @@ export const ICONS: Record<string, { stroke?: boolean; path: string }> = {
     stroke: true,
     path: "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0M9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
   },
+  navigation: {
+    stroke: true,
+    path: "M3 11 22 2l-9 19-2-8-8-2z",
+  },
   chevron: {
     stroke: true,
     path: "m9 18 6-6-6-6",

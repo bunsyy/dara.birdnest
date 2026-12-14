@@ -16,6 +16,8 @@ export const UI = {
     rights: "All rights reserved.",
     toDark: "Switch to dark mode",
     toLight: "Switch to light mode",
+    locationTitle: "Shop Location",
+    directions: "Directions",
     error:
       "Couldn’t load links.json. Check that the file exists and is valid JSON. If you opened this file from your computer, view it through GitHub Pages or a local server instead.",
   },
@@ -25,6 +27,8 @@ export const UI = {
     rights: "រក្សាសិទ្ធិគ្រប់យ៉ាង។",
     toDark: "ប្ដូរទៅរបៀបងងឹត",
     toLight: "ប្ដូរទៅរបៀបភ្លឺ",
+    locationTitle: "ទីតាំងហាង",
+    directions: "នាំផ្លូវ",
     error:
       "មិនអាចផ្ទុក links.json បានទេ។ សូមពិនិត្យថាឯកសារមាន ហើយជា JSON ត្រឹមត្រូវ។ បើអ្នកបើកឯកសារនេះពីកុំព្យូទ័រ សូមបើកតាមរយៈ GitHub Pages ឬម៉ាស៊ីនមេក្នុងតំបន់វិញ។",
   },
@@ -34,6 +38,8 @@ export const UI = {
     rights: "版權所有。",
     toDark: "切換到深色模式",
     toLight: "切換到淺色模式",
+    locationTitle: "店铺位置",
+    directions: "导航",
     error:
       "無法載入 links.json。請檢查檔案是否存在，並且是有效的 JSON。如果您是從電腦上直接開啟此檔案，請改用 GitHub Pages 或本機伺服器檢視。",
   },

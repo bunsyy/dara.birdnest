@@ -11,6 +11,16 @@
     "km": "មានលក់សំបុកត្រចៀកកាំ\nនិងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ\nមិនមានដាក់សារធាតុរក្សាទុក\nកម្មង់ភ្លាម ធ្វើភ្លាមជូន"
   },
   "avatar": "swiftlet-nest-logo.svg",
+  "location": {
+    "address": {
+      "en": "St. P11, Chbar Ampov, Phnom Penh",
+      "km": "St. P11, Chbar Ampov, Phnom Penh",
+      "zh": "St. P11, Chbar Ampov, Phnom Penh"
+    },
+    "lat": 11.5564,
+    "lng": 104.9282,
+    "googleMapsUrl": "https://www.google.com/maps?q=11.5564,104.9282"
+  },
   "links": [
     {
       "heading": {

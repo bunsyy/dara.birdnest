@@ -13,11 +13,20 @@ export type Item = {
   inline?: boolean
 }
 
+// The shop on the location card. Without `lat` and `lng` there is no card.
+export type ShopLocation = {
+  address?: Text
+  lat?: number
+  lng?: number
+  googleMapsUrl?: string
+}
+
 export type Data = {
   defaultLang?: string
   name?: Text
   bio?: Text
   avatar?: string
+  location?: ShopLocation
   links?: Item[]
   socials?: Item[]
 }
