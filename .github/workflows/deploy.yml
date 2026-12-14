@@ -1,4 +1,6 @@
 name: Deploy to GitHub Pages
+# The title of each run in the Actions tab. The page shows the same number.
+run-name: Deploy v${{ github.run_number }}
 
 on:
   push:
@@ -36,8 +38,10 @@ jobs:
       - run: pnpm build
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          APP_VERSION: v${{ github.run_number }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist/client
       - id: deployment
         uses: actions/deploy-pages@v5
+      - run: echo "Deployed **v${{ github.run_number }}** (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"

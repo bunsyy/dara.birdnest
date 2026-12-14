@@ -18,6 +18,10 @@ Needs Node 22.12 or newer and pnpm.
 - `pnpm typecheck`, `pnpm test` and `pnpm format` check types, run the tests and apply Prettier.
 - Add a shadcn/ui component with `pnpm dlx shadcn@latest add <name>`. It lands in `src/components/ui/`.
 
+## Check which version is live
+
+The page shows a version such as `v12` at the bottom. It should match the newest green run in the **Actions** tab, titled `Deploy v12`. The number is the workflow's run number, so it goes up by itself. Local builds show `dev`. If the page shows an older number, wait for the run to finish, then reload; GitHub Pages can be cached for about 10 minutes.
+
 ## Edit your links
 
 Open `public/links.json` on GitHub, click the pencil icon, change it, and commit. The page updates in about a minute. This also works in the GitHub mobile app.

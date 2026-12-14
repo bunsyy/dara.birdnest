@@ -54,4 +54,4 @@ Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static:
 
 ## Versioning
 
-- There is no version number. Never add one (README, package.json, etc.) without asking.
+- The version on the page is the deploy workflow's run number (`APP_VERSION`), filled in at build time. Never edit it by hand, and don't add another version number (`package.json`, etc.) without asking.

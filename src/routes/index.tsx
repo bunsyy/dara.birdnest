@@ -72,6 +72,7 @@ function LinkPage() {
             </ErrorBoundary>
           )}
         </main>
+        <footer className="mt-12 text-sm text-muted-foreground">{__APP_VERSION__}</footer>
       </div>
     </>
   )
