@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 
@@ -15,8 +15,22 @@ export function LocationCard({ lang, place }: { lang: Lang; place: Place }) {
   // The map is requested the first time the card opens, then stays mounted so that closing and
   // reopening does not reload it. Until then the page makes no request to Google Maps.
   const [mapRequested, setMapRequested] = useState(false)
+  const card = useRef<HTMLDivElement>(null)
   const id = useId()
   const t = UI[lang]
+
+  // The card is last on the page, so on a phone the map opens below the screen. Scroll once the
+  // panel has finished growing (300 ms, as in its classes below), when the full height is known.
+  useEffect(() => {
+    if (!open) return
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    const timer = setTimeout(
+      () => card.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "nearest" }),
+      still ? 0 : 320,
+    )
+    // Closing the card before then cancels the scroll.
+    return () => clearTimeout(timer)
+  }, [open])
 
   const toggle = () => {
     if (!open) setMapRequested(true)
@@ -24,7 +38,11 @@ export function LocationCard({ lang, place }: { lang: Lang; place: Place }) {
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-card-border bg-card text-left text-card-foreground transition-colors hover:border-border-strong">
+    // The bottom scroll margin leaves room under the card, clear of the footer.
+    <div
+      ref={card}
+      className="scroll-mb-16 overflow-hidden rounded-xl border border-card-border bg-card text-left text-card-foreground transition-colors hover:border-border-strong"
+    >
       <button
         type="button"
         id={`${id}-trigger`}

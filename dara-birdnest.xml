@@ -62,6 +62,9 @@ src/
         language-switcher.tsx
         link-card.tsx
         link-list.tsx
+        location-card.ssr.test.tsx
+        location-card.test.tsx
+        location-card.tsx
         phone-group.tsx
         profile-header.tsx
         profile.tsx
@@ -73,6 +76,8 @@ src/
       icons.ts
       links.test.ts
       links.ts
+      location.test.ts
+      location.ts
       use-document-meta.ts
       use-language.test.ts
       use-language.ts
@@ -306,6 +311,218 @@ export function Flag({ lang, className }: { lang: Lang; className?: string }) {
 }
 </file>
 
+<file path="src/features/links/components/location-card.ssr.test.tsx">
+// Runs in plain Node, where there is no `window`: if the card touched it, this would throw.
+import { renderToString } from "react-dom/server"
+
+import { describe, expect, it } from "vitest"
+
+import { LocationCard } from "@/features/links/components/location-card"
+import { UI } from "@/features/links/i18n"
+import { SHOP_LOCATION } from "@/features/links/location"
+
+describe("LocationCard on the server", () => {
+  it("renders closed, in each language, without a map request", () => {
+    for (const lang of ["km", "en", "zh"] as const) {
+      const html = renderToString(<LocationCard lang={lang} />)
+      expect(html).toContain(UI[lang].locationTitle)
+      expect(html).toContain(UI[lang].locationAddress)
+      expect(html).toContain('aria-expanded="false"')
+      expect(html).not.toContain("<iframe")
+    }
+  })
+
+  it("opens Directions in a new tab, safely", () => {
+    const html = renderToString(<LocationCard lang="en" />)
+    expect(html).toContain(`href="${SHOP_LOCATION.googleMapsUrl}"`)
+    expect(html).toContain('target="_blank"')
+    expect(html).toContain('rel="noopener noreferrer"')
+  })
+})
+</file>
+
+<file path="src/features/links/components/location-card.test.tsx">
+// @vitest-environment jsdom
+import { act } from "react"
+import { createRoot, type Root } from "react-dom/client"
+
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
+
+import { LocationCard } from "@/features/links/components/location-card"
+import type { Lang } from "@/features/links/i18n"
+import { mapEmbedUrl } from "@/features/links/location"
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+let host: HTMLDivElement
+let root: Root
+
+const show = (lang: Lang) => act(() => root.render(<LocationCard lang={lang} />))
+const toggle = () => act(() => host.querySelector("button")!.click())
+const iframe = () => host.querySelector("iframe")
+
+beforeEach(() => {
+  host = document.createElement("div")
+  document.body.append(host)
+  root = createRoot(host)
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  host.remove()
+})
+
+describe("LocationCard", () => {
+  it("loads the map on the first open and keeps it when closed", () => {
+    show("en")
+    const button = host.querySelector("button")!
+    expect(iframe()).toBeNull()
+    expect(button.getAttribute("aria-expanded")).toBe("false")
+
+    toggle()
+    expect(button.getAttribute("aria-expanded")).toBe("true")
+    const map = iframe()!
+    expect(map.getAttribute("src")).toBe(mapEmbedUrl("en"))
+
+    toggle()
+    expect(button.getAttribute("aria-expanded")).toBe("false")
+    expect(iframe()).toBe(map)
+  })
+
+  it("keeps the closed panel out of reach of the keyboard and screen readers", () => {
+    show("en")
+    const panel = host.querySelector<HTMLElement>("[role=region]")!
+    expect(panel.hasAttribute("inert")).toBe(true)
+    toggle()
+    expect(panel.hasAttribute("inert")).toBe(false)
+    expect(host.querySelector("button")!.getAttribute("aria-controls")).toBe(panel.id)
+  })
+
+  it("follows the language once open", () => {
+    show("km")
+    toggle()
+    expect(iframe()!.getAttribute("src")).toContain("&hl=km&")
+    show("zh")
+    expect(iframe()!.getAttribute("src")).toContain("&hl=zh-CN&")
+  })
+})
+</file>
+
+<file path="src/features/links/components/location-card.tsx">
+import { useEffect, useId, useRef, useState } from "react"
+
+import { Button } from "@/components/ui/button"
+
+import { BrandIcon } from "@/features/links/components/brand-icon"
+import { UI, type Lang } from "@/features/links/i18n"
+import { linkProps } from "@/features/links/links"
+import { mapEmbedUrl, type Place } from "@/features/links/location"
+import { cn } from "@/lib/utils"
+
+// An accordion card that looks like the social cards. Closed, it is one row: pin, title and
+// address, chevron. Opened, a map and a Directions button slide out inside the same card.
+export function LocationCard({ lang, place }: { lang: Lang; place: Place }) {
+  const [open, setOpen] = useState(false)
+  // The map is requested the first time the card opens, then stays mounted so that closing and
+  // reopening does not reload it. Until then the page makes no request to Google Maps.
+  const [mapRequested, setMapRequested] = useState(false)
+  const card = useRef<HTMLDivElement>(null)
+  const id = useId()
+  const t = UI[lang]
+
+  // The card is last on the page, so on a phone the map opens below the screen. Scroll once the
+  // panel has finished growing (300 ms, as in its classes below), when the full height is known.
+  useEffect(() => {
+    if (!open) return
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    const timer = setTimeout(
+      () => card.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "nearest" }),
+      still ? 0 : 320,
+    )
+    // Closing the card before then cancels the scroll.
+    return () => clearTimeout(timer)
+  }, [open])
+
+  const toggle = () => {
+    if (!open) setMapRequested(true)
+    setOpen(!open)
+  }
+
+  return (
+    // The bottom scroll margin leaves room under the card, clear of the footer.
+    <div
+      ref={card}
+      className="scroll-mb-16 overflow-hidden rounded-xl border border-card-border bg-card text-left text-card-foreground transition-colors hover:border-border-strong"
+    >
+      <button
+        type="button"
+        id={`${id}-trigger`}
+        aria-expanded={open}
+        aria-controls={`${id}-panel`}
+        onClick={toggle}
+        className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left text-base outline-none hover:bg-card-hover focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
+      >
+        <BrandIcon slug="location" />
+        <span className="min-w-0 flex-1">
+          <span className="t block leading-snug">{t.locationTitle}</span>
+          {place.address && (
+            <span className="n mt-1 block text-sm leading-snug text-muted-foreground">
+              {place.address}
+            </span>
+          )}
+        </span>
+        <BrandIcon
+          slug="chevron-down"
+          className={cn(
+            "size-4 shrink-0 text-muted-foreground transition-transform duration-300 motion-reduce:transition-none",
+            open && "rotate-180",
+          )}
+        />
+      </button>
+      {/* A row that grows from 0fr to 1fr gives a smooth open and close without measuring the
+          height. `inert` and `invisible` keep the closed map and button out of reach of the
+          keyboard, screen readers and touch scrolling. */}
+      <div
+        id={`${id}-panel`}
+        role="region"
+        aria-labelledby={`${id}-trigger`}
+        inert={!open}
+        className={cn(
+          "grid transition-[grid-template-rows,visibility] duration-300 motion-reduce:transition-none",
+          open ? "grid-rows-[1fr]" : "invisible grid-rows-[0fr]",
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="grid gap-3 px-4 pb-4">
+            {mapRequested && (
+              // The border sits on the wrapper so that the dark-mode filter does not recolour it.
+              <div className="overflow-hidden rounded-lg border border-card-border">
+                <iframe
+                  title={t.locationTitle}
+                  src={mapEmbedUrl(lang, place)}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  className="block h-44 w-full border-0 dark:contrast-[0.95] dark:hue-rotate-180 dark:invert-[0.9]"
+                />
+              </div>
+            )}
+            <Button
+              asChild
+              className="h-auto min-h-12 w-full gap-2 border border-primary px-4 py-2.5 text-base font-semibold whitespace-normal hover:border-primary-hover hover:bg-primary-hover"
+            >
+              <a {...linkProps(place.googleMapsUrl)}>
+                <BrandIcon slug="navigation" />
+                <span className="t leading-snug">{t.directions}</span>
+              </a>
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+</file>
+
 <file path="src/features/links/components/phone-group.tsx">
 import { BrandIcon } from "@/features/links/components/brand-icon"
 import { linkProps, type VisibleLink } from "@/features/links/links"
@@ -377,6 +594,69 @@ import type { CSSProperties } from "react"
 
 // Delay step for the entrance animation in styles.css.
 export const step = (i: number) => ({ "--i": Math.min(i, 6) }) as CSSProperties
+</file>
+
+<file path="src/features/links/location.test.ts">
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest"
+
+import { safe } from "@/features/links/links"
+import { SHOP_LOCATION, mapEmbedUrl } from "@/features/links/location"
+
+describe("mapEmbedUrl", () => {
+  const { lat, lng } = SHOP_LOCATION
+
+  it("uses the page language for the map, with Chinese as zh-CN", () => {
+    expect(mapEmbedUrl("en")).toBe(
+      `https://maps.google.com/maps?q=${lat},${lng}&hl=en&z=16&output=embed`,
+    )
+    expect(mapEmbedUrl("km")).toContain("&hl=km&")
+    expect(mapEmbedUrl("zh")).toContain("&hl=zh-CN&")
+  })
+
+  it("takes the position from the place it is given", () => {
+    expect(mapEmbedUrl("en", { lat: 1, lng: 2, googleMapsUrl: "https://a.example" })).toContain(
+      "?q=1,2&",
+    )
+  })
+})
+
+describe("SHOP_LOCATION", () => {
+  it("has a directions link that links.ts allows", () => {
+    expect(safe(SHOP_LOCATION.googleMapsUrl)).toBe(SHOP_LOCATION.googleMapsUrl)
+  })
+})
+</file>
+
+<file path="src/features/links/location.ts">
+import { tr, type Lang } from "@/features/links/i18n"
+import { safe, type ShopLocation } from "@/features/links/links"
+
+export type Place = { address: string; lat: number; lng: number; googleMapsUrl: string }
+
+const within = (v: unknown, max: number): v is number =>
+  typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= max
+
+// The `location` block of links.json, ready to draw, or null when there is no usable position.
+// The Directions link falls back to the coordinates when the URL is missing or not allowed.
+export function visibleLocation(data: ShopLocation | undefined, lang: Lang): Place | null {
+  const { address, lat, lng, googleMapsUrl } = data || {}
+  if (!within(lat, 90) || !within(lng, 180)) return null
+  return {
+    address: tr(address, lang),
+    lat,
+    lng,
+    googleMapsUrl: safe(googleMapsUrl) || `https://www.google.com/maps?q=${lat},${lng}`,
+  }
+}
+
+// Google's `hl` value for each page language. Chinese uses its full tag, as the embed expects.
+const HL: Record<Lang, string> = { en: "en", km: "km", zh: "zh-CN" }
+
+// The keyless embed. Only a string is built here, so this is safe to run during prerender.
+export function mapEmbedUrl(lang: Lang, { lat, lng }: Place): string {
+  return `https://maps.google.com/maps?q=${lat},${lng}&hl=${HL[lang]}&z=16&output=embed`
+}
 </file>
 
 <file path="src/features/links/use-document-meta.ts">
@@ -1049,29 +1329,6 @@ export function LinkList({ links }: { links: VisibleLink[] }) {
 }
 </file>
 
-<file path="src/features/links/components/social-list.tsx">
-import type { CSSProperties } from "react"
-
-import { LinkCard } from "@/features/links/components/link-card"
-import type { VisibleSocial } from "@/features/links/links"
-
-// Each account is a card like the ones in the link list: icon, the platform, under it the
-// account name (`note`), and an arrow at the right edge.
-export function SocialList({ socials, style }: { socials: VisibleSocial[]; style: CSSProperties }) {
-  if (socials.length === 0) return null
-
-  return (
-    <ul className="socials mt-6 grid gap-2" style={style}>
-      {socials.map((s, i) => (
-        <li key={i}>
-          <LinkCard link={{ url: s.url, title: s.title, note: s.note, icon: s.icon }} chevron />
-        </li>
-      ))}
-    </ul>
-  )
-}
-</file>
-
 <file path="src/features/links/use-language.ts">
 import { useEffect, useState } from "react"
 
@@ -1315,6 +1572,39 @@ export function LinkCard({ link, chevron }: { link: VisibleLink; chevron?: boole
 }
 </file>
 
+<file path="src/features/links/components/social-list.tsx">
+import type { CSSProperties, ReactNode } from "react"
+
+import { LinkCard } from "@/features/links/components/link-card"
+import type { VisibleSocial } from "@/features/links/links"
+
+// Each account is a card like the ones in the link list: icon, the platform, under it the
+// account name (`note`), and an arrow at the right edge. `children` is one more card at the end,
+// such as the shop location, so it shares the list's spacing and entrance.
+export function SocialList({
+  socials,
+  style,
+  children,
+}: {
+  socials: VisibleSocial[]
+  style: CSSProperties
+  children?: ReactNode
+}) {
+  if (socials.length === 0 && !children) return null
+
+  return (
+    <ul className="socials mt-6 grid gap-2" style={style}>
+      {socials.map((s, i) => (
+        <li key={i}>
+          <LinkCard link={{ url: s.url, title: s.title, note: s.note, icon: s.icon }} chevron />
+        </li>
+      ))}
+      {children && <li>{children}</li>}
+    </ul>
+  )
+}
+</file>
+
 <file path="src/hooks/use-theme.ts">
 import { useSyncExternalStore } from "react"
 
@@ -1361,34 +1651,6 @@ dist/
 .nitro
 </file>
 
-<file path="src/features/links/components/profile.tsx">
-import { step } from "@/features/links/animation"
-import { LinkList } from "@/features/links/components/link-list"
-import { ProfileHeader } from "@/features/links/components/profile-header"
-import { SocialList } from "@/features/links/components/social-list"
-import { tr, type Lang } from "@/features/links/i18n"
-import { visibleLinks, visibleSocials, type Data } from "@/features/links/links"
-import { useDocumentMeta } from "@/features/links/use-document-meta"
-
-export function Profile({ data, lang }: { data: Data; lang: Lang }) {
-  const name = tr(data.name, lang) || "Links"
-  const bio = tr(data.bio, lang)
-  useDocumentMeta(name, bio)
-
-  // Filtered here, inside the error boundary, so a wrong shape shows the error message.
-  const links = visibleLinks(data.links, lang)
-  const socials = visibleSocials(data.socials, lang)
-
-  return (
-    <>
-      <ProfileHeader avatar={data.avatar} name={name} bio={bio} />
-      <LinkList links={links} />
-      <SocialList socials={socials} style={step(links.length + 1)} />
-    </>
-  )
-}
-</file>
-
 <file path="src/features/links/components/top-bar.tsx">
 import { LanguageSwitcher } from "@/features/links/components/language-switcher"
 import { ThemeToggle } from "@/features/links/components/theme-toggle"
@@ -1414,6 +1676,89 @@ export function TopBar({
 }
 </file>
 
+<file path="package.json">
+{
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "generate-routes": "tsr generate",
+    "format": "prettier --write .",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "build": "vite build",
+    "preview": "vite preview",
+    "pack": "repomix -o dara-birdnest.xml",
+    "pack:no-agents": "repomix -o dara-birdnest.xml --ignore \".agents/**\"",
+    "codebase:map": "tsx scripts/dev/codebase-map.ts",
+    "codebase:compile": "pnpm codebase:map && pnpm run pack"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-start": "^1.170.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "radix-ui": "^1.8.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.3.6"
+  },
+  "devDependencies": {
+    "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
+    "@tanstack/router-cli": "^1.132.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.0.1",
+    "codebase-map": "^0.6.1",
+    "jsdom": "^28.1.0",
+    "prettier": "^3.9.6",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.0",
+    "vitest": "^4.1.5"
+  },
+  "packageManager": "pnpm@10.32.1+sha512.a706938f0e89ac1456b6563eab4edf1d1faf3368d1191fc5c59790e96dc918e4456ab2e67d613de1043d2e8c81f87303e6b40d4ffeca9df15ef1ad567348f2be"
+}
+</file>
+
+<file path="src/features/links/components/profile.tsx">
+import { step } from "@/features/links/animation"
+import { LinkList } from "@/features/links/components/link-list"
+import { LocationCard } from "@/features/links/components/location-card"
+import { ProfileHeader } from "@/features/links/components/profile-header"
+import { SocialList } from "@/features/links/components/social-list"
+import { tr, type Lang } from "@/features/links/i18n"
+import { visibleLinks, visibleSocials, type Data } from "@/features/links/links"
+import { visibleLocation } from "@/features/links/location"
+import { useDocumentMeta } from "@/features/links/use-document-meta"
+
+export function Profile({ data, lang }: { data: Data; lang: Lang }) {
+  const name = tr(data.name, lang) || "Links"
+  const bio = tr(data.bio, lang)
+  useDocumentMeta(name, bio)
+
+  // Filtered here, inside the error boundary, so a wrong shape shows the error message.
+  const links = visibleLinks(data.links, lang)
+  const socials = visibleSocials(data.socials, lang)
+
+  const place = visibleLocation(data.location, lang)
+
+  return (
+    <>
+      <ProfileHeader avatar={data.avatar} name={name} bio={bio} />
+      <LinkList links={links} />
+      <SocialList socials={socials} style={step(links.length + 1)}>
+        {place && <LocationCard lang={lang} place={place} />}
+      </SocialList>
+    </>
+  )
+}
+</file>
+
 <file path="src/features/links/i18n.ts">
 // The languages in the switcher, in the order shown. `name` is written in the language itself,
 // so a visitor can find theirs even when the page is in one they can't read. `tag` is the HTML
@@ -1433,6 +1778,8 @@ export const UI = {
     rights: "All rights reserved.",
     toDark: "Switch to dark mode",
     toLight: "Switch to light mode",
+    locationTitle: "Shop Location",
+    directions: "Directions",
     error:
       "Couldn’t load links.json. Check that the file exists and is valid JSON. If you opened this file from your computer, view it through GitHub Pages or a local server instead.",
   },
@@ -1442,6 +1789,8 @@ export const UI = {
     rights: "រក្សាសិទ្ធិគ្រប់យ៉ាង។",
     toDark: "ប្ដូរទៅរបៀបងងឹត",
     toLight: "ប្ដូរទៅរបៀបភ្លឺ",
+    locationTitle: "ទីតាំងហាង",
+    directions: "នាំផ្លូវ",
     error:
       "មិនអាចផ្ទុក links.json បានទេ។ សូមពិនិត្យថាឯកសារមាន ហើយជា JSON ត្រឹមត្រូវ។ បើអ្នកបើកឯកសារនេះពីកុំព្យូទ័រ សូមបើកតាមរយៈ GitHub Pages ឬម៉ាស៊ីនមេក្នុងតំបន់វិញ។",
   },
@@ -1451,6 +1800,8 @@ export const UI = {
     rights: "版權所有。",
     toDark: "切換到深色模式",
     toLight: "切換到淺色模式",
+    locationTitle: "店铺位置",
+    directions: "导航",
     error:
       "無法載入 links.json。請檢查檔案是否存在，並且是有效的 JSON。如果您是從電腦上直接開啟此檔案，請改用 GitHub Pages 或本機伺服器檢視。",
   },
@@ -1521,6 +1872,10 @@ export const ICONS: Record<string, { stroke?: boolean; path: string }> = {
     stroke: true,
     path: "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0M9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
   },
+  navigation: {
+    stroke: true,
+    path: "M3 11 22 2l-9 19-2-8-8-2z",
+  },
   chevron: {
     stroke: true,
     path: "m9 18 6-6-6-6",
@@ -1546,6 +1901,7 @@ import { describe, expect, it } from "vitest"
 
 import { tr } from "@/features/links/i18n"
 import { groupLinks, safe, visibleLinks, visibleSocials } from "@/features/links/links"
+import { visibleLocation } from "@/features/links/location"
 
 describe("safe", () => {
   it("allows web, mail and phone links", () => {
@@ -1643,6 +1999,33 @@ describe("groupLinks", () => {
     expect(sizes([row("tel:1", { primary: false }), row("tel:2")])).toEqual([1, 1])
   })
 })
+
+describe("visibleLocation", () => {
+  it("translates the address and keeps a safe URL", () => {
+    const data = { address: { en: "A", km: "ក" }, lat: 11.5, lng: 104.9 }
+    expect(visibleLocation({ ...data, googleMapsUrl: "https://maps.example" }, "km")).toEqual({
+      address: "ក",
+      lat: 11.5,
+      lng: 104.9,
+      googleMapsUrl: "https://maps.example",
+    })
+  })
+
+  it("falls back to the coordinates for a missing or unsafe URL", () => {
+    for (const googleMapsUrl of [undefined, "", "javascript:alert(1)"]) {
+      expect(visibleLocation({ lat: 1, lng: 2, googleMapsUrl }, "en")?.googleMapsUrl).toBe(
+        "https://www.google.com/maps?q=1,2",
+      )
+    }
+  })
+
+  it("hides the card without a usable position", () => {
+    expect(visibleLocation(undefined, "en")).toBeNull()
+    expect(visibleLocation({ lat: 1 }, "en")).toBeNull()
+    expect(visibleLocation({ lat: 91, lng: 2 }, "en")).toBeNull()
+    expect(visibleLocation({ lat: "1" as unknown as number, lng: 2 }, "en")).toBeNull()
+  })
+})
 </file>
 
 <file path="src/features/links/links.ts">
@@ -1661,11 +2044,20 @@ export type Item = {
   inline?: boolean
 }
 
+// The shop on the location card. Without `lat` and `lng` there is no card.
+export type ShopLocation = {
+  address?: Text
+  lat?: number
+  lng?: number
+  googleMapsUrl?: string
+}
+
 export type Data = {
   defaultLang?: string
   name?: Text
   bio?: Text
   avatar?: string
+  location?: ShopLocation
   links?: Item[]
   socials?: Item[]
 }
@@ -1733,55 +2125,6 @@ export function groupLinks(links: VisibleLink[]) {
     else groups.push({ phone, links: [link] })
   }
   return groups
-}
-</file>
-
-<file path="package.json">
-{
-  "type": "module",
-  "scripts": {
-    "dev": "vite dev",
-    "generate-routes": "tsr generate",
-    "format": "prettier --write .",
-    "typecheck": "tsc",
-    "test": "vitest run",
-    "build": "vite build",
-    "preview": "vite preview",
-    "pack": "repomix -o dara-birdnest.xml",
-    "pack:no-agents": "repomix -o dara-birdnest.xml --ignore \".agents/**\"",
-    "codebase:map": "tsx scripts/dev/codebase-map.ts",
-    "codebase:compile": "pnpm codebase:map && pnpm run pack"
-  },
-  "dependencies": {
-    "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/react-router": "^1.171.0",
-    "@tanstack/react-start": "^1.170.1",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "radix-ui": "^1.8.4",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "tailwind-merge": "^3.7.3",
-    "tailwindcss": "^4.3.5",
-    "tw-animate-css": "^1.3.6"
-  },
-  "devDependencies": {
-    "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
-    "@tanstack/router-cli": "^1.132.0",
-    "@types/node": "^22.20.8",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.0.1",
-    "codebase-map": "^0.6.1",
-    "jsdom": "^28.1.0",
-    "prettier": "^3.9.6",
-    "prettier-plugin-tailwindcss": "^0.8.1",
-    "tsx": "^4.23.15",
-    "typescript": "^6.0.2",
-    "vite": "^8.0.0",
-    "vitest": "^4.1.5"
-  },
-  "packageManager": "pnpm@10.32.1+sha512.a706938f0e89ac1456b6563eab4edf1d1faf3368d1191fc5c59790e96dc918e4456ab2e67d613de1043d2e8c81f87303e6b40d4ffeca9df15ef1ad567348f2be"
 }
 </file>
 
@@ -1879,7 +2222,7 @@ Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static:
 
 ## Project rules
 
-- Keep it static: one page, prerendered, no server functions, database or auth. Ask before adding a runtime dependency. The only external requests are Google Fonts. `scripts/` is for AI tooling only and is never part of the deployed page.
+- Keep it static: one page, prerendered, no server functions, database or auth. Ask before adding a runtime dependency. The only external requests are Google Fonts, and the Google Maps embed, which loads only after a visitor opens the location card. `scripts/` is for AI tooling only and is never part of the deployed page.
 - shadcn components live in `src/components/ui/`, copied from KevinStarter. Restyle them with `className` where they are used, not by editing them.
 - Every link is checked by `safe()` in `src/features/links/links.ts`: only `https:`, `http:`, `mailto:` and `tel:` are allowed. Never loosen it, and never use `dangerouslySetInnerHTML`.
 - The page must keep working when `links.json` has a mistake (it shows a short error, not a blank page) and when JavaScript is off (a short notice).
@@ -1901,68 +2244,6 @@ Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static:
 ## Versioning
 
 - The version on the page is the deploy workflow's run number (`APP_VERSION`), filled in at build time. Never edit it by hand, and don't add another version number (`package.json`, etc.) without asking.
-</file>
-
-<file path="public/links.json">
-{
-  "defaultLang": "km",
-  "name": {
-    "en": "Dara Bird's Nest",
-    "zh": "Dara 燕窩",
-    "km": "តារា ទឹកត្រចៀកកាំធម្មជាតិ"
-  },
-  "bio": {
-    "en": "Bird's nest and natural swiftlet saliva, freshly steamed.\nNo preservatives. Made fresh as soon as you order.",
-    "zh": "臻選天然燕窩，匠心鮮燉。\n不添加防腐劑，每份下單後新鮮燉製。",
-    "km": "មានលក់សំបុកត្រចៀកកាំ\nនិងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ\nមិនមានដាក់សារធាតុរក្សាទុក\nកម្មង់ភ្លាម ធ្វើភ្លាមជូន"
-  },
-  "avatar": "swiftlet-nest-logo.svg",
-  "links": [
-    {
-      "heading": {
-        "en": "Call to Order",
-        "km": "ទូរស័ព្ទកម្មង់",
-        "zh": "電話訂購"
-      },
-      "title": "Smart",
-      "note": "096 828 8646",
-      "icon": "phone",
-      "url": "tel:+855968288646",
-      "primary": true
-    },
-    {
-      "title": "Metfone",
-      "note": "097 736 1585",
-      "icon": "phone",
-      "url": "tel:+855977361585",
-      "primary": true
-    }
-  ],
-  "socials": [
-    {
-      "title": {
-        "en": "Facebook Page",
-        "km": "ទំព័រ Facebook",
-        "zh": "Facebook 官方專頁"
-      },
-      "note": "@dara.birdnest",
-      "icon": "facebook",
-      "url": "https://www.facebook.com/dara.birdnest"
-    },
-    {
-      "title": "Instagram",
-      "note": "@dara.birdnest",
-      "icon": "instagram",
-      "url": "https://www.instagram.com/dara.birdnest"
-    },
-    {
-      "title": "TikTok",
-      "note": "@dara.birdnest",
-      "icon": "tiktok",
-      "url": "https://www.tiktok.com/@dara.birdnest"
-    }
-  ]
-}
 </file>
 
 <file path="src/styles.css">
@@ -2130,6 +2411,78 @@ Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static:
 }
 </file>
 
+<file path="public/links.json">
+{
+  "defaultLang": "km",
+  "name": {
+    "en": "Dara Bird's Nest",
+    "zh": "Dara 燕窩",
+    "km": "តារា ទឹកត្រចៀកកាំធម្មជាតិ"
+  },
+  "bio": {
+    "en": "Bird's nest and natural swiftlet saliva, freshly steamed.\nNo preservatives. Made fresh as soon as you order.",
+    "zh": "臻選天然燕窩，匠心鮮燉。\n不添加防腐劑，每份下單後新鮮燉製。",
+    "km": "មានលក់សំបុកត្រចៀកកាំ\nនិងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ\nមិនមានដាក់សារធាតុរក្សាទុក\nកម្មង់ភ្លាម ធ្វើភ្លាមជូន"
+  },
+  "avatar": "swiftlet-nest-logo.svg",
+  "location": {
+    "address": {
+      "en": "St. P11, Chbar Ampov, Phnom Penh",
+      "km": "St. P11, Chbar Ampov, Phnom Penh",
+      "zh": "St. P11, Chbar Ampov, Phnom Penh"
+    },
+    "lat": 11.5564,
+    "lng": 104.9282,
+    "googleMapsUrl": "https://www.google.com/maps?q=11.5564,104.9282"
+  },
+  "links": [
+    {
+      "heading": {
+        "en": "Call to Order",
+        "km": "ទូរស័ព្ទកម្មង់",
+        "zh": "電話訂購"
+      },
+      "title": "Smart",
+      "note": "096 828 8646",
+      "icon": "phone",
+      "url": "tel:+855968288646",
+      "primary": true
+    },
+    {
+      "title": "Metfone",
+      "note": "097 736 1585",
+      "icon": "phone",
+      "url": "tel:+855977361585",
+      "primary": true
+    }
+  ],
+  "socials": [
+    {
+      "title": {
+        "en": "Facebook Page",
+        "km": "ទំព័រ Facebook",
+        "zh": "Facebook 官方專頁"
+      },
+      "note": "@dara.birdnest",
+      "icon": "facebook",
+      "url": "https://www.facebook.com/dara.birdnest"
+    },
+    {
+      "title": "Instagram",
+      "note": "@dara.birdnest",
+      "icon": "instagram",
+      "url": "https://www.instagram.com/dara.birdnest"
+    },
+    {
+      "title": "TikTok",
+      "note": "@dara.birdnest",
+      "icon": "tiktok",
+      "url": "https://www.tiktok.com/@dara.birdnest"
+    }
+  ]
+}
+</file>
+
 <file path="README.md">
 # Link page on GitHub Pages
 
@@ -2159,23 +2512,41 @@ The footer, always at the bottom of the screen, shows `© year`, the page name f
 
 Open `public/links.json` on GitHub, click the pencil icon, change it, and commit. The page updates in about a minute. This also works in the GitHub mobile app.
 
-| Field         | What it does                                                                                                                                                                                          |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultLang` | `"en"`, `"km"` or `"zh"`: the language for visitors who haven't chosen one                                                                                                                            |
-| `name`, `bio` | The heading and the line under it                                                                                                                                                                     |
-| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                                                                  |
-| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`, `inline`, `heading`                                                                                       |
-| `primary`     | `true` fills a link with the accent colour, as a one-line pill. Use it for the main action, or on two when both matter. Neighbouring `primary` phone rows share one block, two to a row               |
-| `inline`      | `true` gives a row the same pill and one-line look without the fill, for a quieter button under a primary one                                                                                         |
-| `heading`     | A small label above that row, such as "Call to order" above two phone numbers. Put it on the first row of the group                                                                                   |
-| `socials[]`   | Cards under the links, one per account, in the same style. Needs `title` and `url` (the older name `label` also works). Optional: `icon`, `note` (a smaller second line, such as the account name)    |
-| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `send`, `chevron`, `chevron-down`, `check` |
+| Field         | What it does                                                                                                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultLang` | `"en"`, `"km"` or `"zh"`: the language for visitors who haven't chosen one                                                                                                                                          |
+| `name`, `bio` | The heading and the line under it                                                                                                                                                                                   |
+| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                                                                                |
+| `location`    | The shop on the location card: `address`, `lat`, `lng`, `googleMapsUrl`. See [Shop location card](#shop-location-card)                                                                                              |
+| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`, `inline`, `heading`                                                                                                     |
+| `primary`     | `true` fills a link with the accent colour, as a one-line pill. Use it for the main action, or on two when both matter. Neighbouring `primary` phone rows share one block, two to a row                             |
+| `inline`      | `true` gives a row the same pill and one-line look without the fill, for a quieter button under a primary one                                                                                                       |
+| `heading`     | A small label above that row, such as "Call to order" above two phone numbers. Put it on the first row of the group                                                                                                 |
+| `socials[]`   | Cards under the links, one per account, in the same style. Needs `title` and `url` (the older name `label` also works). Optional: `icon`, `note` (a smaller second line, such as the account name)                  |
+| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `navigation`, `send`, `chevron`, `chevron-down`, `check` |
 
 Allowed link types are `https:`, `http:`, `mailto:` and `tel:`; anything else is skipped. If the page shows an error after an edit, look for a missing comma or quote in `links.json`.
 
+## Shop location card
+
+The last card under the social accounts shows the shop's address. Tap it and it opens a Google Map with a **Directions** button, and the page scrolls to show them. The map is requested only when a visitor opens the card, so the page loads as fast as before. In the dark theme the map is tinted to fit.
+
+Its address and position are the `location` block in `public/links.json`:
+
+```json
+"location": {
+  "address": { "en": "Street 000, Phnom Penh", "km": "ផ្លូវលេខ ០០០ ភ្នំពេញ", "zh": "金边，000 号街" },
+  "lat": 11.5564,
+  "lng": 104.9282,
+  "googleMapsUrl": "https://www.google.com/maps?q=11.5564,104.9282"
+}
+```
+
+Replace the placeholders with the shop's own. In Google Maps, press and hold the shop's pin to copy the coordinates (`lat` comes first), and use Share > Copy link for the URL. `lat` and `lng` are numbers without quotes; if either is missing or wrong, the card is hidden. Without `googleMapsUrl`, **Directions** opens the coordinates. The title and the button text are in `UI` in `src/features/links/i18n.ts`. The Khmer and Chinese are drafts for a speaker of each to check.
+
 ## Three languages
 
-Any text field (`name`, `bio`, `title`, `note`, `label`) can be plain text or one entry per language:
+Any text field (`name`, `bio`, `title`, `note`, `label`, `address`) can be plain text or one entry per language:
 
 ```json
 "title": { "en": "Visit my website", "km": "ចូលមើលគេហទំព័ររបស់ខ្ញុំ", "zh": "訪問我的網站" }
@@ -2203,7 +2574,7 @@ Set your domain, such as `links.example.com`, under **Settings → Pages → Cus
 - The page is drawn with a script, so the page shows only a short notice if JavaScript is off.
 - Fonts are Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer and Noto Sans TC (Traditional Chinese) for Chinese text, loaded from Google Fonts.
 
-Brand icons are from [Simple Icons](https://simpleicons.org) (CC0); phone, cart, location, send, chevron and check are from [Lucide](https://lucide.dev) (ISC).
+Brand icons are from [Simple Icons](https://simpleicons.org) (CC0); phone, cart, location, navigation, send, chevron and check are from [Lucide](https://lucide.dev) (ISC).
 </file>
 
 </files>

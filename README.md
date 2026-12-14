@@ -43,7 +43,7 @@ Allowed link types are `https:`, `http:`, `mailto:` and `tel:`; anything else is
 
 ## Shop location card
 
-The last card under the social accounts shows the shop's address. Tap it and it opens a Google Map with a **Directions** button. The map is requested only when a visitor opens the card, so the page loads as fast as before. In the dark theme the map is tinted to fit.
+The last card under the social accounts shows the shop's address. Tap it and it opens a Google Map with a **Directions** button, and the page scrolls to show them. The map is requested only when a visitor opens the card, so the page loads as fast as before. In the dark theme the map is tinted to fit.
 
 Its address and position are the `location` block in `public/links.json`:
 
