@@ -1,16 +1,22 @@
 import { ICONS } from "@/features/links/icons"
+import { cn } from "@/lib/utils"
 
-export function BrandIcon({ slug }: { slug?: string }) {
+export function BrandIcon({ slug, className }: { slug?: string; className?: string }) {
   if (!slug || !Object.hasOwn(ICONS, slug)) return null
-  // Black logos (mono) follow the text colour so they show on dark.
-  const { color, mono, path } = ICONS[slug]
+  const { stroke, path } = ICONS[slug]
   return (
     <svg
       viewBox="0 0 24 24"
       aria-hidden="true"
-      className={mono ? "size-6 text-foreground" : "size-6"}
+      className={cn(
+        "size-5",
+        stroke
+          ? "fill-none stroke-current stroke-[1.8] [stroke-linecap:round] [stroke-linejoin:round]"
+          : "fill-current",
+        className,
+      )}
     >
-      <path d={path} fill={mono ? "currentColor" : color} />
+      <path d={path} />
     </svg>
   )
 }

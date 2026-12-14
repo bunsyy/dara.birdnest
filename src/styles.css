@@ -10,7 +10,7 @@
   --background: oklch(0.976 0.012 91.52); /* #faf7ee */
   --foreground: oklch(0.329 0.054 222.66); /* #0d3b49 */
   --primary: oklch(0.388 0.064 221.82); /* #114c5d */
-  --primary-foreground: oklch(0.904 0.1 94.2); /* #f5df91 */
+  --primary-foreground: oklch(0.973 0.03 92.32); /* #fdf6e0 */
   --primary-hover: oklch(0.329 0.054 222.66); /* #0d3b49 */
   --primary-note: oklch(0.973 0.03 92.32); /* #fdf6e0 */
   --secondary: oklch(0.94 0.026 92.4); /* #f1ebd8 */
@@ -22,7 +22,9 @@
   --border-strong: oklch(0.388 0.064 221.82 / 0.4);
   --ring: oklch(0.388 0.064 221.82); /* #114c5d */
   --lift: 0 8px 24px oklch(0.154 0.005 264.43 / 0.1);
-  --card: var(--secondary);
+  --card: oklch(0.954 0.028 89); /* #f5eedc */
+  --card-hover: oklch(0.932 0.038 89);
+  --card-border: oklch(0.72 0.075 86 / 0.45);
   --card-foreground: var(--foreground);
   --popover: var(--background);
   --popover-foreground: var(--foreground);
@@ -50,7 +52,9 @@
   --border-strong: oklch(0.904 0.1 94.2 / 0.55);
   --ring: oklch(0.904 0.1 94.2); /* #f5df91 */
   --lift: 0 8px 24px oklch(0 0 0 / 0.55);
-  --card: var(--secondary);
+  --card: oklch(0.904 0.1 94.2 / 0.03);
+  --card-hover: oklch(0.904 0.1 94.2 / 0.1);
+  --card-border: oklch(0.822 0.137 89.38 / 0.55);
   --card-foreground: var(--foreground);
   --popover: var(--background);
   --popover-foreground: var(--foreground);
@@ -78,6 +82,8 @@
   --color-ring: var(--ring);
   --color-heading: var(--heading);
   --color-card: var(--card);
+  --color-card-hover: var(--card-hover);
+  --color-card-border: var(--card-border);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);

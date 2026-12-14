@@ -16,13 +16,12 @@
         "km": "ទូរស័ព្ទកម្មង់"
       },
       "note": "096 61 88 083",
+      "icon": "phone",
       "url": "tel:+855966188083",
       "primary": true
     }
   ],
   "socials": [
-    { "label": "GitHub", "icon": "github", "url": "https://github.com/yourname" },
-    { "label": "LinkedIn", "icon": "linkedin", "url": "https://linkedin.com/in/yourname" },
-    { "label": "Telegram", "icon": "telegram", "url": "https://t.me/yourname" }
+    { "label": "Phone", "icon": "phone", "url": "tel:+855966188083" }
   ]
 }

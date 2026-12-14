@@ -26,15 +26,15 @@ The page shows a version such as `v12` at the bottom. It should match the newest
 
 Open `public/links.json` on GitHub, click the pencil icon, change it, and commit. The page updates in about a minute. This also works in the GitHub mobile app.
 
-| Field         | What it does                                                                                                                         |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `defaultLang` | `"en"` or `"km"`: the language for visitors who haven't chosen one                                                                   |
-| `name`, `bio` | The heading and the line under it                                                                                                    |
-| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none |
-| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`                                           |
-| `primary`     | `true` on one link fills it with the accent colour. Use it once                                                                      |
-| `socials[]`   | The row at the bottom. Needs `label` and `url`. Optional: `icon`                                                                     |
-| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`                      |
+| Field         | What it does                                                                                                                                                      |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultLang` | `"en"` or `"km"`: the language for visitors who haven't chosen one                                                                                                |
+| `name`, `bio` | The heading and the line under it                                                                                                                                 |
+| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                              |
+| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`                                                                        |
+| `primary`     | `true` on one link fills it with the accent colour. Use it once                                                                                                   |
+| `socials[]`   | The row at the bottom. Needs `label` and `url`. With an `icon`, only the icon shows                                                                               |
+| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `send` |
 
 Allowed link types are `https:`, `http:`, `mailto:` and `tel:`; anything else is skipped. If the page shows an error after an edit, look for a missing comma or quote in `links.json`.
 
@@ -68,4 +68,4 @@ Set your domain, such as `links.example.com`, under **Settings → Pages → Cus
 - The page is drawn with a script, so the page shows only a short notice if JavaScript is off.
 - Fonts are Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer text, loaded from Google Fonts.
 
-Icons are from [Simple Icons](https://simpleicons.org) (CC0).
+Brand icons are from [Simple Icons](https://simpleicons.org) (CC0); phone, cart, location and send are from [Lucide](https://lucide.dev) (ISC).

@@ -4,39 +4,45 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { UI, isLang, type Lang } from "@/features/links/i18n"
 import { useTheme } from "@/hooks/use-theme"
 
-export function TopBar({ lang, onLang }: { lang: Lang; onLang: (l: Lang) => void }) {
+// Looks compact, but stays 44px high for thumbs.
+const item =
+  "h-11 min-w-11 rounded-md border-0 px-3 hover:bg-transparent hover:text-foreground data-[spacing=0]:rounded-md data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs"
+
+export function TopBar({
+  lang,
+  onLang,
+  logo,
+}: {
+  lang: Lang
+  onLang: (l: Lang) => void
+  logo?: string
+}) {
   const { dark, toggle } = useTheme()
   const label = dark ? UI[lang].toLight : UI[lang].toDark
 
   return (
-    <div className="mb-12 flex items-center justify-between sm:mb-16">
+    // Wider screens get a full-width header: logo on the left, controls on the right.
+    <header className="mx-auto mb-10 flex max-w-95 items-center justify-between gap-3 sm:-mx-6 sm:-mt-8 sm:mb-14 sm:max-w-none sm:justify-end sm:border-b sm:px-6 sm:py-2">
+      {logo && <img className="mr-auto hidden h-10 w-auto sm:block" src={logo} alt="" />}
       <ToggleGroup
         type="single"
-        variant="outline"
+        className="rounded-lg border bg-muted p-0.5"
         value={lang}
         // Radix sends "" when the active item is clicked again; ignore it.
         onValueChange={(v) => isLang(v) && onLang(v)}
         aria-label={UI[lang].language}
       >
-        <ToggleGroupItem
-          value="en"
-          lang="en"
-          className="h-11 min-w-14 data-[state=on]:bg-foreground data-[state=on]:text-background"
-        >
+        <ToggleGroupItem value="en" lang="en" className={item}>
           EN
         </ToggleGroupItem>
-        <ToggleGroupItem
-          value="km"
-          lang="km"
-          className="h-11 min-w-14 data-[state=on]:bg-foreground data-[state=on]:text-background"
-        >
+        <ToggleGroupItem value="km" lang="km" className={item}>
           ខ្មែរ
         </ToggleGroupItem>
       </ToggleGroup>
       <Button
         variant="outline"
         size="icon"
-        className="size-11"
+        className="size-11 rounded-lg"
         onClick={toggle}
         aria-label={label}
         title={label}
@@ -56,6 +62,6 @@ export function TopBar({ lang, onLang }: { lang: Lang; onLang: (l: Lang) => void
           )}
         </svg>
       </Button>
-    </div>
+    </header>
   )
 }

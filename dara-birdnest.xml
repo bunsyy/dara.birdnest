@@ -314,127 +314,6 @@ export class ErrorBoundary extends Component<
 }
 </file>
 
-<file path="src/features/links/components/profile.tsx">
-import { useEffect, type CSSProperties } from "react"
-
-import { Button } from "@/components/ui/button"
-
-import { BrandIcon } from "@/features/links/components/brand-icon"
-import { UI, tr, type Lang } from "@/features/links/i18n"
-import { linkProps, safe, type Data } from "@/features/links/links"
-import { cn } from "@/lib/utils"
-
-// Delay step for the entrance animation in index.css.
-const step = (i: number) => ({ "--i": Math.min(i, 6) }) as CSSProperties
-
-function setFavicon(name: string) {
-  const letter = name.trim().charAt(0).toUpperCase() || "L"
-  const svg =
-    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='oklch(0.154 0.005 264.43)'/>" +
-    "<text x='16' y='23' text-anchor='middle' font-family='sans-serif' font-size='20' font-weight='600' fill='oklch(0.954 0.005 258.32)'>" +
-    letter.replace(/[<>&]/g, "") +
-    "</text></svg>"
-  const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
-  if (link) link.href = "data:image/svg+xml," + encodeURIComponent(svg)
-}
-
-export function Profile({ data, lang }: { data: Data; lang: Lang }) {
-  const name = tr(data.name, lang) || "Links"
-  const bio = tr(data.bio, lang)
-  const iconName = tr(data.name, "en") || name
-
-  useEffect(() => {
-    document.title = `${name}: ${UI[lang].suffix}`
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="description"]')
-    if (meta && bio) meta.content = bio
-    setFavicon(iconName)
-  }, [name, bio, iconName, lang])
-
-  const links = (data.links || []).flatMap((l) => {
-    const url = safe(l.url)
-    const title = tr(l.title, lang)
-    return url && title ? [{ ...l, url, title, note: tr(l.note, lang) }] : []
-  })
-  const socials = (data.socials || []).flatMap((s) => {
-    const url = safe(s.url)
-    const label = tr(s.label, lang)
-    return url && label ? [{ ...s, url, label }] : []
-  })
-
-  return (
-    <>
-      {data.avatar && (
-        <img
-          className="avatar mb-6 block size-22 rounded-xl bg-secondary object-cover"
-          src={data.avatar}
-          alt={name}
-        />
-      )}
-      <h1 className="mb-4 font-display text-[clamp(40px,11vw,56px)] leading-[1.05] font-normal tracking-[-0.035em] wrap-anywhere hyphens-auto">
-        {name}
-      </h1>
-      {bio && (
-        <p className="lead mb-8 max-w-[40ch] text-lg sm:mb-12" style={step(0)}>
-          {bio}
-        </p>
-      )}
-      <ul className="links grid gap-3 sm:gap-6">
-        {links.map((l, i) => (
-          <li key={i} style={step(i + 1)}>
-            <Button
-              asChild
-              variant={l.primary ? "default" : "secondary"}
-              className={cn(
-                "h-auto min-h-16 w-full justify-start gap-4 rounded-xl border px-6 py-3 text-left text-base whitespace-normal has-[>svg]:px-6",
-                "hover:-translate-y-0.5 hover:shadow-lift active:translate-y-px active:scale-[0.985] active:shadow-none",
-                l.primary
-                  ? "border-primary hover:border-primary-hover hover:bg-primary-hover"
-                  : "hover:border-border-strong hover:bg-secondary",
-              )}
-            >
-              <a {...linkProps(l.url)}>
-                <BrandIcon slug={l.icon} />
-                <span>
-                  <span className="t block leading-snug">{l.title}</span>
-                  {l.note && (
-                    <span
-                      className={cn(
-                        "n block text-sm leading-snug font-normal",
-                        l.primary ? "text-primary-note" : "text-muted-foreground",
-                      )}
-                    >
-                      {l.note}
-                    </span>
-                  )}
-                </span>
-              </a>
-            </Button>
-          </li>
-        ))}
-      </ul>
-      {socials.length > 0 && (
-        <ul className="socials mt-12 flex flex-wrap gap-x-6" style={step(links.length + 1)}>
-          {socials.map((s, i) => (
-            <li key={i}>
-              <Button
-                asChild
-                variant="link"
-                className="h-auto min-h-11 px-0 text-base text-foreground has-[>svg]:px-0"
-              >
-                <a {...linkProps(s.url)}>
-                  <BrandIcon slug={s.icon} />
-                  {s.label}
-                </a>
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  )
-}
-</file>
-
 <file path="src/features/links/components/top-bar.tsx">
 import { Button } from "@/components/ui/button"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -496,44 +375,6 @@ export function TopBar({ lang, onLang }: { lang: Lang; onLang: (l: Lang) => void
       </Button>
     </div>
   )
-}
-</file>
-
-<file path="src/features/links/i18n.ts">
-export type Lang = "en" | "km"
-
-export const UI = {
-  en: {
-    skip: "Skip to links",
-    language: "Language",
-    toDark: "Switch to dark mode",
-    toLight: "Switch to light mode",
-    suffix: "all my links",
-    error:
-      "Couldn’t load links.json. Check that the file exists and is valid JSON. If you opened this file from your computer, view it through GitHub Pages or a local server instead.",
-  },
-  km: {
-    skip: "រំលងទៅតំណភ្ជាប់",
-    language: "ភាសា",
-    toDark: "ប្ដូរទៅរបៀបងងឹត",
-    toLight: "ប្ដូរទៅរបៀបភ្លឺ",
-    suffix: "តំណភ្ជាប់ទាំងអស់របស់ខ្ញុំ",
-    error:
-      "មិនអាចផ្ទុក links.json បានទេ។ សូមពិនិត្យថាឯកសារមាន ហើយជា JSON ត្រឹមត្រូវ។ បើអ្នកបើកឯកសារនេះពីកុំព្យូទ័រ សូមបើកតាមរយៈ GitHub Pages ឬម៉ាស៊ីនមេក្នុងតំបន់វិញ។",
-  },
-} as const
-
-// Any text in links.json can be a string or {"en": "...", "km": "..."}.
-export type Text = string | { en?: string; km?: string }
-
-export function tr(v: Text | null | undefined, lang: Lang): string {
-  if (v == null) return ""
-  if (typeof v === "string") return v
-  return v[lang] || v.en || v.km || ""
-}
-
-export function isLang(v: unknown): v is Lang {
-  return v === "en" || v === "km"
 }
 </file>
 
@@ -656,124 +497,6 @@ export function linkProps(url: string) {
 }
 </file>
 
-<file path="src/hooks/use-theme.ts">
-import { useEffect, useSyncExternalStore } from "react"
-
-import { get, put } from "@/lib/storage"
-
-// The .dark class is the source of truth: the script in the document head sets it before
-// first paint, so the prerendered HTML and React never disagree about the theme.
-function apply(dark: boolean) {
-  document.documentElement.classList.toggle("dark", dark)
-  // theme-color stays hex: some phone browsers ignore oklch() here.
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-  if (meta) meta.content = dark ? "#0b0c0e" : "#eef0f3"
-}
-
-function subscribe(onChange: () => void) {
-  const observer = new MutationObserver(onChange)
-  observer.observe(document.documentElement, { attributeFilter: ["class"] })
-  return () => observer.disconnect()
-}
-
-const isDark = () => document.documentElement.classList.contains("dark")
-
-export function useTheme() {
-  const dark = useSyncExternalStore(subscribe, isDark, () => false)
-
-  // Follow the device until the visitor chooses.
-  useEffect(() => {
-    apply(isDark())
-    const mq = window.matchMedia?.("(prefers-color-scheme: dark)")
-    const follow = (e: MediaQueryListEvent) => {
-      if (!get("theme")) apply(e.matches)
-    }
-    mq?.addEventListener?.("change", follow)
-    return () => mq?.removeEventListener?.("change", follow)
-  }, [])
-
-  const toggle = () => {
-    put("theme", dark ? "light" : "dark")
-    apply(!dark)
-  }
-
-  return { dark, toggle }
-}
-</file>
-
-<file path="src/routes/__root.tsx">
-import type { ReactNode } from "react"
-
-import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router"
-
-import appCss from "../styles.css?url"
-
-// Chat apps and search engines read these without running scripts. Edit them here.
-const TITLE = "Your Name: all my links"
-const DESCRIPTION = "Web developer and writer. Everything I publish is linked below."
-
-const FAVICON =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='oklch(0.154 0.004 264.45)'/%3E%3C/svg%3E"
-
-// Set the theme before first paint: saved choice, else the device setting.
-const THEME_SCRIPT = `(function () {
-  var t = null;
-  try { t = localStorage.getItem("theme"); } catch (e) {}
-  if (t !== "light" && t !== "dark")
-    t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  document.documentElement.classList.toggle("dark", t === "dark");
-})();`
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "theme-color", content: "#eef0f3" },
-    ],
-    links: [
-      { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: FAVICON },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-    ],
-    scripts: [{ children: THEME_SCRIPT }],
-  }),
-  shellComponent: RootDocument,
-  notFoundComponent: () => (
-    <p className="p-8 text-center">
-      Page not found. <a href={import.meta.env.BASE_URL}>Go to the links</a>
-    </p>
-  ),
-})
-
-function RootDocument({ children }: { children: ReactNode }) {
-  return (
-    // The theme script and the language switch change <html> outside React.
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <HeadContent />
-      </head>
-      <body suppressHydrationWarning>
-        {children}
-        <noscript>
-          <p className="rounded-xl border border-border-strong p-6">
-            This page needs JavaScript to show its links. / ទំព័រនេះត្រូវការ JavaScript ដើម្បីបង្ហាញតំណភ្ជាប់។
-          </p>
-        </noscript>
-        <Scripts />
-      </body>
-    </html>
-  )
-}
-</file>
-
 <file path="src/env.d.ts">
 // Filled in at build time by vite.config.ts.
 declare const __APP_VERSION__: string
@@ -866,154 +589,6 @@ declare module '@tanstack/react-start' {
 }
 </file>
 
-<file path="src/styles.css">
-@import url("https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..700&family=Red+Hat+Text:wght@400..600&family=Noto+Sans+Khmer:wght@400;500&display=swap");
-@import "tailwindcss";
-@import "tw-animate-css";
-
-@custom-variant dark (&:is(.dark *));
-
-/* shadcn's token names, filled with this page's colours. --primary is the one accent. */
-:root {
-  color-scheme: light;
-  --background: oklch(0.954 0.005 258.32);
-  --foreground: oklch(0.154 0.005 264.43);
-  --primary: oklch(0.455 0.265 267.2);
-  --primary-foreground: oklch(1 0 0);
-  --primary-hover: color-mix(in oklab, oklch(0.455 0.265 267.2) 86%, oklch(0.154 0.005 264.43));
-  --primary-note: oklch(1 0 0 / 0.84);
-  --secondary: oklch(0.921 0.008 260.73);
-  --secondary-foreground: oklch(0.154 0.005 264.43);
-  --muted-foreground: oklch(0.501 0.021 261.29);
-  --accent: oklch(0.921 0.008 260.73);
-  --accent-foreground: oklch(0.154 0.005 264.43);
-  --border: oklch(0.154 0.005 264.43 / 0.14);
-  --border-strong: oklch(0.154 0.005 264.43 / 0.34);
-  --ring: oklch(0.455 0.265 267.2);
-  --lift: 0 8px 24px oklch(0.154 0.005 264.43 / 0.1);
-  --card: var(--secondary);
-  --card-foreground: var(--foreground);
-  --popover: var(--background);
-  --popover-foreground: var(--foreground);
-  --muted: var(--secondary);
-  --input: var(--border);
-  --destructive: oklch(0.577 0.245 27.325);
-  --radius: 0.75rem;
-}
-
-.dark {
-  color-scheme: dark;
-  --background: oklch(0.154 0.005 264.43);
-  --foreground: oklch(0.954 0.005 258.32);
-  --primary: oklch(0.954 0.005 258.32);
-  --primary-foreground: oklch(0.154 0.005 264.43);
-  --primary-hover: oklch(0.882 0.009 264.52);
-  --primary-note: oklch(0.154 0.005 264.43 / 0.74);
-  --secondary: oklch(0.209 0.004 264.48);
-  --secondary-foreground: oklch(0.954 0.005 258.32);
-  --muted-foreground: oklch(0.65 0.005 271.34);
-  --accent: oklch(0.209 0.004 264.48);
-  --accent-foreground: oklch(0.954 0.005 258.32);
-  --border: oklch(0.954 0.005 258.32 / 0.14);
-  --border-strong: oklch(0.954 0.005 258.32 / 0.36);
-  --ring: oklch(0.954 0.005 258.32);
-  --lift: 0 8px 24px oklch(0 0 0 / 0.55);
-  --card: var(--secondary);
-  --card-foreground: var(--foreground);
-  --popover: var(--background);
-  --popover-foreground: var(--foreground);
-  --muted: var(--secondary);
-  --input: var(--border);
-  --destructive: oklch(0.396 0.141 25.723);
-  --radius: 0.75rem;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary-hover: var(--primary-hover);
-  --color-primary-note: var(--primary-note);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-border: var(--border);
-  --color-border-strong: var(--border-strong);
-  --color-ring: var(--ring);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-muted: var(--muted);
-  --color-input: var(--input);
-  --color-destructive: var(--destructive);
-  --shadow-lift: var(--lift);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: var(--radius);
-  --radius-lg: calc(var(--radius) + 4px);
-  --radius-xl: calc(var(--radius) + 8px);
-  --font-sans: "Red Hat Text", "Noto Sans Khmer", system-ui, sans-serif;
-  --font-display: "Red Hat Display", "Noto Sans Khmer", system-ui, sans-serif;
-}
-
-@layer base {
-  * {
-    border-color: var(--border);
-  }
-  body {
-    @apply min-h-screen bg-background px-6 pt-6 pb-12 font-sans text-foreground sm:pt-8;
-    line-height: 1.6;
-  }
-  button:not(:disabled) {
-    cursor: pointer;
-  }
-}
-
-/* Khmer needs open spacing and no negative tracking. Unlayered so it beats utilities. */
-:root[lang="km"] h1 {
-  letter-spacing: 0;
-  line-height: 1.3;
-}
-:root[lang="km"] body {
-  line-height: 1.75;
-}
-:root[lang="km"] .t,
-:root[lang="km"] .n {
-  line-height: 1.6;
-}
-
-/* One entrance on first load: the name rises, then everything else follows. */
-@media (prefers-reduced-motion: no-preference) {
-  .enter h1 {
-    animation: rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .enter .avatar {
-    animation: fade 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .enter .lead,
-  .enter .links li,
-  .enter .socials {
-    animation: fade 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(300ms + var(--i, 0) * 60ms);
-  }
-}
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-}
-@keyframes fade {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-</file>
-
 <file path=".npmrc">
 ignore-scripts=false
 </file>
@@ -1099,46 +674,6 @@ import { defineConfig } from "vitest/config"
 export default defineConfig({
   resolve: { tsconfigPaths: true },
 })
-</file>
-
-<file path="public/links.json">
-{
-  "defaultLang": "en",
-  "name": "តារា ទឹកត្រចៀកកាំធម្មជាតិ - Dara Bird's Nest",
-  "bio": {
-    "en": "មានលក់សំបុកត្រចៀកកាំ និងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ មិនមានដាក់សារធាតុរក្សាទុក កម្មង់ភ្លាម ធ្វើភ្លាមជូន ☎ 096 61 88 083",
-    "km": "មានលក់សំបុកត្រចៀកកាំ និងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ មិនមានដាក់សារធាតុរក្សាទុក កម្មង់ភ្លាម ធ្វើភ្លាមជូន ☎ 096 61 88 083"
-  },
-  "avatar": "",
-  "links": [
-    {
-      "title": { "en": "Visit my website", "km": "ចូលមើលគេហទំព័ររបស់ខ្ញុំ" },
-      "note": { "en": "Projects and case studies", "km": "គម្រោង និងករណីសិក្សា" },
-      "url": "https://yourname.example",
-      "primary": true
-    },
-    {
-      "title": { "en": "Read my latest article", "km": "អានអត្ថបទចុងក្រោយរបស់ខ្ញុំ" },
-      "note": { "en": "Notes on building for the web", "km": "កំណត់ត្រាអំពីការបង្កើតគេហទំព័រ" },
-      "url": "https://yourname.example/blog"
-    },
-    {
-      "title": { "en": "See my code on GitHub", "km": "មើលកូដរបស់ខ្ញុំនៅលើ GitHub" },
-      "note": { "en": "Open-source projects", "km": "គម្រោងកូដបើកចំហ" },
-      "url": "https://github.com/yourname"
-    },
-    {
-      "title": { "en": "Email me", "km": "ផ្ញើអ៊ីមែលមកខ្ញុំ" },
-      "note": { "en": "For work and questions", "km": "សម្រាប់ការងារ និងសំណួរ" },
-      "url": "mailto:hello@yourname.example"
-    }
-  ],
-  "socials": [
-    { "label": "GitHub", "icon": "github", "url": "https://github.com/yourname" },
-    { "label": "LinkedIn", "icon": "linkedin", "url": "https://linkedin.com/in/yourname" },
-    { "label": "Telegram", "icon": "telegram", "url": "https://t.me/yourname" }
-  ]
-}
 </file>
 
 <file path="src/components/ui/button.tsx">
@@ -1294,6 +829,186 @@ function ToggleGroupItem({
 export { ToggleGroup, ToggleGroupItem }
 </file>
 
+<file path="src/features/links/components/profile.tsx">
+import { useEffect, type CSSProperties } from "react"
+
+import { Button } from "@/components/ui/button"
+
+import { BrandIcon } from "@/features/links/components/brand-icon"
+import { tr, type Lang } from "@/features/links/i18n"
+import { linkProps, safe, type Data } from "@/features/links/links"
+import { cn } from "@/lib/utils"
+
+// Delay step for the entrance animation in index.css.
+const step = (i: number) => ({ "--i": Math.min(i, 6) }) as CSSProperties
+
+export function Profile({ data, lang }: { data: Data; lang: Lang }) {
+  const name = tr(data.name, lang) || "Links"
+  const bio = tr(data.bio, lang)
+
+  useEffect(() => {
+    document.title = name
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="description"]')
+    if (meta && bio) meta.content = bio
+  }, [name, bio])
+
+  const links = (data.links || []).flatMap((l) => {
+    const url = safe(l.url)
+    const title = tr(l.title, lang)
+    return url && title ? [{ ...l, url, title, note: tr(l.note, lang) }] : []
+  })
+  const socials = (data.socials || []).flatMap((s) => {
+    const url = safe(s.url)
+    const label = tr(s.label, lang)
+    return url && label ? [{ ...s, url, label }] : []
+  })
+
+  return (
+    <>
+      {data.avatar && (
+        <img className="avatar mx-auto mb-6 block h-auto w-48" src={data.avatar} alt={name} />
+      )}
+      <h1 className="mb-4 font-display text-[clamp(28px,8vw,40px)] leading-[1.05] font-normal tracking-[-0.035em] wrap-anywhere hyphens-auto text-heading">
+        {name}
+      </h1>
+      {bio && (
+        <p
+          className="lead mx-auto mb-8 max-w-[40ch] text-lg whitespace-pre-line sm:mb-12"
+          style={step(0)}
+        >
+          {bio}
+        </p>
+      )}
+      <ul className="links grid gap-3 sm:gap-6">
+        {links.map((l, i) => (
+          <li key={i} style={step(i + 1)}>
+            <Button
+              asChild
+              variant={l.primary ? "default" : "secondary"}
+              className={cn(
+                "h-auto min-h-16 w-full justify-center gap-4 rounded-xl border px-6 py-3 text-center text-base whitespace-normal has-[>svg]:px-6",
+                "hover:-translate-y-0.5 hover:shadow-lift active:translate-y-px active:scale-[0.985] active:shadow-none",
+                l.primary
+                  ? "border-primary hover:border-primary-hover hover:bg-primary-hover"
+                  : "hover:border-border-strong hover:bg-secondary",
+              )}
+            >
+              <a {...linkProps(l.url)}>
+                <BrandIcon slug={l.icon} />
+                <span>
+                  <span className="t block leading-snug">{l.title}</span>
+                  {l.note && (
+                    <span
+                      className={cn(
+                        "n block text-sm leading-snug font-normal",
+                        l.primary ? "text-primary-note" : "text-muted-foreground",
+                      )}
+                    >
+                      {l.note}
+                    </span>
+                  )}
+                </span>
+              </a>
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {socials.length > 0 && (
+        <ul
+          className="socials mt-12 flex flex-wrap justify-center gap-x-6"
+          style={step(links.length + 1)}
+        >
+          {socials.map((s, i) => (
+            <li key={i}>
+              <Button
+                asChild
+                variant="link"
+                className="h-auto min-h-11 px-0 text-base text-foreground has-[>svg]:px-0"
+              >
+                <a {...linkProps(s.url)}>
+                  <BrandIcon slug={s.icon} />
+                  {s.label}
+                </a>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+</file>
+
+<file path="src/features/links/i18n.ts">
+export type Lang = "en" | "km"
+
+export const UI = {
+  en: {
+    skip: "Skip to links",
+    language: "Language",
+    toDark: "Switch to dark mode",
+    toLight: "Switch to light mode",
+    error:
+      "Couldn’t load links.json. Check that the file exists and is valid JSON. If you opened this file from your computer, view it through GitHub Pages or a local server instead.",
+  },
+  km: {
+    skip: "រំលងទៅតំណភ្ជាប់",
+    language: "ភាសា",
+    toDark: "ប្ដូរទៅរបៀបងងឹត",
+    toLight: "ប្ដូរទៅរបៀបភ្លឺ",
+    error:
+      "មិនអាចផ្ទុក links.json បានទេ។ សូមពិនិត្យថាឯកសារមាន ហើយជា JSON ត្រឹមត្រូវ។ បើអ្នកបើកឯកសារនេះពីកុំព្យូទ័រ សូមបើកតាមរយៈ GitHub Pages ឬម៉ាស៊ីនមេក្នុងតំបន់វិញ។",
+  },
+} as const
+
+// Any text in links.json can be a string or {"en": "...", "km": "..."}.
+export type Text = string | { en?: string; km?: string }
+
+export function tr(v: Text | null | undefined, lang: Lang): string {
+  if (v == null) return ""
+  if (typeof v === "string") return v
+  return v[lang] || v.en || v.km || ""
+}
+
+export function isLang(v: unknown): v is Lang {
+  return v === "en" || v === "km"
+}
+</file>
+
+<file path="src/hooks/use-theme.ts">
+import { useSyncExternalStore } from "react"
+
+import { put } from "@/lib/storage"
+
+// The .dark class is the source of truth: the script in the document head sets it before
+// first paint, so the prerendered HTML and React never disagree about the theme.
+function apply(dark: boolean) {
+  document.documentElement.classList.toggle("dark", dark)
+  // theme-color stays hex: some phone browsers ignore oklch() here.
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  if (meta) meta.content = dark ? "#114c5d" : "#faf7ee"
+}
+
+function subscribe(onChange: () => void) {
+  const observer = new MutationObserver(onChange)
+  observer.observe(document.documentElement, { attributeFilter: ["class"] })
+  return () => observer.disconnect()
+}
+
+const isDark = () => document.documentElement.classList.contains("dark")
+
+export function useTheme() {
+  const dark = useSyncExternalStore(subscribe, isDark, () => false)
+
+  const toggle = () => {
+    put("theme", dark ? "light" : "dark")
+    apply(!dark)
+  }
+
+  return { dark, toggle }
+}
+</file>
+
 <file path="src/lib/storage.ts">
 // Storage can throw in private windows, so every access is wrapped.
 export function get(key: string): string | null {
@@ -1323,85 +1038,225 @@ export function cn(...inputs: ClassValue[]) {
 }
 </file>
 
-<file path="src/routes/index.tsx">
-import { useEffect, useState } from "react"
+<file path="src/routes/__root.tsx">
+import type { ReactNode } from "react"
 
-import { createFileRoute } from "@tanstack/react-router"
+import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router"
 
-import { ErrorBoundary } from "@/features/links/components/error-boundary"
-import { Profile } from "@/features/links/components/profile"
-import { TopBar } from "@/features/links/components/top-bar"
-import { UI, isLang, type Lang } from "@/features/links/i18n"
-import type { Data } from "@/features/links/links"
-import { get, put } from "@/lib/storage"
+import appCss from "../styles.css?url"
 
-// ?lang=km in the link wins, then the saved choice.
-function explicitLang(): Lang | null {
-  const q = new URLSearchParams(location.search).get("lang")
-  if (isLang(q)) return q
-  const saved = get("lang")
-  return isLang(saved) ? saved : null
+// Chat apps and search engines read these without running scripts. Edit them here.
+const TITLE = "តារា ទឹកត្រចៀកកាំធម្មជាតិ - Dara Bird's Nest"
+const DESCRIPTION =
+  "មានលក់សំបុកត្រចៀកកាំ និងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ មិនមានដាក់សារធាតុរក្សាទុក កម្មង់ភ្លាម ធ្វើភ្លាមជូន"
+
+const FAVICON = `${import.meta.env.BASE_URL}favicon.svg`
+
+// Set the theme before first paint. Light unless the visitor chose the teal one.
+const THEME_SCRIPT = `(function () {
+  var t = null
+  try { t = localStorage.getItem("theme") } catch (e) {}
+  document.documentElement.classList.toggle("dark", t === "dark")
+})()`
+
+export const Route = createRootRoute({
+  head: () => ({
+    meta: [
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { title: TITLE },
+      { name: "description", content: DESCRIPTION },
+      { property: "og:title", content: TITLE },
+      { property: "og:description", content: DESCRIPTION },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "theme-color", content: "#faf7ee" },
+    ],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: FAVICON },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+    ],
+    scripts: [{ children: THEME_SCRIPT }],
+  }),
+  shellComponent: RootDocument,
+  notFoundComponent: () => (
+    <p className="p-8 text-center">
+      Page not found. <a href={import.meta.env.BASE_URL}>Go to the links</a>
+    </p>
+  ),
+})
+
+function RootDocument({ children }: { children: ReactNode }) {
+  return (
+    // The theme script and the language switch change <html> outside React.
+    <html lang="km" suppressHydrationWarning>
+      <head>
+        <HeadContent />
+      </head>
+      <body suppressHydrationWarning>
+        {children}
+        <noscript>
+          <p className="rounded-xl border border-border-strong p-6">
+            This page needs JavaScript to show its links. / ទំព័រនេះត្រូវការ JavaScript ដើម្បីបង្ហាញតំណភ្ជាប់។
+          </p>
+        </noscript>
+        <Scripts />
+      </body>
+    </html>
+  )
+}
+</file>
+
+<file path="src/styles.css">
+@import url("https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..700&family=Red+Hat+Text:wght@400..600&family=Noto+Sans+Khmer:wght@400;500&display=swap");
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Brand: teal #114c5d with gold #f5df91, #e8c04f, #d3a333. Light is the default; .dark is teal. */
+:root {
+  color-scheme: light;
+  --background: oklch(0.976 0.012 91.52); /* #faf7ee */
+  --foreground: oklch(0.329 0.054 222.66); /* #0d3b49 */
+  --primary: oklch(0.388 0.064 221.82); /* #114c5d */
+  --primary-foreground: oklch(0.904 0.1 94.2); /* #f5df91 */
+  --primary-hover: oklch(0.329 0.054 222.66); /* #0d3b49 */
+  --primary-note: oklch(0.973 0.03 92.32); /* #fdf6e0 */
+  --secondary: oklch(0.94 0.026 92.4); /* #f1ebd8 */
+  --secondary-foreground: oklch(0.329 0.054 222.66); /* #0d3b49 */
+  --muted-foreground: oklch(0.503 0.04 217.14); /* #4a6a73 */
+  --accent: oklch(0.94 0.026 92.4); /* #f1ebd8 */
+  --accent-foreground: oklch(0.329 0.054 222.66); /* #0d3b49 */
+  --border: oklch(0.388 0.064 221.82 / 0.18);
+  --border-strong: oklch(0.388 0.064 221.82 / 0.4);
+  --ring: oklch(0.388 0.064 221.82); /* #114c5d */
+  --lift: 0 8px 24px oklch(0.154 0.005 264.43 / 0.1);
+  --card: var(--secondary);
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --input: var(--border);
+  --destructive: oklch(0.577 0.245 27.325);
+  --radius: 0.75rem;
+  --heading: oklch(0.388 0.064 221.82); /* #114c5d */
 }
 
-const khmerBrowser = () => /^km/i.test(navigator.language || "")
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.388 0.064 221.82); /* #114c5d */
+  --foreground: oklch(0.973 0.03 92.32); /* #fdf6e0 */
+  --primary: oklch(0.822 0.137 89.38); /* #e8c04f */
+  --primary-foreground: oklch(0.3 0.049 223.97); /* #0b3340 */
+  --primary-hover: oklch(0.904 0.1 94.2); /* #f5df91 */
+  --primary-note: oklch(0.3 0.049 223.97); /* #0b3340 */
+  --secondary: oklch(0.436 0.071 221.27); /* #175a6d */
+  --secondary-foreground: oklch(0.973 0.03 92.32); /* #fdf6e0 */
+  --muted-foreground: oklch(0.87 0.025 212.91); /* #c3d9de */
+  --accent: oklch(0.436 0.071 221.27); /* #175a6d */
+  --accent-foreground: oklch(0.973 0.03 92.32); /* #fdf6e0 */
+  --border: oklch(0.904 0.1 94.2 / 0.28);
+  --border-strong: oklch(0.904 0.1 94.2 / 0.55);
+  --ring: oklch(0.904 0.1 94.2); /* #f5df91 */
+  --lift: 0 8px 24px oklch(0 0 0 / 0.55);
+  --card: var(--secondary);
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --input: var(--border);
+  --destructive: oklch(0.396 0.141 25.723);
+  --radius: 0.75rem;
+  --heading: oklch(0.904 0.1 94.2); /* #f5df91 */
+}
 
-export const Route = createFileRoute("/")({ component: LinkPage })
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-note: var(--primary-note);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ring: var(--ring);
+  --color-heading: var(--heading);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-input: var(--input);
+  --color-destructive: var(--destructive);
+  --shadow-lift: var(--lift);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 8px);
+  --font-sans: "Red Hat Text", "Noto Sans Khmer", system-ui, sans-serif;
+  --font-display: "Red Hat Display", "Noto Sans Khmer", system-ui, sans-serif;
+}
 
-function LinkPage() {
-  // The prerendered HTML is English; the visitor's language is applied after it loads.
-  const [lang, setLang] = useState<Lang>("en")
-  const [data, setData] = useState<Data | null>(null)
-  const [failed, setFailed] = useState(false)
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    @apply min-h-screen bg-background px-6 pt-6 pb-12 font-sans text-foreground sm:pt-8;
+    line-height: 1.6;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
-  useEffect(() => {
-    document.documentElement.lang = lang
-  }, [lang])
+/* Khmer needs open spacing and no negative tracking. Unlayered so it beats utilities. */
+:root[lang="km"] h1 {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+:root[lang="km"] body {
+  line-height: 1.75;
+}
+:root[lang="km"] .t,
+:root[lang="km"] .n {
+  line-height: 1.6;
+}
 
-  useEffect(() => {
-    setLang(explicitLang() || (khmerBrowser() ? "km" : "en"))
-    fetch(`${import.meta.env.BASE_URL}links.json`, { cache: "no-cache" })
-      .then((r) => {
-        if (!r.ok) throw new Error(String(r.status))
-        return r.json()
-      })
-      .then((d: Data) => {
-        if (!explicitLang() && !khmerBrowser() && isLang(d.defaultLang)) setLang(d.defaultLang)
-        setData(d)
-      })
-      .catch(() => setFailed(true))
-  }, [])
-
-  const error = <p className="rounded-xl border border-border-strong p-6">{UI[lang].error}</p>
-
-  return (
-    <>
-      <a
-        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-10 focus:rounded-md focus:bg-foreground focus:px-4 focus:py-2 focus:text-background"
-        href="#top"
-      >
-        {UI[lang].skip}
-      </a>
-      <div className="mx-auto max-w-120">
-        <TopBar
-          lang={lang}
-          onLang={(l) => {
-            put("lang", l)
-            setLang(l)
-          }}
-        />
-        <main id="top" className="enter">
-          {failed ? (
-            error
-          ) : (
-            <ErrorBoundary fallback={error}>
-              {data && <Profile data={data} lang={lang} />}
-            </ErrorBoundary>
-          )}
-        </main>
-        <footer className="mt-12 text-sm text-muted-foreground">{__APP_VERSION__}</footer>
-      </div>
-    </>
-  )
+/* One entrance on first load: the name rises, then everything else follows. */
+@media (prefers-reduced-motion: no-preference) {
+  .enter h1 {
+    animation: rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .enter .avatar {
+    animation: fade 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .enter .lead,
+  .enter .links li,
+  .enter .socials {
+    animation: fade 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(300ms + var(--i, 0) * 60ms);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
 </file>
 
@@ -1550,6 +1405,121 @@ jobs:
       - run: echo "Deployed **v${{ github.run_number }}** (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
 </file>
 
+<file path="public/links.json">
+{
+   "defaultLang": "km",
+  "name": {
+    "en": "Dara Bird's Nest",
+    "km": "តារា ទឹកត្រចៀកកាំធម្មជាតិ"
+  },
+  "bio": {
+    "en": "Bird's nest and natural swiftlet saliva, freshly steamed.\nNo preservatives. Made fresh as soon as you order.",
+    "km": "មានលក់សំបុកត្រចៀកកាំ\nនិងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ\nមិនមានដាក់សារធាតុរក្សាទុក កម្មង់ភ្លាម ធ្វើភ្លាមជូន"
+  },
+  "avatar": "logo.svg",
+  "links": [
+    {
+      "title": {
+        "en": "Call to order",
+        "km": "ទូរស័ព្ទកម្មង់"
+      },
+      "note": "096 61 88 083",
+      "url": "tel:+855966188083",
+      "primary": true
+    }
+  ],
+  "socials": [
+    { "label": "GitHub", "icon": "github", "url": "https://github.com/yourname" },
+    { "label": "LinkedIn", "icon": "linkedin", "url": "https://linkedin.com/in/yourname" },
+    { "label": "Telegram", "icon": "telegram", "url": "https://t.me/yourname" }
+  ]
+}
+</file>
+
+<file path="src/routes/index.tsx">
+import { useEffect, useState } from "react"
+
+import { createFileRoute } from "@tanstack/react-router"
+
+import { ErrorBoundary } from "@/features/links/components/error-boundary"
+import { Profile } from "@/features/links/components/profile"
+import { TopBar } from "@/features/links/components/top-bar"
+import { UI, isLang, type Lang } from "@/features/links/i18n"
+import type { Data } from "@/features/links/links"
+import { get, put } from "@/lib/storage"
+
+// ?lang=km in the link wins, then the saved choice.
+function explicitLang(): Lang | null {
+  const q = new URLSearchParams(location.search).get("lang")
+  if (isLang(q)) return q
+  const saved = get("lang")
+  return isLang(saved) ? saved : null
+}
+
+const khmerBrowser = () => /^km/i.test(navigator.language || "")
+
+export const Route = createFileRoute("/")({ component: LinkPage })
+
+function LinkPage() {
+  // The prerendered HTML is Khmer; the visitor's language is applied after it loads.
+  const [lang, setLang] = useState<Lang>("km")
+  const [data, setData] = useState<Data | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
+
+  useEffect(() => {
+    setLang(explicitLang() || (khmerBrowser() ? "km" : "en"))
+    fetch(`${import.meta.env.BASE_URL}links.json`, { cache: "no-cache" })
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status))
+        return r.json()
+      })
+      .then((d: Data) => {
+        if (!explicitLang() && !khmerBrowser() && isLang(d.defaultLang)) setLang(d.defaultLang)
+        setData(d)
+      })
+      .catch(() => setFailed(true))
+  }, [])
+
+  const error = <p className="rounded-xl border border-border-strong p-6">{UI[lang].error}</p>
+
+  return (
+    <>
+      <a
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-10 focus:rounded-md focus:bg-foreground focus:px-4 focus:py-2 focus:text-background"
+        href="#top"
+      >
+        {UI[lang].skip}
+      </a>
+      <div className="mx-auto max-w-120">
+        <TopBar
+          lang={lang}
+          onLang={(l) => {
+            put("lang", l)
+            setLang(l)
+          }}
+        />
+        <main id="top" className="enter text-center">
+          {failed ? (
+            error
+          ) : (
+            <ErrorBoundary fallback={error}>
+              {data && <Profile data={data} lang={lang} />}
+            </ErrorBoundary>
+          )}
+        </main>
+        <footer className="mt-12 text-center text-sm text-muted-foreground">
+          {__APP_VERSION__}
+        </footer>
+      </div>
+    </>
+  )
+}
+</file>
+
 <file path=".gitignore">
 *.patch
 node_modules/
@@ -1561,66 +1531,6 @@ dist/
 .output
 .tanstack
 .nitro
-</file>
-
-<file path="AGENTS.md">
-# Instructions for AI agents (Claude, Codex, Cursor, etc.)
-
-Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static: a TanStack Start app (React, Tailwind CSS v4, shadcn/ui) in `src/`, prerendered at build time, reads `public/links.json` and draws the page. No server, no database. A GitHub Actions workflow builds `dist/client/` and deploys it. Read `README.md` first; it is also the guide for the person who owns the page.
-
-## Output format (always)
-
-1. **Deliver changes as one unified-diff patch file** that applies with `git apply` from the repo root. Use `a/` and `b/` paths. Do not paste whole files unless I ask for them.
-   **The file name must start with `patch`**, followed by a short description, for example `patch-add-dark-theme.patch`. If a change needs several patches, number them in apply order: `patch-1-lang.patch`, `patch-2-theme.patch`.
-2. **Verify before sending.** Apply the patch to a clean copy of the files I gave you with `git apply --check`, then run `pnpm typecheck`, `pnpm test` and `pnpm build`, and parse `public/links.json` (`node -e "JSON.parse(require('fs').readFileSync('public/links.json','utf8'))"`). Never send a patch you haven't applied.
-3. **State the base.** If the patch depends on another patch or on a file state, say so. If several patches are needed, name them and give the order.
-4. **Keep the reply short:** what changed (a few bullets), the command to apply it, and anything I must do by hand. Say plainly what you could not test, for example how the page looks on a real phone or with Khmer fonts.
-5. If something is ambiguous, ask one short question instead of guessing.
-6. If a patch fails for me, assume my files differ from yours. Ask for the failing file or the output of `git status`. Don't rewrite the patch blindly.
-
-## Commands
-
-- `pnpm install` once.
-- `pnpm dev` for local work, `pnpm build` to prerender, `pnpm preview` to serve the build, `pnpm typecheck`, `pnpm test`, `pnpm format`.
-- `pnpm run pack` writes `link-page.xml`: the whole repo in one file, for AI tools (needs Repomix installed: `pnpm add -g repomix`). `pnpm pack` is a built-in pnpm command, so always write `pnpm run pack`.
-- `pnpm codebase:map` writes `codebase-map.txt`. `pnpm codebase:compile` does the map, then the pack; if the map fails, the pack does not run.
-
-## Code map
-
-- `codebase-map.txt` (git-ignored) lists functions with their parameters and file. `scripts/dev/codebase-map.ts` was written for the old inline script, so check that it covers `src/` before relying on it. **Read it first to find where something lives, then open only the file you need** instead of reading whole files.
-- It lists names, not line numbers, and it can be stale: regenerate it after you add, rename or remove a function. It is not part of a patch.
-
-## Repomix for planning
-
-- **Every time you plan a change**, give me the repomix command for a pack that holds only the files it needs. Put it in the same reply as the plan.
-- Give it ready to run: `repomix --include "<comma-separated paths>" -o packs/<slug>.xml`. Packs go in `packs/` (git-ignored and listed in `.repomixignore`). Never overwrite `link-page.xml`; that is the full pack from `pnpm run pack`.
-- Under the command give the estimated size in tokens (characters ÷ 4, or from `repomix --token-count-tree`) and one line naming what you left out on purpose.
-- Always include `AGENTS.md`. Add `README.md` when behaviour changes, since it is updated in the same patch.
-- `.repomixignore` still applies to `--include`: a file it matches is dropped silently. Before sending the command, check each path against it, and name the line I must comment out if one is excluded.
-
-## Project rules
-
-- Keep it static: one page, prerendered, no server functions, database or auth. Ask before adding a runtime dependency. The only external requests are Google Fonts. `scripts/` is for AI tooling only and is never part of the deployed page.
-- shadcn components live in `src/components/ui/`, copied from KevinStarter. Restyle them with `className` where they are used, not by editing them.
-- Every link is checked by `safe()` in `src/features/links/links.ts`: only `https:`, `http:`, `mailto:` and `tel:` are allowed. Never loosen it, and never use `dangerouslySetInnerHTML`.
-- The page must keep working when `links.json` has a mistake (it shows a short error, not a blank page) and when JavaScript is off (a short notice).
-- `public/links.json` fields are documented in the `README.md` table. If you add or rename a field, update that table in the same patch, and keep old files working.
-- `TITLE` and `DESCRIPTION` in `src/routes/__root.tsx` are read by chat apps and search engines, which don't run scripts. Keep them in step with the page.
-- Icons are Simple Icons paths (CC0) drawn in the brand's own colour. Add a new icon by adding its slug, colour and path to `ICONS` in `src/features/links/icons.ts` and the slug to the README list.
-- Fonts: Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer text. Keep Khmer strings exactly as they are.
-- One accent colour (cobalt). Keep text readable and the tap targets at least 44 px high on a phone.
-- Format with `pnpm format` (Prettier: no semicolons, double quotes, 100 columns, sorted imports). Comments explain why.
-- Keep `README.md` in step with behaviour changes. Include it in the same patch, or tell me it is out of date.
-
-## Conventions from KevinStarter
-
-- Follow `.agents/rules/oklch-color-rules.md` (colours in `oklch()`; the `theme-color` hex is the one exception, for older phone browsers) and `.agents/rules/pull-request-style.md`.
-- Page logic goes in `src/features/<name>/`, shared hooks in `src/hooks/`, helpers in `src/lib/`, routes in `src/routes/`.
-- `src/routeTree.gen.ts` is generated; never edit it by hand.
-
-## Versioning
-
-- The version on the page is the deploy workflow's run number (`APP_VERSION`), filled in at build time. Never edit it by hand, and don't add another version number (`package.json`, etc.) without asking.
 </file>
 
 <file path="package.json">
@@ -1671,6 +1581,67 @@ Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static:
 }
 </file>
 
+<file path="AGENTS.md">
+# Instructions for AI agents (Claude, Codex, Cursor, etc.)
+
+Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static: a TanStack Start app (React, Tailwind CSS v4, shadcn/ui) in `src/`, prerendered at build time, reads `public/links.json` and draws the page. No server, no database. A GitHub Actions workflow builds `dist/client/` and deploys it. Read `README.md` first; it is also the guide for the person who owns the page.
+
+## Output format (always)
+
+1. **Deliver changes as one unified-diff patch file** that applies with `git apply` from the repo root. Use `a/` and `b/` paths. Do not paste whole files unless I ask for them.
+   **The file name must start with `patch`**, followed by a short description, for example `patch-add-dark-theme.patch`. If a change needs several patches, number them in apply order: `patch-1-lang.patch`, `patch-2-theme.patch`.
+2. **Verify before sending.** Apply the patch to a clean copy of the files I gave you with `git apply --check`, then run `pnpm typecheck`, `pnpm test` and `pnpm build`, and parse `public/links.json` (`node -e "JSON.parse(require('fs').readFileSync('public/links.json','utf8'))"`). Never send a patch you haven't applied.
+3. **State the base.** If the patch depends on another patch or on a file state, say so. If several patches are needed, name them and give the order.
+4. **Keep the reply short:** what changed (a few bullets), the command to apply it, and anything I must do by hand. Say plainly what you could not test, for example how the page looks on a real phone or with Khmer fonts.
+5. If something is ambiguous, ask one short question instead of guessing.
+6. If a patch fails for me, assume my files differ from yours. Ask for the failing file or the output of `git status`. Don't rewrite the patch blindly.
+
+## Commands
+
+- `pnpm install` once.
+- `pnpm dev` for local work, `pnpm build` to prerender, `pnpm preview` to serve the build, `pnpm typecheck`, `pnpm test`, `pnpm format`.
+- `pnpm run pack` writes `link-page.xml`: the whole repo in one file, for AI tools (needs Repomix installed: `pnpm add -g repomix`). `pnpm pack` is a built-in pnpm command, so always write `pnpm run pack`.
+- `pnpm codebase:map` writes `codebase-map.txt`. `pnpm codebase:compile` does the map, then the pack; if the map fails, the pack does not run.
+
+## Code map
+
+- `codebase-map.txt` (git-ignored) lists functions with their parameters and file. `scripts/dev/codebase-map.ts` was written for the old inline script, so check that it covers `src/` before relying on it. **Read it first to find where something lives, then open only the file you need** instead of reading whole files.
+- It lists names, not line numbers, and it can be stale: regenerate it after you add, rename or remove a function. It is not part of a patch.
+
+## Repomix for planning
+
+- **Every time you plan a change**, give me the repomix command for a pack that holds only the files it needs. Put it in the same reply as the plan.
+- Give it ready to run: `repomix --include "<comma-separated paths>" -o packs/<slug>.xml`. Packs go in `packs/` (git-ignored and listed in `.repomixignore`). Never overwrite `link-page.xml`; that is the full pack from `pnpm run pack`.
+- Under the command give the estimated size in tokens (characters ÷ 4, or from `repomix --token-count-tree`) and one line naming what you left out on purpose.
+- Always include `AGENTS.md`. Add `README.md` when behaviour changes, since it is updated in the same patch.
+- `.repomixignore` still applies to `--include`: a file it matches is dropped silently. Before sending the command, check each path against it, and name the line I must comment out if one is excluded.
+
+## Project rules
+
+- Keep it static: one page, prerendered, no server functions, database or auth. Ask before adding a runtime dependency. The only external requests are Google Fonts. `scripts/` is for AI tooling only and is never part of the deployed page.
+- shadcn components live in `src/components/ui/`, copied from KevinStarter. Restyle them with `className` where they are used, not by editing them.
+- Every link is checked by `safe()` in `src/features/links/links.ts`: only `https:`, `http:`, `mailto:` and `tel:` are allowed. Never loosen it, and never use `dangerouslySetInnerHTML`.
+- The page must keep working when `links.json` has a mistake (it shows a short error, not a blank page) and when JavaScript is off (a short notice).
+- `public/links.json` fields are documented in the `README.md` table. If you add or rename a field, update that table in the same patch, and keep old files working.
+- `TITLE` and `DESCRIPTION` in `src/routes/__root.tsx` are read by chat apps and search engines, which don't run scripts. Keep them in step with the page.
+- Icons are Simple Icons paths (CC0) drawn in the brand's own colour. Add a new icon by adding its slug, colour and path to `ICONS` in `src/features/links/icons.ts` and the slug to the README list.
+- The logo (`public/logo.svg`) is the official one: don't redraw or recolour it.
+- Fonts: Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer text. Keep Khmer strings exactly as they are.
+- Brand colours: teal `#114c5d` and gold `#f5df91`, `#e8c04f`, `#d3a333`. The light look is the default, with the logo shown without a background box. Keep text readable and the tap targets at least 44 px high on a phone.
+- Format with `pnpm format` (Prettier: no semicolons, double quotes, 100 columns, sorted imports). Comments explain why.
+- Keep `README.md` in step with behaviour changes. Include it in the same patch, or tell me it is out of date.
+
+## Conventions from KevinStarter
+
+- Follow `.agents/rules/oklch-color-rules.md` (colours in `oklch()`; the `theme-color` hex is the one exception, for older phone browsers) and `.agents/rules/pull-request-style.md`.
+- Page logic goes in `src/features/<name>/`, shared hooks in `src/hooks/`, helpers in `src/lib/`, routes in `src/routes/`.
+- `src/routeTree.gen.ts` is generated; never edit it by hand.
+
+## Versioning
+
+- The version on the page is the deploy workflow's run number (`APP_VERSION`), filled in at build time. Never edit it by hand, and don't add another version number (`package.json`, etc.) without asking.
+</file>
+
 <file path="README.md">
 # Link page on GitHub Pages
 
@@ -1700,15 +1671,15 @@ The page shows a version such as `v12` at the bottom. It should match the newest
 
 Open `public/links.json` on GitHub, click the pencil icon, change it, and commit. The page updates in about a minute. This also works in the GitHub mobile app.
 
-| Field         | What it does                                                                                                    |
-| ------------- | --------------------------------------------------------------------------------------------------------------- |
-| `defaultLang` | `"en"` or `"km"`: the language for visitors who haven't chosen one                                              |
-| `name`, `bio` | The heading and the line under it                                                                               |
-| `avatar`      | Path to a photo in `public/`, such as `me.jpg` for `public/me.jpg`. Leave empty for none                        |
-| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`                      |
-| `primary`     | `true` on one link fills it with the accent colour. Use it once                                                 |
-| `socials[]`   | The row at the bottom. Needs `label` and `url`. Optional: `icon`                                                |
-| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail` |
+| Field         | What it does                                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `defaultLang` | `"en"` or `"km"`: the language for visitors who haven't chosen one                                                                   |
+| `name`, `bio` | The heading and the line under it                                                                                                    |
+| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none |
+| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`                                           |
+| `primary`     | `true` on one link fills it with the accent colour. Use it once                                                                      |
+| `socials[]`   | The row at the bottom. Needs `label` and `url`. Optional: `icon`                                                                     |
+| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`                      |
 
 Allowed link types are `https:`, `http:`, `mailto:` and `tel:`; anything else is skipped. If the page shows an error after an edit, look for a missing comma or quote in `links.json`.
 
@@ -1724,13 +1695,13 @@ Plain text shows in both languages. If one language is missing, the English text
 
 The visitor picks a language with the EN / ខ្មែរ buttons, and the choice is remembered on their device. Without a choice, a phone set to Khmer opens in Khmer; everyone else gets `defaultLang`. To send someone straight to Khmer, share the link with `?lang=km` on the end.
 
-## Light and dark theme
+## Colours and theme
 
-The moon/sun button switches theme and remembers the choice. Until someone chooses, the page follows their device setting.
+The page opens light: cream, with teal `#114c5d` text and the gold logo. The moon/sun button switches to a teal version and remembers the choice. The browser tab icon is `public/favicon.svg`; the logo is `public/logo.svg`.
 
 ## Share previews
 
-Search engines and chat apps don't run scripts, so they read the title and description at the top of `src/routes/__root.tsx` (English only). Change "Your Name" and the description there once. To add a preview picture, put a 1200×630 image in `public/` and add `{ property: "og:image", content: "https://USERNAME.github.io/share.jpg" }` to `meta` in that file.
+Search engines and chat apps don't run scripts, so they read the title and description at the top of `src/routes/__root.tsx` (English only). To add a preview picture, put a 1200×630 image in `public/` and add `{ property: "og:image", content: "https://USERNAME.github.io/share.jpg" }` to `meta` in that file.
 
 ## Custom domain (optional)
 

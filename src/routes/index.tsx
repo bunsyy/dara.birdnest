@@ -55,15 +55,16 @@ function LinkPage() {
       >
         {UI[lang].skip}
       </a>
-      <div className="mx-auto max-w-120">
+      <div>
         <TopBar
           lang={lang}
+          logo={typeof data?.avatar === "string" ? data.avatar : undefined}
           onLang={(l) => {
             put("lang", l)
             setLang(l)
           }}
         />
-        <main id="top" className="enter text-center">
+        <main id="top" className="enter mx-auto max-w-95 text-center">
           {failed ? (
             error
           ) : (
@@ -72,7 +73,7 @@ function LinkPage() {
             </ErrorBoundary>
           )}
         </main>
-        <footer className="mt-12 text-center text-sm text-muted-foreground">
+        <footer className="mt-8 text-center text-sm text-muted-foreground">
           {__APP_VERSION__}
         </footer>
       </div>
