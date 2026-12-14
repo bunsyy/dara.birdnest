@@ -34,7 +34,7 @@ Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static:
 
 ## Project rules
 
-- Keep it static: one page, prerendered, no server functions, database or auth. Ask before adding a runtime dependency. The only external requests are Google Fonts. `scripts/` is for AI tooling only and is never part of the deployed page.
+- Keep it static: one page, prerendered, no server functions, database or auth. Ask before adding a runtime dependency. The only external requests are Google Fonts, and the Google Maps embed, which loads only after a visitor opens the location card. `scripts/` is for AI tooling only and is never part of the deployed page.
 - shadcn components live in `src/components/ui/`, copied from KevinStarter. Restyle them with `className` where they are used, not by editing them.
 - Every link is checked by `safe()` in `src/features/links/links.ts`: only `https:`, `http:`, `mailto:` and `tel:` are allowed. Never loosen it, and never use `dangerouslySetInnerHTML`.
 - The page must keep working when `links.json` has a mistake (it shows a short error, not a blank page) and when JavaScript is off (a short notice).

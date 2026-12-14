@@ -11,24 +11,24 @@
     "km": "មានលក់សំបុកត្រចៀកកាំ\nនិងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ\nមិនមានដាក់សារធាតុរក្សាទុក\nកម្មង់ភ្លាម ធ្វើភ្លាមជូន"
   },
   "avatar": "swiftlet-nest-logo.svg",
+  "location": {
+    "address": {
+      "en": "St. P11, Chbar Ampov, Phnom Penh",
+      "km": "St. P11, Chbar Ampov, Phnom Penh",
+      "zh": "St. P11, Chbar Ampov, Phnom Penh"
+    },
+    "lat": 11.5285,
+    "lng": 104.958556,
+    "googleMapsUrl": "https://www.google.com/maps?q=11.5285,104.958556"
+  },
   "links": [
     {
-      "heading": {
-        "en": "Call to Order",
-        "km": "ទូរស័ព្ទកម្មង់",
-        "zh": "電話訂購"
-      },
-      "title": "Smart",
-      "note": "096 828 8646",
-      "icon": "phone",
-      "url": "tel:+855968288646",
-      "primary": true
-    },
-    {
+      "heading": { "en": "Call to Order", "km": "ទូរស័ព្ទកម្មង់", "zh": "電話訂購" },
       "title": "Metfone",
       "note": "097 736 1585",
       "icon": "phone",
       "url": "tel:+855977361585",
+      "telegram": "+855977361585",
       "primary": true
     }
   ],

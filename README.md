@@ -26,23 +26,42 @@ The footer, always at the bottom of the screen, shows `© year`, the page name f
 
 Open `public/links.json` on GitHub, click the pencil icon, change it, and commit. The page updates in about a minute. This also works in the GitHub mobile app.
 
-| Field         | What it does                                                                                                                                                                                          |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultLang` | `"en"`, `"km"` or `"zh"`: the language for visitors who haven't chosen one                                                                                                                            |
-| `name`, `bio` | The heading and the line under it                                                                                                                                                                     |
-| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                                                                  |
-| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`, `inline`, `heading`                                                                                       |
-| `primary`     | `true` fills a link with the accent colour, as a one-line pill. Use it for the main action, or on two when both matter. Neighbouring `primary` phone rows share one block, two to a row               |
-| `inline`      | `true` gives a row the same pill and one-line look without the fill, for a quieter button under a primary one                                                                                         |
-| `heading`     | A small label above that row, such as "Call to order" above two phone numbers. Put it on the first row of the group                                                                                   |
-| `socials[]`   | Cards under the links, one per account, in the same style. Needs `title` and `url` (the older name `label` also works). Optional: `icon`, `note` (a smaller second line, such as the account name)    |
-| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `send`, `chevron`, `chevron-down`, `check` |
+| Field         | What it does                                                                                                                                                                                                                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultLang` | `"en"`, `"km"` or `"zh"`: the language for visitors who haven't chosen one                                                                                                                                                                                                                        |
+| `name`, `bio` | The heading and the line under it                                                                                                                                                                                                                                                                 |
+| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                                                                                                                                                              |
+| `location`    | The shop on the location card: `address`, `lat`, `lng`, `googleMapsUrl`. See [Shop location card](#shop-location-card)                                                                                                                                                                            |
+| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`, `inline`, `heading`, `telegram`                                                                                                                                                                       |
+| `primary`     | `true` fills a link with the accent colour, as a one-line pill. Use it for the main action, or on two when both matter. Neighbouring `primary` phone rows (`tel:` and `https://t.me/` links) share one card: the first is the main number and dials on tap, the others open up under a toggle bar |
+| `inline`      | `true` gives a row the same pill and one-line look without the fill, for a quieter button under a primary one                                                                                                                                                                                     |
+| `heading`     | A small label above that row, such as "Call to order" above two phone numbers. Put it on the first row of the group                                                                                                                                                                               |
+| `telegram`    | For a phone row whose number is also on Telegram: a `+855…` number or a username (`@dara_birdnest`). The row still dials on a tap and gets a small Telegram button. Prefer a username: a number link only works if that person can be found by number                                             |
+| `socials[]`   | Cards under the links, one per account, in the same style. Needs `title` and `url` (the older name `label` also works). Optional: `icon`, `note` (a smaller second line, such as the account name)                                                                                                |
+| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `navigation`, `send`, `chevron`, `chevron-down`, `check`                                                                               |
 
 Allowed link types are `https:`, `http:`, `mailto:` and `tel:`; anything else is skipped. If the page shows an error after an edit, look for a missing comma or quote in `links.json`.
 
+## Shop location card
+
+The last card under the social accounts shows the shop's address. Tap it and it opens a Google Map with a **Directions** button, and the page scrolls to show them. The map is requested only when a visitor opens the card, so the page loads as fast as before. In the dark theme the map is tinted to fit.
+
+Its address and position are the `location` block in `public/links.json`:
+
+```json
+"location": {
+  "address": { "en": "Street 000, Phnom Penh", "km": "ផ្លូវលេខ ០០០ ភ្នំពេញ", "zh": "金边，000 号街" },
+  "lat": 11.5564,
+  "lng": 104.9282,
+  "googleMapsUrl": "https://www.google.com/maps?q=11.5564,104.9282"
+}
+```
+
+Replace the placeholders with the shop's own. In Google Maps, press and hold the shop's pin to copy the coordinates (`lat` comes first), and use Share > Copy link for the URL. `lat` and `lng` are numbers without quotes; if either is missing or wrong, the card is hidden. Without `googleMapsUrl`, **Directions** opens the coordinates. The title and the button text are in `UI` in `src/features/links/i18n.ts`. The Khmer and Chinese are drafts for a speaker of each to check.
+
 ## Three languages
 
-Any text field (`name`, `bio`, `title`, `note`, `label`) can be plain text or one entry per language:
+Any text field (`name`, `bio`, `title`, `note`, `label`, `address`) can be plain text or one entry per language:
 
 ```json
 "title": { "en": "Visit my website", "km": "ចូលមើលគេហទំព័ររបស់ខ្ញុំ", "zh": "訪問我的網站" }
@@ -70,4 +89,4 @@ Set your domain, such as `links.example.com`, under **Settings → Pages → Cus
 - The page is drawn with a script, so the page shows only a short notice if JavaScript is off.
 - Fonts are Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer and Noto Sans TC (Traditional Chinese) for Chinese text, loaded from Google Fonts.
 
-Brand icons are from [Simple Icons](https://simpleicons.org) (CC0); phone, cart, location, send, chevron and check are from [Lucide](https://lucide.dev) (ISC).
+Brand icons are from [Simple Icons](https://simpleicons.org) (CC0); phone, cart, location, navigation, send, chevron and check are from [Lucide](https://lucide.dev) (ISC).

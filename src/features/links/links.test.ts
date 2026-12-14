@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest"
 
 import { tr } from "@/features/links/i18n"
-import { groupLinks, safe, visibleLinks, visibleSocials } from "@/features/links/links"
+import { groupLinks, safe, telegramUrl, visibleLinks, visibleSocials } from "@/features/links/links"
+import { visibleLocation } from "@/features/links/location"
 
 describe("safe", () => {
   it("allows web, mail and phone links", () => {
@@ -61,6 +62,45 @@ describe("visibleLinks: heading and inline", () => {
   })
 })
 
+describe("telegramUrl", () => {
+  it("builds a link from a +country-code number, ignoring spaces and dashes", () => {
+    expect(telegramUrl("+855 96 618-8083")).toBe("https://t.me/+855966188083")
+  })
+
+  it("builds a link from a username, with or without the @", () => {
+    expect(telegramUrl("dara_birdnest")).toBe("https://t.me/dara_birdnest")
+    expect(telegramUrl(" @dara_birdnest ")).toBe("https://t.me/dara_birdnest")
+  })
+
+  it("rejects a local number, a short name, links and non-text", () => {
+    for (const v of [
+      "096 618 8083",
+      "abcd",
+      "9lives_bot",
+      "https://t.me/x",
+      "a b c d e",
+      5,
+      null,
+    ]) {
+      expect(telegramUrl(v)).toBeNull()
+    }
+  })
+})
+
+describe("visibleLinks: telegram", () => {
+  it("keeps a valid Telegram link on the row, and drops a bad one without dropping the row", () => {
+    const rows = visibleLinks(
+      [
+        { url: "tel:+85512", title: "Smart", telegram: "+85512345678" },
+        { url: "tel:+85513", title: "Metfone", telegram: "javascript:alert(1)" },
+        { url: "tel:+85514", title: "Cellcard" },
+      ],
+      "en",
+    )
+    expect(rows.map((r) => r.telegram)).toEqual(["https://t.me/+85512345678", undefined, undefined])
+  })
+})
+
 describe("visibleSocials", () => {
   it("drops rows without a title, and accepts a missing list", () => {
     expect(visibleSocials([{ url: "tel:+85512" }], "en")).toEqual([])
@@ -94,9 +134,41 @@ describe("groupLinks", () => {
     expect(sizes([row("tel:1"), row("tel:2"), row("tel:3")])).toEqual([3])
   })
 
+  it("puts a primary Telegram link in the same block", () => {
+    expect(sizes([row("tel:1"), row("tel:2"), row("https://t.me/+85512")])).toEqual([3])
+    expect(sizes([row("tel:1"), row("https://t.me/+85512", { primary: false })])).toEqual([1, 1])
+  })
+
   it("keeps other rows apart, and starts a new block at a heading", () => {
     expect(sizes([row("tel:1"), row("https://a.example"), row("tel:2")])).toEqual([1, 1, 1])
     expect(sizes([row("tel:1"), row("tel:2", { heading: "Shop" })])).toEqual([1, 1])
     expect(sizes([row("tel:1", { primary: false }), row("tel:2")])).toEqual([1, 1])
+  })
+})
+
+describe("visibleLocation", () => {
+  it("translates the address and keeps a safe URL", () => {
+    const data = { address: { en: "A", km: "ក" }, lat: 11.5, lng: 104.9 }
+    expect(visibleLocation({ ...data, googleMapsUrl: "https://maps.example" }, "km")).toEqual({
+      address: "ក",
+      lat: 11.5,
+      lng: 104.9,
+      googleMapsUrl: "https://maps.example",
+    })
+  })
+
+  it("falls back to the coordinates for a missing or unsafe URL", () => {
+    for (const googleMapsUrl of [undefined, "", "javascript:alert(1)"]) {
+      expect(visibleLocation({ lat: 1, lng: 2, googleMapsUrl }, "en")?.googleMapsUrl).toBe(
+        "https://www.google.com/maps?q=1,2",
+      )
+    }
+  })
+
+  it("hides the card without a usable position", () => {
+    expect(visibleLocation(undefined, "en")).toBeNull()
+    expect(visibleLocation({ lat: 1 }, "en")).toBeNull()
+    expect(visibleLocation({ lat: 91, lng: 2 }, "en")).toBeNull()
+    expect(visibleLocation({ lat: "1" as unknown as number, lng: 2 }, "en")).toBeNull()
   })
 })
