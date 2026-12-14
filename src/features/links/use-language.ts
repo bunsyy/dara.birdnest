@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 
-import { isLang, type Lang } from "@/features/links/i18n"
+import { isLang, langTag, type Lang } from "@/features/links/i18n"
 import { get, put } from "@/lib/storage"
 
 // ?lang=km (or en, zh) in the link wins, then the saved choice.
@@ -30,7 +30,7 @@ export function useLanguage(defaultLang?: string) {
   const [lang, setLang] = useState<Lang>("km")
 
   useEffect(() => {
-    document.documentElement.lang = lang
+    document.documentElement.lang = langTag(lang)
   }, [lang])
 
   // Runs on load, and again when links.json arrives with its defaultLang.

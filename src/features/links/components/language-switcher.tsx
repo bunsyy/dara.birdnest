@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 import { BrandIcon } from "@/features/links/components/brand-icon"
+import { Flag } from "@/features/links/components/flag"
 import { LANGS, UI, isLang, type Lang } from "@/features/links/i18n"
 
 // A dropdown, so a fourth language costs no room in the top bar. Both the button and the rows
@@ -26,8 +27,8 @@ export function LanguageSwitcher({ lang, onLang }: { lang: Lang; onLang: (l: Lan
           className="h-11 gap-2 rounded-lg px-3 has-[>svg]:px-3"
           aria-label={UI[lang].language}
         >
-          <BrandIcon slug="globe" />
-          <span lang={current.code}>{current.name}</span>
+          <Flag lang={current.code} />
+          <span lang={current.tag}>{current.name}</span>
           <BrandIcon slug="chevron-down" className="size-4 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
@@ -38,7 +39,8 @@ export function LanguageSwitcher({ lang, onLang }: { lang: Lang; onLang: (l: Lan
           aria-label={UI[lang].language}
         >
           {LANGS.map((l) => (
-            <DropdownMenuRadioItem key={l.code} value={l.code} lang={l.code}>
+            <DropdownMenuRadioItem key={l.code} value={l.code} lang={l.tag}>
+              <Flag lang={l.code} />
               {l.name}
               <BrandIcon
                 slug="check"
