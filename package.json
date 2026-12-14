@@ -1,0 +1,11 @@
+{
+  "scripts": {
+    "pack": "repomix -o link-page.xml",
+    "codebase:map": "tsx scripts/dev/codebase-map.ts",
+    "codebase:compile": "pnpm codebase:map && pnpm run pack"
+  },
+  "devDependencies": {
+    "codebase-map": "^0.6.1",
+    "tsx": "^4.23.15"
+  }
+}

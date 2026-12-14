@@ -1,0 +1,9 @@
+# Never pack these
+link-page.xml
+pnpm-lock.yaml
+codebase-map.txt
+packs/
+scripts/
+
+*.svg
+**/*.svg
