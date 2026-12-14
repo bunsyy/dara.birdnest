@@ -82,9 +82,12 @@ export function visibleSocials(items: Item[] | undefined, lang: Lang): VisibleSo
   })
 }
 
-const isPhoneButton = (l: VisibleLink) => Boolean(l.primary) && /^tel:/i.test(l.url)
+// A primary call row, or a primary Telegram link, which sits in the same block as the numbers.
+const isPhoneButton = (l: VisibleLink) =>
+  Boolean(l.primary) && /^(tel:|https:\/\/t\.me\/)/i.test(l.url)
 
-// Neighbouring primary phone rows share one block. A heading starts a new block.
+// Neighbouring primary phone rows share one block: the first is the main number, the rest fold
+// away. A heading starts a new block.
 export function groupLinks(links: VisibleLink[]) {
   const groups: { phone: boolean; links: VisibleLink[] }[] = []
   for (const link of links) {

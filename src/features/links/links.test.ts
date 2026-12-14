@@ -95,6 +95,11 @@ describe("groupLinks", () => {
     expect(sizes([row("tel:1"), row("tel:2"), row("tel:3")])).toEqual([3])
   })
 
+  it("puts a primary Telegram link in the same block", () => {
+    expect(sizes([row("tel:1"), row("tel:2"), row("https://t.me/+85512")])).toEqual([3])
+    expect(sizes([row("tel:1"), row("https://t.me/+85512", { primary: false })])).toEqual([1, 1])
+  })
+
   it("keeps other rows apart, and starts a new block at a heading", () => {
     expect(sizes([row("tel:1"), row("https://a.example"), row("tel:2")])).toEqual([1, 1, 1])
     expect(sizes([row("tel:1"), row("tel:2", { heading: "Shop" })])).toEqual([1, 1])

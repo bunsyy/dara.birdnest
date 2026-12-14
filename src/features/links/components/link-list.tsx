@@ -3,9 +3,10 @@ import { Fragment } from "react"
 import { step } from "@/features/links/animation"
 import { LinkCard } from "@/features/links/components/link-card"
 import { PhoneGroup } from "@/features/links/components/phone-group"
+import type { Lang } from "@/features/links/i18n"
 import { groupLinks, type VisibleLink } from "@/features/links/links"
 
-export function LinkList({ links }: { links: VisibleLink[] }) {
+export function LinkList({ lang, links }: { lang: Lang; links: VisibleLink[] }) {
   return (
     <ul className="links grid gap-2">
       {groupLinks(links).map(({ phone, links: group }, i) => {
@@ -18,7 +19,7 @@ export function LinkList({ links }: { links: VisibleLink[] }) {
               </li>
             )}
             <li style={step(i + 1)}>
-              {phone ? <PhoneGroup links={group} /> : <LinkCard link={l} />}
+              {phone ? <PhoneGroup lang={lang} links={group} /> : <LinkCard link={l} />}
             </li>
           </Fragment>
         )

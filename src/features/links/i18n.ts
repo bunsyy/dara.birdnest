@@ -16,6 +16,7 @@ export const UI = {
     rights: "All rights reserved.",
     toDark: "Switch to dark mode",
     toLight: "Switch to light mode",
+    moreNumbers: "Show more numbers",
     locationTitle: "Shop Location",
     directions: "Directions",
     error:
@@ -27,6 +28,7 @@ export const UI = {
     rights: "រក្សាសិទ្ធិគ្រប់យ៉ាង។",
     toDark: "ប្ដូរទៅរបៀបងងឹត",
     toLight: "ប្ដូរទៅរបៀបភ្លឺ",
+    moreNumbers: "បង្ហាញលេខផ្សេងទៀត",
     locationTitle: "ទីតាំងហាង",
     directions: "នាំផ្លូវ",
     error:
@@ -38,6 +40,7 @@ export const UI = {
     rights: "版權所有。",
     toDark: "切換到深色模式",
     toLight: "切換到淺色模式",
+    moreNumbers: "顯示更多號碼",
     locationTitle: "店铺位置",
     directions: "导航",
     error:

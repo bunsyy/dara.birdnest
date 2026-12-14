@@ -23,11 +23,14 @@
   },
   "links": [
     {
-      "heading": {
-        "en": "Call to Order",
-        "km": "ទូរស័ព្ទកម្មង់",
-        "zh": "電話訂購"
-      },
+      "heading": { "en": "Call to Order", "km": "ទូរស័ព្ទកម្មង់", "zh": "電話訂購" },
+      "title": "Metfone",
+      "note": "097 736 1585",
+      "icon": "phone",
+      "url": "tel:+855977361585",
+      "primary": true
+    },
+    {
       "title": "Smart",
       "note": "096 828 8646",
       "icon": "phone",
@@ -35,10 +38,10 @@
       "primary": true
     },
     {
-      "title": "Metfone",
-      "note": "097 736 1585",
+      "title": "Telegram",
+      "note": "096 618 8083",
       "icon": "phone",
-      "url": "tel:+855977361585",
+      "url": "tel:+855968288646",
       "primary": true
     }
   ],

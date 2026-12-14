@@ -22,7 +22,7 @@ export function Profile({ data, lang }: { data: Data; lang: Lang }) {
   return (
     <>
       <ProfileHeader avatar={data.avatar} name={name} bio={bio} />
-      <LinkList links={links} />
+      <LinkList lang={lang} links={links} />
       <SocialList socials={socials} style={step(links.length + 1)}>
         {place && <LocationCard lang={lang} place={place} />}
       </SocialList>

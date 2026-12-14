@@ -50,6 +50,7 @@ src/
   components/
     ui/
       button.tsx
+      collapsible.tsx
       dropdown-menu.tsx
       toggle-group.tsx
       toggle.tsx
@@ -65,6 +66,8 @@ src/
         location-card.ssr.test.tsx
         location-card.test.tsx
         location-card.tsx
+        phone-group.ssr.test.tsx
+        phone-group.test.tsx
         phone-group.tsx
         profile-header.tsx
         profile.tsx
@@ -113,6 +116,141 @@ vitest.config.ts
 
 <files>
 This section contains the contents of the repository's files.
+
+<file path="src/components/ui/collapsible.tsx">
+"use client"
+
+import * as React from "react"
+
+import { Collapsible as CollapsiblePrimitive } from "radix-ui"
+
+function Collapsible(props: React.ComponentProps<typeof CollapsiblePrimitive.Root>) {
+  return <CollapsiblePrimitive.Root data-slot="collapsible" {...props} />
+}
+
+function CollapsibleTrigger(props: React.ComponentProps<typeof CollapsiblePrimitive.Trigger>) {
+  return <CollapsiblePrimitive.Trigger data-slot="collapsible-trigger" {...props} />
+}
+
+function CollapsibleContent(props: React.ComponentProps<typeof CollapsiblePrimitive.Content>) {
+  return <CollapsiblePrimitive.Content data-slot="collapsible-content" {...props} />
+}
+
+export { Collapsible, CollapsibleContent, CollapsibleTrigger }
+</file>
+
+<file path="src/features/links/components/phone-group.ssr.test.tsx">
+// Runs in plain Node, where there is no `window`: the card must prerender closed.
+import { renderToString } from "react-dom/server"
+
+import { describe, expect, it } from "vitest"
+
+import { PhoneGroup } from "@/features/links/components/phone-group"
+import { UI } from "@/features/links/i18n"
+
+const links = [
+  {
+    url: "tel:+855977361585",
+    title: "Metfone",
+    note: "097 736 1585",
+    icon: "phone",
+    primary: true,
+  },
+  { url: "tel:+855968288646", title: "Smart", note: "096 828 8646", icon: "phone", primary: true },
+]
+
+describe("PhoneGroup on the server", () => {
+  it("renders closed in each language, with a translated toggle label", () => {
+    for (const lang of ["km", "en", "zh"] as const) {
+      const html = renderToString(<PhoneGroup lang={lang} links={links} />)
+      expect(html).toContain('aria-expanded="false"')
+      expect(html).toContain(`aria-label="${UI[lang].moreNumbers}"`)
+      expect(html).toContain("097 736 1585")
+      expect(html).not.toContain("096 828 8646")
+    }
+  })
+})
+</file>
+
+<file path="src/features/links/components/phone-group.test.tsx">
+// @vitest-environment jsdom
+import { act } from "react"
+import { createRoot, type Root } from "react-dom/client"
+
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
+
+import { PhoneGroup } from "@/features/links/components/phone-group"
+import { UI } from "@/features/links/i18n"
+import type { VisibleLink } from "@/features/links/links"
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+const links: VisibleLink[] = [
+  {
+    url: "tel:+855977361585",
+    title: "Metfone",
+    note: "097 736 1585",
+    icon: "phone",
+    primary: true,
+  },
+  { url: "tel:+855968288646", title: "Smart", note: "096 828 8646", icon: "phone", primary: true },
+  {
+    url: "https://t.me/+85512345678",
+    title: "Telegram",
+    note: "012 345 678",
+    icon: "send",
+    primary: true,
+  },
+]
+
+let host: HTMLDivElement
+let root: Root
+
+beforeEach(() => {
+  host = document.createElement("div")
+  document.body.append(host)
+  root = createRoot(host)
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  host.remove()
+})
+
+describe("PhoneGroup", () => {
+  it("dials the main number from its own link, apart from the toggle", () => {
+    act(() => root.render(<PhoneGroup lang="en" links={links} />))
+    const dial = host.querySelector("a")!
+    const toggle = host.querySelector("button")!
+    expect(dial.getAttribute("href")).toBe("tel:+855977361585")
+    expect(dial.textContent).toContain("097 736 1585")
+    expect(dial.contains(toggle)).toBe(false)
+    expect(toggle.textContent).toContain("+2")
+    expect(toggle.getAttribute("aria-label")).toBe(UI.en.moreNumbers)
+  })
+
+  it("opens and closes the other numbers", () => {
+    act(() => root.render(<PhoneGroup lang="en" links={links} />))
+    const toggle = host.querySelector("button")!
+    expect(toggle.getAttribute("aria-expanded")).toBe("false")
+    expect(host.querySelectorAll("a")).toHaveLength(1)
+
+    act(() => toggle.click())
+    expect(toggle.getAttribute("aria-expanded")).toBe("true")
+    expect(toggle.textContent).not.toContain("+2")
+    const hrefs = [...host.querySelectorAll("a")].map((a) => a.getAttribute("href"))
+    expect(hrefs).toEqual(["tel:+855977361585", "tel:+855968288646", "https://t.me/+85512345678"])
+    const telegram = host.querySelectorAll("a")[2]
+    expect(telegram.getAttribute("target")).toBe("_blank")
+    expect(telegram.getAttribute("rel")).toBe("noopener noreferrer")
+  })
+
+  it("shows no toggle for a single number", () => {
+    act(() => root.render(<PhoneGroup lang="en" links={links.slice(0, 1)} />))
+    expect(host.querySelector("button")).toBeNull()
+  })
+})
+</file>
 
 <file path="src/components/ui/dropdown-menu.tsx">
 "use client"
@@ -408,145 +546,84 @@ describe("LocationCard", () => {
 })
 </file>
 
-<file path="src/features/links/components/location-card.tsx">
-import { useEffect, useId, useRef, useState } from "react"
+<file path="src/features/links/components/phone-group.tsx">
+import { useState } from "react"
 
-import { Button } from "@/components/ui/button"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 
 import { BrandIcon } from "@/features/links/components/brand-icon"
 import { UI, type Lang } from "@/features/links/i18n"
-import { linkProps } from "@/features/links/links"
-import { mapEmbedUrl, type Place } from "@/features/links/location"
+import { linkProps, type VisibleLink } from "@/features/links/links"
 import { cn } from "@/lib/utils"
 
-// An accordion card that looks like the social cards. Closed, it is one row: pin, title and
-// address, chevron. Opened, a map and a Directions button slide out inside the same card.
-export function LocationCard({ lang, place }: { lang: Lang; place: Place }) {
+// One teal card for all the ways to order. The first row is the main number and dials on a tap;
+// the rest (another carrier, Telegram) fold under a small "+N" button. Rows come from links.json
+// in file order, so adding a row there updates the "+N" without a code change.
+export function PhoneGroup({ lang, links }: { lang: Lang; links: VisibleLink[] }) {
   const [open, setOpen] = useState(false)
-  // The map is requested the first time the card opens, then stays mounted so that closing and
-  // reopening does not reload it. Until then the page makes no request to Google Maps.
-  const [mapRequested, setMapRequested] = useState(false)
-  const card = useRef<HTMLDivElement>(null)
-  const id = useId()
-  const t = UI[lang]
+  const [main, ...more] = links
 
-  // The card is last on the page, so on a phone the map opens below the screen. Scroll once the
-  // panel has finished growing (300 ms, as in its classes below), when the full height is known.
-  useEffect(() => {
-    if (!open) return
-    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    const timer = setTimeout(
-      () => card.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "nearest" }),
-      still ? 0 : 320,
-    )
-    // Closing the card before then cancels the scroll.
-    return () => clearTimeout(timer)
-  }, [open])
-
-  const toggle = () => {
-    if (!open) setMapRequested(true)
-    setOpen(!open)
-  }
+  // The dividers use the text colour at low opacity, so they show on both the teal and the gold.
+  const row =
+    "flex min-h-16 items-center px-4 py-3.5 text-primary-foreground outline-none -outline-offset-4 hover:bg-primary-foreground/10 active:bg-primary-foreground/15 focus-visible:outline-2 focus-visible:outline-primary-foreground"
 
   return (
-    // The bottom scroll margin leaves room under the card, clear of the footer.
-    <div
-      ref={card}
-      className="scroll-mb-16 overflow-hidden rounded-xl border border-card-border bg-card text-left text-card-foreground transition-colors hover:border-border-strong"
+    <Collapsible
+      open={open}
+      onOpenChange={setOpen}
+      className="overflow-hidden rounded-2xl bg-primary text-primary-foreground"
     >
-      <button
-        type="button"
-        id={`${id}-trigger`}
-        aria-expanded={open}
-        aria-controls={`${id}-panel`}
-        onClick={toggle}
-        className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left text-base outline-none hover:bg-card-hover focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
-      >
-        <BrandIcon slug="location" />
-        <span className="min-w-0 flex-1">
-          <span className="t block leading-snug">{t.locationTitle}</span>
-          {place.address && (
-            <span className="n mt-1 block text-sm leading-snug text-muted-foreground">
-              {place.address}
-            </span>
-          )}
-        </span>
-        <BrandIcon
-          slug="chevron-down"
-          className={cn(
-            "size-4 shrink-0 text-muted-foreground transition-transform duration-300 motion-reduce:transition-none",
-            open && "rotate-180",
-          )}
-        />
-      </button>
-      {/* A row that grows from 0fr to 1fr gives a smooth open and close without measuring the
-          height. `inert` and `invisible` keep the closed map and button out of reach of the
-          keyboard, screen readers and touch scrolling. */}
-      <div
-        id={`${id}-panel`}
-        role="region"
-        aria-labelledby={`${id}-trigger`}
-        inert={!open}
-        className={cn(
-          "grid transition-[grid-template-rows,visibility] duration-300 motion-reduce:transition-none",
-          open ? "grid-rows-[1fr]" : "invisible grid-rows-[0fr]",
-        )}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <div className="grid gap-3 px-4 pb-4">
-            {mapRequested && (
-              // The border sits on the wrapper so that the dark-mode filter does not recolour it.
-              <div className="overflow-hidden rounded-lg border border-card-border">
-                <iframe
-                  title={t.locationTitle}
-                  src={mapEmbedUrl(lang, place)}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  className="block h-44 w-full border-0 dark:contrast-[0.95] dark:hue-rotate-180 dark:invert-[0.9]"
-                />
-              </div>
-            )}
-            <Button
-              asChild
-              className="h-auto min-h-12 w-full gap-2 border border-primary px-4 py-2.5 text-base font-semibold whitespace-normal hover:border-primary-hover hover:bg-primary-hover"
+      <div className="flex items-stretch">
+        {/* Two separate targets: the left one calls, the right one only opens the list. */}
+        <a {...linkProps(main.url)} className={cn(row, "min-w-0 flex-1")}>
+          <Label icon={main.icon} title={main.title} note={main.note} />
+        </a>
+        {more.length > 0 && (
+          <CollapsibleTrigger asChild>
+            <button
+              type="button"
+              aria-label={UI[lang].moreNumbers}
+              className="flex min-w-[4.5rem] shrink-0 items-center justify-center gap-1.5 border-l border-primary-foreground/25 px-4 text-primary-foreground -outline-offset-4 outline-none hover:bg-primary-foreground/10 focus-visible:outline-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/15"
             >
-              <a {...linkProps(place.googleMapsUrl)}>
-                <BrandIcon slug="navigation" />
-                <span className="t leading-snug">{t.directions}</span>
-              </a>
-            </Button>
-          </div>
-        </div>
+              {/* The count is hidden while open: only the upward chevron is left. */}
+              {!open && <span className="n text-sm font-semibold">+{more.length}</span>}
+              <BrandIcon
+                slug="chevron-down"
+                className={cn(
+                  "size-4 shrink-0 transition-transform duration-300 motion-reduce:transition-none",
+                  open && "rotate-180",
+                )}
+              />
+            </button>
+          </CollapsibleTrigger>
+        )}
       </div>
-    </div>
+      <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none">
+        {more.map(({ url, title, note, icon }, i) => (
+          <a
+            key={i}
+            {...linkProps(url)}
+            className={cn(row, "border-t border-primary-foreground/20")}
+          >
+            <Label icon={icon} title={title} note={note} />
+          </a>
+        ))}
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
-</file>
 
-<file path="src/features/links/components/phone-group.tsx">
-import { BrandIcon } from "@/features/links/components/brand-icon"
-import { linkProps, type VisibleLink } from "@/features/links/links"
-
-// Phone numbers as halves of one block: carrier on top, the number large underneath.
-export function PhoneGroup({ links }: { links: VisibleLink[] }) {
+// Every row reads the same way: icon and carrier on one line, the number under them, both
+// starting at the card's left padding, so the rows line up down the card.
+function Label({ icon, title, note }: { icon?: string; title: string; note: string }) {
   return (
-    // The 1px gaps let the pale background through as divider lines.
-    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-primary-foreground/25">
-      {links.map(({ url, title, note, icon }, i) => (
-        <a
-          key={i}
-          {...linkProps(url)}
-          // An odd last number takes the whole row. The outline is inset so it isn't clipped.
-          className="flex min-h-16 flex-col items-center justify-center bg-primary px-1 py-2.5 text-primary-foreground -outline-offset-4 last:odd:col-span-2 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary-foreground"
-        >
-          <span className="flex items-center gap-1.5 text-primary-label">
-            <BrandIcon slug={icon} className="size-3.5" />
-            <span className="t text-sm leading-snug">{title}</span>
-          </span>
-          {note && <span className="n text-lg leading-snug font-semibold">{note}</span>}
-        </a>
-      ))}
-    </div>
+    <span className="min-w-0">
+      <span className="flex items-center gap-1.5 text-primary-label">
+        <BrandIcon slug={icon} className="size-3.5 shrink-0" />
+        <span className="t text-sm leading-snug">{title}</span>
+      </span>
+      {note && <span className="n block text-lg leading-snug font-semibold">{note}</span>}
+    </span>
   )
 }
 </file>
@@ -1047,6 +1124,121 @@ export function BrandIcon({ slug, className }: { slug?: string; className?: stri
 }
 </file>
 
+<file path="src/features/links/components/location-card.tsx">
+import { useEffect, useId, useRef, useState } from "react"
+
+import { Button } from "@/components/ui/button"
+
+import { BrandIcon } from "@/features/links/components/brand-icon"
+import { UI, type Lang } from "@/features/links/i18n"
+import { linkProps } from "@/features/links/links"
+import { mapEmbedUrl, type Place } from "@/features/links/location"
+import { cn } from "@/lib/utils"
+
+// An accordion card that looks like the social cards. Closed, it is one row: pin, title and
+// address, chevron. Opened, a map and a Directions button slide out inside the same card.
+export function LocationCard({ lang, place }: { lang: Lang; place: Place }) {
+  const [open, setOpen] = useState(false)
+  // The map is requested the first time the card opens, then stays mounted so that closing and
+  // reopening does not reload it. Until then the page makes no request to Google Maps.
+  const [mapRequested, setMapRequested] = useState(false)
+  const card = useRef<HTMLDivElement>(null)
+  const id = useId()
+  const t = UI[lang]
+
+  // The card is last on the page, so on a phone the map opens below the screen. Scroll once the
+  // panel has finished growing (300 ms, as in its classes below), when the full height is known.
+  useEffect(() => {
+    if (!open) return
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    const timer = setTimeout(
+      () => card.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "nearest" }),
+      still ? 0 : 320,
+    )
+    // Closing the card before then cancels the scroll.
+    return () => clearTimeout(timer)
+  }, [open])
+
+  const toggle = () => {
+    if (!open) setMapRequested(true)
+    setOpen(!open)
+  }
+
+  return (
+    // The bottom scroll margin leaves room under the card, clear of the footer.
+    <div
+      ref={card}
+      className="scroll-mb-16 overflow-hidden rounded-xl border border-card-border bg-card text-left text-card-foreground transition-colors hover:border-border-strong"
+    >
+      <button
+        type="button"
+        id={`${id}-trigger`}
+        aria-expanded={open}
+        aria-controls={`${id}-panel`}
+        onClick={toggle}
+        className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left text-base outline-none hover:bg-card-hover focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
+      >
+        <BrandIcon slug="location" />
+        <span className="min-w-0 flex-1">
+          <span className="t block leading-snug">{t.locationTitle}</span>
+          {place.address && (
+            <span className="n mt-1 block text-sm leading-snug text-muted-foreground">
+              {place.address}
+            </span>
+          )}
+        </span>
+        <BrandIcon
+          slug="chevron-down"
+          className={cn(
+            "size-4 shrink-0 text-muted-foreground transition-transform duration-300 motion-reduce:transition-none",
+            open && "rotate-180",
+          )}
+        />
+      </button>
+      {/* A row that grows from 0fr to 1fr gives a smooth open and close without measuring the
+          height. `inert` and `invisible` keep the closed map and button out of reach of the
+          keyboard, screen readers and touch scrolling. */}
+      <div
+        id={`${id}-panel`}
+        role="region"
+        aria-labelledby={`${id}-trigger`}
+        inert={!open}
+        className={cn(
+          "grid transition-[grid-template-rows,visibility] duration-300 motion-reduce:transition-none",
+          open ? "grid-rows-[1fr]" : "invisible grid-rows-[0fr]",
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="grid gap-3 px-4 pb-4">
+            {mapRequested && (
+              // The border sits on the wrapper so that the dark-mode filter does not recolour it.
+              <div className="overflow-hidden rounded-lg border border-card-border">
+                <iframe
+                  title={t.locationTitle}
+                  src={mapEmbedUrl(lang, place)}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  className="block h-44 w-full border-0 dark:contrast-[0.95] dark:hue-rotate-180 dark:invert-[0.9]"
+                />
+              </div>
+            )}
+            <Button
+              asChild
+              className="h-auto min-h-12 w-full gap-2 border border-primary px-4 py-2.5 text-base font-semibold whitespace-normal hover:border-primary-hover hover:bg-primary-hover"
+            >
+              <a {...linkProps(place.googleMapsUrl)}>
+                <BrandIcon slug="navigation" />
+                <span className="t leading-snug">{t.directions}</span>
+              </a>
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+</file>
+
 <file path="src/features/links/components/profile-header.tsx">
 import { step } from "@/features/links/animation"
 
@@ -1304,9 +1496,10 @@ import { Fragment } from "react"
 import { step } from "@/features/links/animation"
 import { LinkCard } from "@/features/links/components/link-card"
 import { PhoneGroup } from "@/features/links/components/phone-group"
+import type { Lang } from "@/features/links/i18n"
 import { groupLinks, type VisibleLink } from "@/features/links/links"
 
-export function LinkList({ links }: { links: VisibleLink[] }) {
+export function LinkList({ lang, links }: { lang: Lang; links: VisibleLink[] }) {
   return (
     <ul className="links grid gap-2">
       {groupLinks(links).map(({ phone, links: group }, i) => {
@@ -1319,7 +1512,7 @@ export function LinkList({ links }: { links: VisibleLink[] }) {
               </li>
             )}
             <li style={step(i + 1)}>
-              {phone ? <PhoneGroup links={group} /> : <LinkCard link={l} />}
+              {phone ? <PhoneGroup lang={lang} links={group} /> : <LinkCard link={l} />}
             </li>
           </Fragment>
         )
@@ -1750,7 +1943,7 @@ export function Profile({ data, lang }: { data: Data; lang: Lang }) {
   return (
     <>
       <ProfileHeader avatar={data.avatar} name={name} bio={bio} />
-      <LinkList links={links} />
+      <LinkList lang={lang} links={links} />
       <SocialList socials={socials} style={step(links.length + 1)}>
         {place && <LocationCard lang={lang} place={place} />}
       </SocialList>
@@ -1778,6 +1971,7 @@ export const UI = {
     rights: "All rights reserved.",
     toDark: "Switch to dark mode",
     toLight: "Switch to light mode",
+    moreNumbers: "Show more numbers",
     locationTitle: "Shop Location",
     directions: "Directions",
     error:
@@ -1789,6 +1983,7 @@ export const UI = {
     rights: "រក្សាសិទ្ធិគ្រប់យ៉ាង។",
     toDark: "ប្ដូរទៅរបៀបងងឹត",
     toLight: "ប្ដូរទៅរបៀបភ្លឺ",
+    moreNumbers: "បង្ហាញលេខផ្សេងទៀត",
     locationTitle: "ទីតាំងហាង",
     directions: "នាំផ្លូវ",
     error:
@@ -1800,6 +1995,7 @@ export const UI = {
     rights: "版權所有。",
     toDark: "切換到深色模式",
     toLight: "切換到淺色模式",
+    moreNumbers: "顯示更多號碼",
     locationTitle: "店铺位置",
     directions: "导航",
     error:
@@ -1993,6 +2189,11 @@ describe("groupLinks", () => {
     expect(sizes([row("tel:1"), row("tel:2"), row("tel:3")])).toEqual([3])
   })
 
+  it("puts a primary Telegram link in the same block", () => {
+    expect(sizes([row("tel:1"), row("tel:2"), row("https://t.me/+85512")])).toEqual([3])
+    expect(sizes([row("tel:1"), row("https://t.me/+85512", { primary: false })])).toEqual([1, 1])
+  })
+
   it("keeps other rows apart, and starts a new block at a heading", () => {
     expect(sizes([row("tel:1"), row("https://a.example"), row("tel:2")])).toEqual([1, 1, 1])
     expect(sizes([row("tel:1"), row("tel:2", { heading: "Shop" })])).toEqual([1, 1])
@@ -2113,9 +2314,12 @@ export function visibleSocials(items: Item[] | undefined, lang: Lang): VisibleSo
   })
 }
 
-const isPhoneButton = (l: VisibleLink) => Boolean(l.primary) && /^tel:/i.test(l.url)
+// A primary call row, or a primary Telegram link, which sits in the same block as the numbers.
+const isPhoneButton = (l: VisibleLink) =>
+  Boolean(l.primary) && /^(tel:|https:\/\/t\.me\/)/i.test(l.url)
 
-// Neighbouring primary phone rows share one block. A heading starts a new block.
+// Neighbouring primary phone rows share one block: the first is the main number, the rest fold
+// away. A heading starts a new block.
 export function groupLinks(links: VisibleLink[]) {
   const groups: { phone: boolean; links: VisibleLink[] }[] = []
   for (const link of links) {
@@ -2431,17 +2635,20 @@ Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static:
       "km": "St. P11, Chbar Ampov, Phnom Penh",
       "zh": "St. P11, Chbar Ampov, Phnom Penh"
     },
-    "lat": 11.5564,
-    "lng": 104.9282,
-    "googleMapsUrl": "https://www.google.com/maps?q=11.5564,104.9282"
+    "lat": 11.5285,
+    "lng": 104.958556,
+    "googleMapsUrl": "https://www.google.com/maps?q=11.5285,104.958556"
   },
   "links": [
     {
-      "heading": {
-        "en": "Call to Order",
-        "km": "ទូរស័ព្ទកម្មង់",
-        "zh": "電話訂購"
-      },
+      "heading": { "en": "Call to Order", "km": "ទូរស័ព្ទកម្មង់", "zh": "電話訂購" },
+      "title": "Metfone",
+      "note": "097 736 1585",
+      "icon": "phone",
+      "url": "tel:+855977361585",
+      "primary": true
+    },
+    {
       "title": "Smart",
       "note": "096 828 8646",
       "icon": "phone",
@@ -2449,10 +2656,10 @@ Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static:
       "primary": true
     },
     {
-      "title": "Metfone",
-      "note": "097 736 1585",
+      "title": "Telegram",
+      "note": "096 618 8083",
       "icon": "phone",
-      "url": "tel:+855977361585",
+      "url": "tel:+855968288646",
       "primary": true
     }
   ],
@@ -2512,18 +2719,18 @@ The footer, always at the bottom of the screen, shows `© year`, the page name f
 
 Open `public/links.json` on GitHub, click the pencil icon, change it, and commit. The page updates in about a minute. This also works in the GitHub mobile app.
 
-| Field         | What it does                                                                                                                                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultLang` | `"en"`, `"km"` or `"zh"`: the language for visitors who haven't chosen one                                                                                                                                          |
-| `name`, `bio` | The heading and the line under it                                                                                                                                                                                   |
-| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                                                                                |
-| `location`    | The shop on the location card: `address`, `lat`, `lng`, `googleMapsUrl`. See [Shop location card](#shop-location-card)                                                                                              |
-| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`, `inline`, `heading`                                                                                                     |
-| `primary`     | `true` fills a link with the accent colour, as a one-line pill. Use it for the main action, or on two when both matter. Neighbouring `primary` phone rows share one block, two to a row                             |
-| `inline`      | `true` gives a row the same pill and one-line look without the fill, for a quieter button under a primary one                                                                                                       |
-| `heading`     | A small label above that row, such as "Call to order" above two phone numbers. Put it on the first row of the group                                                                                                 |
-| `socials[]`   | Cards under the links, one per account, in the same style. Needs `title` and `url` (the older name `label` also works). Optional: `icon`, `note` (a smaller second line, such as the account name)                  |
-| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `navigation`, `send`, `chevron`, `chevron-down`, `check` |
+| Field         | What it does                                                                                                                                                                                                                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultLang` | `"en"`, `"km"` or `"zh"`: the language for visitors who haven't chosen one                                                                                                                                                                                                                        |
+| `name`, `bio` | The heading and the line under it                                                                                                                                                                                                                                                                 |
+| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                                                                                                                                                              |
+| `location`    | The shop on the location card: `address`, `lat`, `lng`, `googleMapsUrl`. See [Shop location card](#shop-location-card)                                                                                                                                                                            |
+| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`, `inline`, `heading`                                                                                                                                                                                   |
+| `primary`     | `true` fills a link with the accent colour, as a one-line pill. Use it for the main action, or on two when both matter. Neighbouring `primary` phone rows (`tel:` and `https://t.me/` links) share one card: the first is the main number and dials on a tap, the others open under a "+N" button |
+| `inline`      | `true` gives a row the same pill and one-line look without the fill, for a quieter button under a primary one                                                                                                                                                                                     |
+| `heading`     | A small label above that row, such as "Call to order" above two phone numbers. Put it on the first row of the group                                                                                                                                                                               |
+| `socials[]`   | Cards under the links, one per account, in the same style. Needs `title` and `url` (the older name `label` also works). Optional: `icon`, `note` (a smaller second line, such as the account name)                                                                                                |
+| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `navigation`, `send`, `chevron`, `chevron-down`, `check`                                                                               |
 
 Allowed link types are `https:`, `http:`, `mailto:` and `tel:`; anything else is skipped. If the page shows an error after an edit, look for a missing comma or quote in `links.json`.
 
