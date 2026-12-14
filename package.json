@@ -9,6 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "pack": "repomix -o dara-birdnest.xml",
+    "pack:no-agents": "repomix -o dara-birdnest.xml --ignore \".agents/**\"",
     "codebase:map": "tsx scripts/dev/codebase-map.ts",
     "codebase:compile": "pnpm codebase:map && pnpm run pack"
   },
