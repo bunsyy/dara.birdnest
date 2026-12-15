@@ -14,7 +14,7 @@ A link-in-bio page in English, Khmer and Chinese, with a light and dark theme. I
 Needs Node 22.12 or newer and pnpm.
 
 - `pnpm dev` starts a local server that reloads as you edit.
-- `pnpm build` renders the page into `dist/client/`; `pnpm preview` serves that build.
+- `pnpm build` renders the page into `dist/client/`, with `llms.txt` beside it; `pnpm preview` serves that build.
 - `pnpm typecheck`, `pnpm test` and `pnpm format` check types, run the tests and apply Prettier.
 - Add a shadcn/ui component with `pnpm dlx shadcn@latest add <name>`. It lands in `src/components/ui/`.
 
@@ -100,6 +100,17 @@ The page opens light: cream, with teal `#114c5d` text and the gold logo. The moo
 
 Search engines and chat apps don't run scripts, so they read the title and description at the top of `src/routes/__root.tsx` (English only). To add a preview picture, put a 1200×630 image in `public/` and add `{ property: "og:image", content: "https://USERNAME.github.io/share.jpg" }` to `meta` in that file.
 
+## Search engines and AI tools
+
+The links, numbers and address from `public/links.json` are written into the prerendered HTML, so a crawler that doesn't run scripts still reads them. The build adds:
+
+- **Structured data** (schema.org `LocalBusiness`, in the page head): name, bio, phone numbers, address, coordinates and social accounts, all taken from `links.json`. Change the country code at the top of `src/features/links/seo.ts` if the shop moves.
+- **A canonical link and `og:url`**, and when the deploy workflow knows the address (`SITE_URL`, filled in from the Pages settings): `sitemap.xml`, `robots.txt` and `llms.txt` (a plain-text summary for AI tools) in `dist/client/`. A local build has no address, so it only writes `llms.txt` and `robots.txt` without a sitemap.
+
+To get listed faster, add the site in [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters), submit `sitemap.xml`, and use "Request indexing". `robots.txt` only counts at the root of a domain (`USERNAME.github.io` or a custom domain), not under `/REPO/`; without it, crawlers already treat the page as open. A Google Business Profile with the same name, phone and address is what puts a shop on Google Maps.
+
+The page has one address, in Khmer first. The English and Chinese versions are shown after the page loads, so search engines index the Khmer text.
+
 ## Custom domain (optional)
 
 Set your domain, such as `links.example.com`, under **Settings → Pages → Custom domain**, and add a DNS CNAME record pointing to `USERNAME.github.io`. Then turn on **Enforce HTTPS** in Settings → Pages.
@@ -107,7 +118,7 @@ Set your domain, such as `links.example.com`, under **Settings → Pages → Cus
 ## Limits
 
 - GitHub Pages is static, so there are no click counts. Add a privacy-friendly analytics script to `scripts` in `src/routes/__root.tsx` if you need them.
-- The page is drawn with a script, so the page shows only a short notice if JavaScript is off.
+- The links are in the prerendered HTML, so crawlers can read them, but the page is only interactive with JavaScript, and shows a short notice if it is off.
 - Fonts are Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer and Noto Sans TC (Traditional Chinese) for Chinese text, loaded from Google Fonts.
 
 Brand icons are from [Simple Icons](https://simpleicons.org) (CC0); phone, cart, location, navigation, send, chevron and check are from [Lucide](https://lucide.dev) (ISC).

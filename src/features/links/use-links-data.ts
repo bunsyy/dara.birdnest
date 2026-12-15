@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react"
 
 import type { Data } from "@/features/links/links"
+import { seed } from "@/features/links/seed"
 
-// Loads links.json once. A missing file or invalid JSON sets `failed`; valid JSON with the
+// Starts from the copy baked in at build time, so the prerendered HTML already holds the page,
+// then loads links.json once. A missing file or invalid JSON sets `failed`; valid JSON with the
 // wrong shape is caught later by the ErrorBoundary around Profile.
 export function useLinksData() {
-  const [data, setData] = useState<Data | null>(null)
+  const [data, setData] = useState<Data | null>(seed)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {

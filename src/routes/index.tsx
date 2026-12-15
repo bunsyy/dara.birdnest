@@ -31,7 +31,7 @@ function LinkPage() {
           onLang={choose}
         />
         <main id="top" className="enter mx-auto w-full max-w-95 flex-1 text-center">
-          {failed ? (
+          {failed && !data ? (
             error
           ) : (
             <ErrorBoundary fallback={error}>
