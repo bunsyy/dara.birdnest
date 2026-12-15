@@ -13,6 +13,8 @@ import { cn } from "@/lib/utils"
 // without a code change. A number that is also on Telegram (`telegram` in links.json) gets a round
 // Telegram button at the end of its row, in the same place on every row. A row that isn't
 // `primary` stays in the card but wears the card colours, like a secondary link.
+// Each part paints its own background, not the card: teal under a gold row would show through the
+// smoothed edge of the rounded corners.
 export function PhoneGroup({ lang, links }: { lang: Lang; links: VisibleLink[] }) {
   const [open, setOpen] = useState(false)
   const [main, ...more] = links
@@ -21,30 +23,33 @@ export function PhoneGroup({ lang, links }: { lang: Lang; links: VisibleLink[] }
     <Collapsible
       open={open}
       onOpenChange={setOpen}
-      className="overflow-hidden rounded-2xl bg-primary text-primary-foreground"
+      className="overflow-hidden rounded-2xl text-primary-foreground"
     >
       <NumberRow lang={lang} link={main} main />
       {more.length > 0 && (
-        <CollapsibleTrigger asChild>
-          {/* The visible words are inside the label, so the spoken name matches what is shown. */}
-          <button
-            type="button"
-            aria-label={UI[lang].moreNumbers}
-            className="flex min-h-11 w-full items-center justify-center gap-2 border-t border-primary-foreground/20 bg-primary-foreground/10 px-4 text-sm text-primary-label -outline-offset-4 outline-none hover:bg-primary-foreground/15 focus-visible:outline-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/20"
-          >
-            <span className="t">{UI[lang].otherNumbers}</span>
-            <span className="n rounded-full bg-primary-foreground/20 px-2 text-xs leading-5 font-semibold text-primary-foreground">
-              {more.length}
-            </span>
-            <BrandIcon
-              slug="chevron-down"
-              className={cn(
-                "size-4 shrink-0 transition-transform duration-300 motion-reduce:transition-none",
-                open && "rotate-180",
-              )}
-            />
-          </button>
-        </CollapsibleTrigger>
+        // The bar's tint is see-through, so the wrapper puts teal behind it.
+        <div className="bg-primary">
+          <CollapsibleTrigger asChild>
+            {/* The visible words are inside the label, so the spoken name matches what is shown. */}
+            <button
+              type="button"
+              aria-label={UI[lang].moreNumbers}
+              className="flex min-h-11 w-full items-center justify-center gap-2 border-t border-primary-foreground/20 bg-primary-foreground/10 px-4 text-sm text-primary-label -outline-offset-4 outline-none hover:bg-primary-foreground/15 focus-visible:outline-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/20"
+            >
+              <span className="t">{UI[lang].otherNumbers}</span>
+              <span className="n rounded-full bg-primary-foreground/20 px-2 text-xs leading-5 font-semibold text-primary-foreground">
+                {more.length}
+              </span>
+              <BrandIcon
+                slug="chevron-down"
+                className={cn(
+                  "size-4 shrink-0 transition-transform duration-300 motion-reduce:transition-none",
+                  open && "rotate-180",
+                )}
+              />
+            </button>
+          </CollapsibleTrigger>
+        </div>
       )}
       <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none">
         {more.map((link, i) => (
@@ -77,7 +82,7 @@ function NumberRow({
     <div
       className={cn(
         "flex items-center",
-        quiet && "bg-card text-card-foreground",
+        quiet ? "bg-card text-card-foreground" : "bg-primary",
         divider &&
           (quiet ? "border-t border-card-border" : "border-t border-primary-foreground/20"),
       )}

@@ -111,6 +111,15 @@ describe("PhoneGroup", () => {
     expect(third.className).not.toContain("bg-card")
   })
 
+  it("paints no teal under a row in the card colours", () => {
+    act(() =>
+      root.render(<PhoneGroup lang="en" links={[links[0], { ...links[1], primary: false }]} />),
+    )
+    act(() => host.querySelector("button")!.click())
+    const quiet = host.querySelectorAll("a")[1]
+    expect(quiet.parentElement!.closest(".bg-primary")).toBeNull()
+  })
+
   it("shows no toggle for a single number", () => {
     act(() => root.render(<PhoneGroup lang="en" links={links.slice(0, 1)} />))
     expect(host.querySelector("button")).toBeNull()
