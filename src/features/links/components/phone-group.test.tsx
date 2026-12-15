@@ -2,7 +2,7 @@
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { PhoneGroup } from "@/features/links/components/phone-group"
 import { UI } from "@/features/links/i18n"
@@ -46,7 +46,7 @@ describe("PhoneGroup", () => {
   it("dials the main number from its own link, apart from the toggle", () => {
     act(() => root.render(<PhoneGroup lang="en" links={links} />))
     const dial = host.querySelector("a")!
-    const toggle = host.querySelector("button")!
+    const toggle = host.querySelector<HTMLButtonElement>("button[aria-expanded]")!
     expect(dial.getAttribute("href")).toBe("tel:+855977361585")
     expect(dial.textContent).toContain("097 736 1585")
     expect(dial.contains(toggle)).toBe(false)
@@ -57,7 +57,7 @@ describe("PhoneGroup", () => {
 
   it("opens and closes the other numbers", () => {
     act(() => root.render(<PhoneGroup lang="en" links={links} />))
-    const toggle = host.querySelector("button")!
+    const toggle = host.querySelector<HTMLButtonElement>("button[aria-expanded]")!
     expect(toggle.getAttribute("aria-expanded")).toBe("false")
     expect(host.querySelectorAll("a")).toHaveLength(1)
 
@@ -85,7 +85,7 @@ describe("PhoneGroup", () => {
     expect(telegram.getAttribute("rel")).toBe("noopener noreferrer")
     expect(dial.contains(telegram)).toBe(false)
 
-    act(() => host.querySelector("button")!.click())
+    act(() => host.querySelector<HTMLButtonElement>("button[aria-expanded]")!.click())
     const hrefs = [...host.querySelectorAll("a")].map((a) => a.getAttribute("href"))
     expect(hrefs).toEqual([
       "tel:+855977361585",
@@ -98,14 +98,14 @@ describe("PhoneGroup", () => {
   it("adds no second button to a row that already opens Telegram", () => {
     const row: VisibleLink = { ...links[2], telegram: "https://t.me/+85512345678" }
     act(() => root.render(<PhoneGroup lang="en" links={[links[0], row]} />))
-    act(() => host.querySelector("button")!.click())
+    act(() => host.querySelector<HTMLButtonElement>("button[aria-expanded]")!.click())
     expect(host.querySelectorAll("a")).toHaveLength(2)
   })
 
   it("tints only a row that isn't primary", () => {
     const quiet: VisibleLink = { ...links[1], primary: false }
     act(() => root.render(<PhoneGroup lang="en" links={[links[0], quiet, links[1]]} />))
-    act(() => host.querySelector("button")!.click())
+    act(() => host.querySelector<HTMLButtonElement>("button[aria-expanded]")!.click())
     const [main, second, third] = [...host.querySelectorAll("a")].map((a) => a.parentElement!)
     expect(main.className).not.toContain("bg-primary-foreground/10")
     expect(second.className).toContain("bg-primary-foreground/10")
@@ -114,7 +114,7 @@ describe("PhoneGroup", () => {
 
   it("marks the first number as the main one, only when there are others", () => {
     act(() => root.render(<PhoneGroup lang="en" links={links} />))
-    act(() => host.querySelector("button")!.click())
+    act(() => host.querySelector<HTMLButtonElement>("button[aria-expanded]")!.click())
     const [main, second] = [...host.querySelectorAll("a")]
     expect(main.textContent).toContain(UI.en.mainNumber)
     expect(second.textContent).not.toContain(UI.en.mainNumber)
@@ -123,8 +123,29 @@ describe("PhoneGroup", () => {
     expect(host.textContent).not.toContain(UI.en.mainNumber)
   })
 
+  it("copies a number without spaces, apart from the dial link", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
+    act(() => root.render(<PhoneGroup lang="en" links={links.slice(0, 1)} />))
+    const copy = host.querySelector("button")!
+    expect(copy.getAttribute("aria-label")).toBe(`${UI.en.copy} 097 736 1585`)
+    expect(host.querySelector("a")!.contains(copy)).toBe(false)
+
+    await act(async () => copy.click())
+    expect(writeText).toHaveBeenCalledWith("0977361585")
+    expect(host.querySelector("[role=status]")!.textContent).toBe(UI.en.copied)
+  })
+
+  it("claims no copy when the browser refuses the clipboard", async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error("denied"))
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
+    act(() => root.render(<PhoneGroup lang="en" links={links.slice(0, 1)} />))
+    await act(async () => host.querySelector("button")!.click())
+    expect(host.querySelector("[role=status]")!.textContent).toBe("")
+  })
+
   it("shows no toggle for a single number", () => {
     act(() => root.render(<PhoneGroup lang="en" links={links.slice(0, 1)} />))
-    expect(host.querySelector("button")).toBeNull()
+    expect(host.querySelector<HTMLButtonElement>("button[aria-expanded]")).toBeNull()
   })
 })

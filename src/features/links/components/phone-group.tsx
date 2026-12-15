@@ -3,6 +3,7 @@ import { useState } from "react"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 
 import { BrandIcon } from "@/features/links/components/brand-icon"
+import { CopyButton } from "@/features/links/components/copy-button"
 import { UI, type Lang } from "@/features/links/i18n"
 import { linkProps, type VisibleLink } from "@/features/links/links"
 import { cn } from "@/lib/utils"
@@ -12,7 +13,8 @@ import { cn } from "@/lib/utils"
 // Under it a full-width bar, "More numbers" with a count, opens the rest (another carrier,
 // Telegram). Rows come from links.json in file order, so adding a row there updates the count
 // without a code change. A number that is also on Telegram (`telegram` in links.json) gets a
-// Telegram pill at the end of its row, in the same place on every row. A row that isn't
+// Telegram pill at the end of its row, in the same place on every row. A phone number also gets a
+// copy button, before the pill. A row that isn't
 // `primary` stays in the card on a slightly lighter teal, the same shade as the bar above it.
 export function PhoneGroup({ lang, links }: { lang: Lang; links: VisibleLink[] }) {
   const [open, setOpen] = useState(false)
@@ -56,9 +58,9 @@ export function PhoneGroup({ lang, links }: { lang: Lang; links: VisibleLink[] }
   )
 }
 
-// Two separate targets: the wide one calls (or opens whatever the row links to), the pill opens
-// Telegram. The pill is at least 44 px high, the smallest tap target the page allows. Under
-// 360 px it is only the icon, or the words would push the number onto two lines.
+// Separate targets: the wide one calls (or opens whatever the row links to), then copy, then the
+// Telegram pill. Each is at least 44 px high, the smallest tap target the page allows. Under
+// 375 px the pill is only the icon, or the words would push the number onto two lines.
 function NumberRow({
   lang,
   link,
@@ -73,6 +75,7 @@ function NumberRow({
   divider?: boolean
 }) {
   const telegram = telegramOf(link)
+  const number = numberOf(link)
   // The main number is never tinted; any other row that isn't primary is.
   const tinted = !main && !link.primary
   return (
@@ -87,7 +90,7 @@ function NumberRow({
     >
       <a
         {...linkProps(link.url)}
-        className="flex min-h-16 min-w-0 flex-1 items-center px-4 py-3.5 text-primary-foreground -outline-offset-4 outline-none hover:bg-primary-foreground/10 focus-visible:outline-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/15"
+        className="flex min-h-16 min-w-0 flex-1 items-center py-3.5 pr-1 pl-4 text-primary-foreground -outline-offset-4 outline-none hover:bg-primary-foreground/10 focus-visible:outline-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/15"
       >
         <Label
           icon={link.icon}
@@ -97,14 +100,17 @@ function NumberRow({
           badge={badge ? UI[lang].mainNumber : undefined}
         />
       </a>
+      {number && (
+        <CopyButton lang={lang} number={number} className={telegram ? "ml-1" : "mr-3 ml-1"} />
+      )}
       {telegram && (
         <a
           {...linkProps(telegram)}
           aria-label={UI[lang].telegram}
-          className="mr-3 ml-1 flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-primary-foreground/15 py-1.5 pr-4 pl-3 text-primary-foreground outline-none hover:bg-primary-foreground/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/30 max-[359px]:w-11 max-[359px]:justify-center max-[359px]:p-0"
+          className="mr-3 ml-1 flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-primary-foreground/15 py-1.5 pr-3 pl-2.5 text-primary-foreground outline-none hover:bg-primary-foreground/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/30 max-[374px]:w-11 max-[374px]:justify-center max-[374px]:p-0"
         >
           <BrandIcon slug="telegram" />
-          <span className="leading-tight max-[359px]:hidden">
+          <span className="leading-tight max-[374px]:hidden">
             <span className="t block text-xs text-primary-label">{UI[lang].message}</span>
             <span className="block text-sm font-semibold">Telegram</span>
           </span>
@@ -112,6 +118,11 @@ function NumberRow({
       )}
     </div>
   )
+}
+
+// Only a `tel:` row whose note is a number can be copied; other wording stays as it is.
+function numberOf({ url, note }: VisibleLink) {
+  return /^tel:/i.test(url) && /^\+?[\d\s-]+$/.test(note) ? note : undefined
 }
 
 // A row that already opens Telegram needs no second button for the same chat.
@@ -147,7 +158,14 @@ function Label({
         )}
       </span>
       {note && (
-        <span className={cn("n block leading-snug font-semibold", large ? "text-xl" : "text-lg")}>
+        <span
+          className={cn(
+            "n block leading-snug font-semibold",
+            large ? "text-xl" : "text-lg",
+            // A phone number reads as one piece; other wording may still wrap.
+            /^[+\d\s-]+$/.test(note) && "whitespace-nowrap",
+          )}
+        >
           {note}
         </span>
       )}

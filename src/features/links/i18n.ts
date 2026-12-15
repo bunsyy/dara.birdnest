@@ -21,6 +21,8 @@ export const UI = {
     telegram: "Message on Telegram",
     message: "Message",
     mainNumber: "Main number",
+    copy: "Copy",
+    copied: "Copied",
     locationTitle: "Shop Location",
     directions: "Directions",
     error:
@@ -37,6 +39,8 @@ export const UI = {
     telegram: "ផ្ញើសារតាម Telegram",
     message: "ផ្ញើសារ",
     mainNumber: "លេខគោល",
+    copy: "ចម្លង",
+    copied: "បានចម្លង",
     locationTitle: "ទីតាំងហាង",
     directions: "នាំផ្លូវ",
     error:
@@ -53,6 +57,8 @@ export const UI = {
     telegram: "透過 Telegram 傳訊息",
     message: "傳訊息",
     mainNumber: "主要號碼",
+    copy: "複製",
+    copied: "已複製",
     locationTitle: "店铺位置",
     directions: "导航",
     error:
