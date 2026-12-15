@@ -45,6 +45,7 @@ The content is organized as follows:
   workflows/
     deploy.yml
 public/
+  links-dep.json
   links.json
 src/
   components/
@@ -62,6 +63,7 @@ src/
         flag.tsx
         language-switcher.tsx
         link-card.tsx
+        link-list.ssr.test.tsx
         link-list.tsx
         location-card.ssr.test.tsx
         location-card.test.tsx
@@ -117,6 +119,127 @@ vitest.config.ts
 <files>
 This section contains the contents of the repository's files.
 
+<file path="src/features/links/components/link-list.ssr.test.tsx">
+// Runs in plain Node, like the real prerender: the heading and the blocks must come out in order.
+import { renderToString } from "react-dom/server"
+
+import { describe, expect, it } from "vitest"
+
+import { LinkList } from "@/features/links/components/link-list"
+import type { VisibleLinkGroup } from "@/features/links/links"
+
+const phone = (url: string, note: string) => ({ url, title: "Smart", note, primary: true })
+
+describe("LinkList on the server", () => {
+  it("shows a group's heading once, above the group, and none for a group without one", () => {
+    const groups: VisibleLinkGroup[] = [
+      {
+        heading: "Call to order",
+        links: [phone("tel:+85512", "012 111 111"), phone("tel:+85513", "013 222 222")],
+      },
+      { links: [{ url: "https://a.example", title: "Website", note: "" }] },
+    ]
+    const html = renderToString(<LinkList lang="en" groups={groups} />)
+    expect(html.match(/<h2/g)).toHaveLength(1)
+    expect(html.indexOf("Call to order")).toBeLessThan(html.indexOf("012 111 111"))
+    expect(html.indexOf("012 111 111")).toBeLessThan(html.indexOf("Website"))
+    // Both numbers sit in the one card, so there is a single toggle.
+    expect(html.match(/aria-expanded/g)).toHaveLength(1)
+  })
+
+  it("keeps a number that isn't primary in the card of the one before it", () => {
+    const groups: VisibleLinkGroup[] = [
+      {
+        links: [
+          phone("tel:+85512", "012 111 111"),
+          { ...phone("tel:+85513", "013 222 222"), primary: false },
+        ],
+      },
+    ]
+    const html = renderToString(<LinkList lang="en" groups={groups} />)
+    expect(html.match(/aria-expanded/g)).toHaveLength(1)
+    expect(html.match(/<li/g)).toHaveLength(1)
+  })
+})
+</file>
+
+<file path="public/links-dep.json">
+{
+  "defaultLang": "km",
+  "name": {
+    "en": "Dara Bird's Nest",
+    "zh": "Dara 燕窩",
+    "km": "តារា ទឹកត្រចៀកកាំធម្មជាតិ"
+  },
+  "bio": {
+    "en": "Bird's nest and natural swiftlet saliva, freshly steamed.\nNo preservatives. Made fresh as soon as you order.",
+    "zh": "臻選天然燕窩，匠心鮮燉。\n不添加防腐劑，每份下單後新鮮燉製。",
+    "km": "មានលក់សំបុកត្រចៀកកាំ\nនិងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ\nមិនមានដាក់សារធាតុរក្សាទុក\nកម្មង់ភ្លាម ធ្វើភ្លាមជូន"
+  },
+  "avatar": "swiftlet-nest-logo.svg",
+  "location": {
+    "address": {
+      "en": "St. P11, Chbar Ampov, Phnom Penh",
+      "km": "St. P11, Chbar Ampov, Phnom Penh",
+      "zh": "St. P11, Chbar Ampov, Phnom Penh"
+    },
+    "lat": 11.5285,
+    "lng": 104.958556,
+    "googleMapsUrl": "https://www.google.com/maps?q=11.5285,104.958556"
+  },
+  "links": [
+    {
+      "heading": { "en": "Call to Order", "km": "ទូរស័ព្ទកម្មង់", "zh": "電話訂購" },
+      "title": "Metfone",
+      "note": "097 736 1585",
+      "icon": "phone",
+      "url": "tel:+855977361585",
+      "telegram": "+855977361585",
+      "primary": true
+    },
+    {
+      "title": "Smart",
+      "note": "096 828 8646",
+      "icon": "phone",
+      "url": "tel:+855968288646",
+      "primary": true
+    },
+    {
+      "title": "Smart",
+      "note": "096 618 8083",
+      "icon": "phone",
+      "url": "tel:+855966188083",
+      "telegram": "+855966188083",
+      "primary": true
+    }
+  ],
+  "socials": [
+    {
+      "title": {
+        "en": "Facebook Page",
+        "km": "ទំព័រ Facebook",
+        "zh": "Facebook 官方專頁"
+      },
+      "note": "@dara.birdnest",
+      "icon": "facebook",
+      "url": "https://www.facebook.com/dara.birdnest"
+    },
+    {
+      "title": "Instagram",
+      "note": "@dara.birdnest",
+      "icon": "instagram",
+      "url": "https://www.instagram.com/dara.birdnest"
+    },
+    {
+      "title": "TikTok",
+      "note": "@dara.birdnest",
+      "icon": "tiktok",
+      "url": "https://www.tiktok.com/@dara.birdnest"
+    }
+  ]
+}
+</file>
+
 <file path="src/components/ui/collapsible.tsx">
 "use client"
 
@@ -137,119 +260,6 @@ function CollapsibleContent(props: React.ComponentProps<typeof CollapsiblePrimit
 }
 
 export { Collapsible, CollapsibleContent, CollapsibleTrigger }
-</file>
-
-<file path="src/features/links/components/phone-group.ssr.test.tsx">
-// Runs in plain Node, where there is no `window`: the card must prerender closed.
-import { renderToString } from "react-dom/server"
-
-import { describe, expect, it } from "vitest"
-
-import { PhoneGroup } from "@/features/links/components/phone-group"
-import { UI } from "@/features/links/i18n"
-
-const links = [
-  {
-    url: "tel:+855977361585",
-    title: "Metfone",
-    note: "097 736 1585",
-    icon: "phone",
-    primary: true,
-  },
-  { url: "tel:+855968288646", title: "Smart", note: "096 828 8646", icon: "phone", primary: true },
-]
-
-describe("PhoneGroup on the server", () => {
-  it("renders closed in each language, with a translated toggle label", () => {
-    for (const lang of ["km", "en", "zh"] as const) {
-      const html = renderToString(<PhoneGroup lang={lang} links={links} />)
-      expect(html).toContain('aria-expanded="false"')
-      expect(html).toContain(`aria-label="${UI[lang].moreNumbers}"`)
-      expect(html).toContain("097 736 1585")
-      expect(html).not.toContain("096 828 8646")
-    }
-  })
-})
-</file>
-
-<file path="src/features/links/components/phone-group.test.tsx">
-// @vitest-environment jsdom
-import { act } from "react"
-import { createRoot, type Root } from "react-dom/client"
-
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
-
-import { PhoneGroup } from "@/features/links/components/phone-group"
-import { UI } from "@/features/links/i18n"
-import type { VisibleLink } from "@/features/links/links"
-
-;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-
-const links: VisibleLink[] = [
-  {
-    url: "tel:+855977361585",
-    title: "Metfone",
-    note: "097 736 1585",
-    icon: "phone",
-    primary: true,
-  },
-  { url: "tel:+855968288646", title: "Smart", note: "096 828 8646", icon: "phone", primary: true },
-  {
-    url: "https://t.me/+85512345678",
-    title: "Telegram",
-    note: "012 345 678",
-    icon: "send",
-    primary: true,
-  },
-]
-
-let host: HTMLDivElement
-let root: Root
-
-beforeEach(() => {
-  host = document.createElement("div")
-  document.body.append(host)
-  root = createRoot(host)
-})
-
-afterEach(() => {
-  act(() => root.unmount())
-  host.remove()
-})
-
-describe("PhoneGroup", () => {
-  it("dials the main number from its own link, apart from the toggle", () => {
-    act(() => root.render(<PhoneGroup lang="en" links={links} />))
-    const dial = host.querySelector("a")!
-    const toggle = host.querySelector("button")!
-    expect(dial.getAttribute("href")).toBe("tel:+855977361585")
-    expect(dial.textContent).toContain("097 736 1585")
-    expect(dial.contains(toggle)).toBe(false)
-    expect(toggle.textContent).toContain("+2")
-    expect(toggle.getAttribute("aria-label")).toBe(UI.en.moreNumbers)
-  })
-
-  it("opens and closes the other numbers", () => {
-    act(() => root.render(<PhoneGroup lang="en" links={links} />))
-    const toggle = host.querySelector("button")!
-    expect(toggle.getAttribute("aria-expanded")).toBe("false")
-    expect(host.querySelectorAll("a")).toHaveLength(1)
-
-    act(() => toggle.click())
-    expect(toggle.getAttribute("aria-expanded")).toBe("true")
-    expect(toggle.textContent).not.toContain("+2")
-    const hrefs = [...host.querySelectorAll("a")].map((a) => a.getAttribute("href"))
-    expect(hrefs).toEqual(["tel:+855977361585", "tel:+855968288646", "https://t.me/+85512345678"])
-    const telegram = host.querySelectorAll("a")[2]
-    expect(telegram.getAttribute("target")).toBe("_blank")
-    expect(telegram.getAttribute("rel")).toBe("noopener noreferrer")
-  })
-
-  it("shows no toggle for a single number", () => {
-    act(() => root.render(<PhoneGroup lang="en" links={links.slice(0, 1)} />))
-    expect(host.querySelector("button")).toBeNull()
-  })
-})
 </file>
 
 <file path="src/components/ui/dropdown-menu.tsx">
@@ -449,183 +459,37 @@ export function Flag({ lang, className }: { lang: Lang; className?: string }) {
 }
 </file>
 
-<file path="src/features/links/components/location-card.ssr.test.tsx">
-// Runs in plain Node, where there is no `window`: if the card touched it, this would throw.
+<file path="src/features/links/components/phone-group.ssr.test.tsx">
+// Runs in plain Node, where there is no `window`: the card must prerender closed.
 import { renderToString } from "react-dom/server"
 
 import { describe, expect, it } from "vitest"
 
-import { LocationCard } from "@/features/links/components/location-card"
+import { PhoneGroup } from "@/features/links/components/phone-group"
 import { UI } from "@/features/links/i18n"
-import { SHOP_LOCATION } from "@/features/links/location"
 
-describe("LocationCard on the server", () => {
-  it("renders closed, in each language, without a map request", () => {
+const links = [
+  {
+    url: "tel:+855977361585",
+    title: "Metfone",
+    note: "097 736 1585",
+    icon: "phone",
+    primary: true,
+  },
+  { url: "tel:+855968288646", title: "Smart", note: "096 828 8646", icon: "phone", primary: true },
+]
+
+describe("PhoneGroup on the server", () => {
+  it("renders closed in each language, with a translated toggle label", () => {
     for (const lang of ["km", "en", "zh"] as const) {
-      const html = renderToString(<LocationCard lang={lang} />)
-      expect(html).toContain(UI[lang].locationTitle)
-      expect(html).toContain(UI[lang].locationAddress)
+      const html = renderToString(<PhoneGroup lang={lang} links={links} />)
       expect(html).toContain('aria-expanded="false"')
-      expect(html).not.toContain("<iframe")
+      expect(html).toContain(`aria-label="${UI[lang].moreNumbers}"`)
+      expect(html).toContain("097 736 1585")
+      expect(html).not.toContain("096 828 8646")
     }
   })
-
-  it("opens Directions in a new tab, safely", () => {
-    const html = renderToString(<LocationCard lang="en" />)
-    expect(html).toContain(`href="${SHOP_LOCATION.googleMapsUrl}"`)
-    expect(html).toContain('target="_blank"')
-    expect(html).toContain('rel="noopener noreferrer"')
-  })
 })
-</file>
-
-<file path="src/features/links/components/location-card.test.tsx">
-// @vitest-environment jsdom
-import { act } from "react"
-import { createRoot, type Root } from "react-dom/client"
-
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
-
-import { LocationCard } from "@/features/links/components/location-card"
-import type { Lang } from "@/features/links/i18n"
-import { mapEmbedUrl } from "@/features/links/location"
-
-;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-
-let host: HTMLDivElement
-let root: Root
-
-const show = (lang: Lang) => act(() => root.render(<LocationCard lang={lang} />))
-const toggle = () => act(() => host.querySelector("button")!.click())
-const iframe = () => host.querySelector("iframe")
-
-beforeEach(() => {
-  host = document.createElement("div")
-  document.body.append(host)
-  root = createRoot(host)
-})
-
-afterEach(() => {
-  act(() => root.unmount())
-  host.remove()
-})
-
-describe("LocationCard", () => {
-  it("loads the map on the first open and keeps it when closed", () => {
-    show("en")
-    const button = host.querySelector("button")!
-    expect(iframe()).toBeNull()
-    expect(button.getAttribute("aria-expanded")).toBe("false")
-
-    toggle()
-    expect(button.getAttribute("aria-expanded")).toBe("true")
-    const map = iframe()!
-    expect(map.getAttribute("src")).toBe(mapEmbedUrl("en"))
-
-    toggle()
-    expect(button.getAttribute("aria-expanded")).toBe("false")
-    expect(iframe()).toBe(map)
-  })
-
-  it("keeps the closed panel out of reach of the keyboard and screen readers", () => {
-    show("en")
-    const panel = host.querySelector<HTMLElement>("[role=region]")!
-    expect(panel.hasAttribute("inert")).toBe(true)
-    toggle()
-    expect(panel.hasAttribute("inert")).toBe(false)
-    expect(host.querySelector("button")!.getAttribute("aria-controls")).toBe(panel.id)
-  })
-
-  it("follows the language once open", () => {
-    show("km")
-    toggle()
-    expect(iframe()!.getAttribute("src")).toContain("&hl=km&")
-    show("zh")
-    expect(iframe()!.getAttribute("src")).toContain("&hl=zh-CN&")
-  })
-})
-</file>
-
-<file path="src/features/links/components/phone-group.tsx">
-import { useState } from "react"
-
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-
-import { BrandIcon } from "@/features/links/components/brand-icon"
-import { UI, type Lang } from "@/features/links/i18n"
-import { linkProps, type VisibleLink } from "@/features/links/links"
-import { cn } from "@/lib/utils"
-
-// One teal card for all the ways to order. The first row is the main number and dials on a tap;
-// the rest (another carrier, Telegram) fold under a small "+N" button. Rows come from links.json
-// in file order, so adding a row there updates the "+N" without a code change.
-export function PhoneGroup({ lang, links }: { lang: Lang; links: VisibleLink[] }) {
-  const [open, setOpen] = useState(false)
-  const [main, ...more] = links
-
-  // The dividers use the text colour at low opacity, so they show on both the teal and the gold.
-  const row =
-    "flex min-h-16 items-center px-4 py-3.5 text-primary-foreground outline-none -outline-offset-4 hover:bg-primary-foreground/10 active:bg-primary-foreground/15 focus-visible:outline-2 focus-visible:outline-primary-foreground"
-
-  return (
-    <Collapsible
-      open={open}
-      onOpenChange={setOpen}
-      className="overflow-hidden rounded-2xl bg-primary text-primary-foreground"
-    >
-      <div className="flex items-stretch">
-        {/* Two separate targets: the left one calls, the right one only opens the list. */}
-        <a {...linkProps(main.url)} className={cn(row, "min-w-0 flex-1")}>
-          <Label icon={main.icon} title={main.title} note={main.note} />
-        </a>
-        {more.length > 0 && (
-          <CollapsibleTrigger asChild>
-            <button
-              type="button"
-              aria-label={UI[lang].moreNumbers}
-              className="flex min-w-[4.5rem] shrink-0 items-center justify-center gap-1.5 border-l border-primary-foreground/25 px-4 text-primary-foreground -outline-offset-4 outline-none hover:bg-primary-foreground/10 focus-visible:outline-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/15"
-            >
-              {/* The count is hidden while open: only the upward chevron is left. */}
-              {!open && <span className="n text-sm font-semibold">+{more.length}</span>}
-              <BrandIcon
-                slug="chevron-down"
-                className={cn(
-                  "size-4 shrink-0 transition-transform duration-300 motion-reduce:transition-none",
-                  open && "rotate-180",
-                )}
-              />
-            </button>
-          </CollapsibleTrigger>
-        )}
-      </div>
-      <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none">
-        {more.map(({ url, title, note, icon }, i) => (
-          <a
-            key={i}
-            {...linkProps(url)}
-            className={cn(row, "border-t border-primary-foreground/20")}
-          >
-            <Label icon={icon} title={title} note={note} />
-          </a>
-        ))}
-      </CollapsibleContent>
-    </Collapsible>
-  )
-}
-
-// Every row reads the same way: icon and carrier on one line, the number under them, both
-// starting at the card's left padding, so the rows line up down the card.
-function Label({ icon, title, note }: { icon?: string; title: string; note: string }) {
-  return (
-    <span className="min-w-0">
-      <span className="flex items-center gap-1.5 text-primary-label">
-        <BrandIcon slug={icon} className="size-3.5 shrink-0" />
-        <span className="t text-sm leading-snug">{title}</span>
-      </span>
-      {note && <span className="n block text-lg leading-snug font-semibold">{note}</span>}
-    </span>
-  )
-}
 </file>
 
 <file path="src/features/links/components/theme-toggle.tsx">
@@ -671,38 +535,6 @@ import type { CSSProperties } from "react"
 
 // Delay step for the entrance animation in styles.css.
 export const step = (i: number) => ({ "--i": Math.min(i, 6) }) as CSSProperties
-</file>
-
-<file path="src/features/links/location.test.ts">
-// @vitest-environment jsdom
-import { describe, expect, it } from "vitest"
-
-import { safe } from "@/features/links/links"
-import { SHOP_LOCATION, mapEmbedUrl } from "@/features/links/location"
-
-describe("mapEmbedUrl", () => {
-  const { lat, lng } = SHOP_LOCATION
-
-  it("uses the page language for the map, with Chinese as zh-CN", () => {
-    expect(mapEmbedUrl("en")).toBe(
-      `https://maps.google.com/maps?q=${lat},${lng}&hl=en&z=16&output=embed`,
-    )
-    expect(mapEmbedUrl("km")).toContain("&hl=km&")
-    expect(mapEmbedUrl("zh")).toContain("&hl=zh-CN&")
-  })
-
-  it("takes the position from the place it is given", () => {
-    expect(mapEmbedUrl("en", { lat: 1, lng: 2, googleMapsUrl: "https://a.example" })).toContain(
-      "?q=1,2&",
-    )
-  })
-})
-
-describe("SHOP_LOCATION", () => {
-  it("has a directions link that links.ts allows", () => {
-    expect(safe(SHOP_LOCATION.googleMapsUrl)).toBe(SHOP_LOCATION.googleMapsUrl)
-  })
-})
 </file>
 
 <file path="src/features/links/location.ts">
@@ -1124,6 +956,117 @@ export function BrandIcon({ slug, className }: { slug?: string; className?: stri
 }
 </file>
 
+<file path="src/features/links/components/location-card.ssr.test.tsx">
+// Runs in plain Node, where there is no `window`: if the card touched it, this would throw.
+import { renderToString } from "react-dom/server"
+
+import { describe, expect, it } from "vitest"
+
+import { LocationCard } from "@/features/links/components/location-card"
+import { UI } from "@/features/links/i18n"
+import type { Place } from "@/features/links/location"
+
+const place: Place = {
+  address: "Street 11",
+  lat: 11.5285,
+  lng: 104.958556,
+  googleMapsUrl: "https://maps.example/dir",
+}
+
+describe("LocationCard on the server", () => {
+  it("renders closed, in each language, without a map request", () => {
+    for (const lang of ["km", "en", "zh"] as const) {
+      const html = renderToString(<LocationCard lang={lang} place={place} />)
+      expect(html).toContain(UI[lang].locationTitle)
+      expect(html).toContain(place.address)
+      expect(html).toContain('aria-expanded="false"')
+      expect(html).not.toContain("<iframe")
+    }
+  })
+
+  it("opens Directions in a new tab, safely", () => {
+    const html = renderToString(<LocationCard lang="en" place={place} />)
+    expect(html).toContain(`href="${place.googleMapsUrl}"`)
+    expect(html).toContain('target="_blank"')
+    expect(html).toContain('rel="noopener noreferrer"')
+  })
+})
+</file>
+
+<file path="src/features/links/components/location-card.test.tsx">
+// @vitest-environment jsdom
+import { act } from "react"
+import { createRoot, type Root } from "react-dom/client"
+
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
+
+import { LocationCard } from "@/features/links/components/location-card"
+import type { Lang } from "@/features/links/i18n"
+import { mapEmbedUrl, type Place } from "@/features/links/location"
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+const place: Place = {
+  address: "Street 11",
+  lat: 11.5285,
+  lng: 104.958556,
+  googleMapsUrl: "https://maps.example/dir",
+}
+
+let host: HTMLDivElement
+let root: Root
+
+const show = (lang: Lang) => act(() => root.render(<LocationCard lang={lang} place={place} />))
+const toggle = () => act(() => host.querySelector("button")!.click())
+const iframe = () => host.querySelector("iframe")
+
+beforeEach(() => {
+  host = document.createElement("div")
+  document.body.append(host)
+  root = createRoot(host)
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  host.remove()
+})
+
+describe("LocationCard", () => {
+  it("loads the map on the first open and keeps it when closed", () => {
+    show("en")
+    const button = host.querySelector("button")!
+    expect(iframe()).toBeNull()
+    expect(button.getAttribute("aria-expanded")).toBe("false")
+
+    toggle()
+    expect(button.getAttribute("aria-expanded")).toBe("true")
+    const map = iframe()!
+    expect(map.getAttribute("src")).toBe(mapEmbedUrl("en", place))
+
+    toggle()
+    expect(button.getAttribute("aria-expanded")).toBe("false")
+    expect(iframe()).toBe(map)
+  })
+
+  it("keeps the closed panel out of reach of the keyboard and screen readers", () => {
+    show("en")
+    const panel = host.querySelector<HTMLElement>("[role=region]")!
+    expect(panel.hasAttribute("inert")).toBe(true)
+    toggle()
+    expect(panel.hasAttribute("inert")).toBe(false)
+    expect(host.querySelector("button")!.getAttribute("aria-controls")).toBe(panel.id)
+  })
+
+  it("follows the language once open", () => {
+    show("km")
+    toggle()
+    expect(iframe()!.getAttribute("src")).toContain("&hl=km&")
+    show("zh")
+    expect(iframe()!.getAttribute("src")).toContain("&hl=zh-CN&")
+  })
+})
+</file>
+
 <file path="src/features/links/components/location-card.tsx">
 import { useEffect, useId, useRef, useState } from "react"
 
@@ -1239,6 +1182,127 @@ export function LocationCard({ lang, place }: { lang: Lang; place: Place }) {
 }
 </file>
 
+<file path="src/features/links/components/phone-group.test.tsx">
+// @vitest-environment jsdom
+import { act } from "react"
+import { createRoot, type Root } from "react-dom/client"
+
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
+
+import { PhoneGroup } from "@/features/links/components/phone-group"
+import { UI } from "@/features/links/i18n"
+import type { VisibleLink } from "@/features/links/links"
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+const links: VisibleLink[] = [
+  {
+    url: "tel:+855977361585",
+    title: "Metfone",
+    note: "097 736 1585",
+    icon: "phone",
+    primary: true,
+  },
+  { url: "tel:+855968288646", title: "Smart", note: "096 828 8646", icon: "phone", primary: true },
+  {
+    url: "https://t.me/+85512345678",
+    title: "Telegram",
+    note: "012 345 678",
+    icon: "send",
+    primary: true,
+  },
+]
+
+let host: HTMLDivElement
+let root: Root
+
+beforeEach(() => {
+  host = document.createElement("div")
+  document.body.append(host)
+  root = createRoot(host)
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  host.remove()
+})
+
+describe("PhoneGroup", () => {
+  it("dials the main number from its own link, apart from the toggle", () => {
+    act(() => root.render(<PhoneGroup lang="en" links={links} />))
+    const dial = host.querySelector("a")!
+    const toggle = host.querySelector("button")!
+    expect(dial.getAttribute("href")).toBe("tel:+855977361585")
+    expect(dial.textContent).toContain("097 736 1585")
+    expect(dial.contains(toggle)).toBe(false)
+    expect(toggle.textContent).toContain(UI.en.otherNumbers)
+    expect(toggle.textContent).toContain("2")
+    expect(toggle.getAttribute("aria-label")).toBe(UI.en.moreNumbers)
+  })
+
+  it("opens and closes the other numbers", () => {
+    act(() => root.render(<PhoneGroup lang="en" links={links} />))
+    const toggle = host.querySelector("button")!
+    expect(toggle.getAttribute("aria-expanded")).toBe("false")
+    expect(host.querySelectorAll("a")).toHaveLength(1)
+
+    act(() => toggle.click())
+    expect(toggle.getAttribute("aria-expanded")).toBe("true")
+    const hrefs = [...host.querySelectorAll("a")].map((a) => a.getAttribute("href"))
+    expect(hrefs).toEqual(["tel:+855977361585", "tel:+855968288646", "https://t.me/+85512345678"])
+    const telegram = host.querySelectorAll("a")[2]
+    expect(telegram.getAttribute("target")).toBe("_blank")
+    expect(telegram.getAttribute("rel")).toBe("noopener noreferrer")
+  })
+
+  it("adds a Telegram button beside a number that has Telegram, apart from the dial link", () => {
+    const withTelegram: VisibleLink[] = [
+      { ...links[0], telegram: "https://t.me/+855977361585" },
+      { ...links[1], telegram: "https://t.me/+855968288646" },
+    ]
+    act(() => root.render(<PhoneGroup lang="en" links={withTelegram} />))
+    const [dial, telegram] = [...host.querySelectorAll("a")]
+    expect(dial.getAttribute("href")).toBe("tel:+855977361585")
+    expect(telegram.getAttribute("href")).toBe("https://t.me/+855977361585")
+    expect(telegram.getAttribute("aria-label")).toBe(UI.en.telegram)
+    expect(telegram.getAttribute("target")).toBe("_blank")
+    expect(telegram.getAttribute("rel")).toBe("noopener noreferrer")
+    expect(dial.contains(telegram)).toBe(false)
+
+    act(() => host.querySelector("button")!.click())
+    const hrefs = [...host.querySelectorAll("a")].map((a) => a.getAttribute("href"))
+    expect(hrefs).toEqual([
+      "tel:+855977361585",
+      "https://t.me/+855977361585",
+      "tel:+855968288646",
+      "https://t.me/+855968288646",
+    ])
+  })
+
+  it("adds no second button to a row that already opens Telegram", () => {
+    const row: VisibleLink = { ...links[2], telegram: "https://t.me/+85512345678" }
+    act(() => root.render(<PhoneGroup lang="en" links={[links[0], row]} />))
+    act(() => host.querySelector("button")!.click())
+    expect(host.querySelectorAll("a")).toHaveLength(2)
+  })
+
+  it("keeps a row that isn't primary in the card, in the card colours", () => {
+    const quiet: VisibleLink = { ...links[1], primary: false }
+    act(() => root.render(<PhoneGroup lang="en" links={[links[0], quiet, links[1]]} />))
+    act(() => host.querySelector("button")!.click())
+    const [main, second, third] = [...host.querySelectorAll("a")].map((a) => a.parentElement!)
+    expect(main.className).not.toContain("bg-card")
+    expect(second.className).toContain("bg-card")
+    expect(third.className).not.toContain("bg-card")
+  })
+
+  it("shows no toggle for a single number", () => {
+    act(() => root.render(<PhoneGroup lang="en" links={links.slice(0, 1)} />))
+    expect(host.querySelector("button")).toBeNull()
+  })
+})
+</file>
+
 <file path="src/features/links/components/profile-header.tsx">
 import { step } from "@/features/links/animation"
 
@@ -1268,6 +1332,48 @@ export function ProfileHeader({
     </>
   )
 }
+</file>
+
+<file path="src/features/links/location.test.ts">
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs"
+
+import { describe, expect, it } from "vitest"
+
+import { safe } from "@/features/links/links"
+import { mapEmbedUrl, visibleLocation, type Place } from "@/features/links/location"
+
+const place: Place = {
+  address: "Street 11",
+  lat: 11.5285,
+  lng: 104.958556,
+  googleMapsUrl: "https://maps.example/dir",
+}
+
+describe("mapEmbedUrl", () => {
+  const { lat, lng } = place
+
+  it("uses the page language for the map, with Chinese as zh-CN", () => {
+    expect(mapEmbedUrl("en", place)).toBe(
+      `https://maps.google.com/maps?q=${lat},${lng}&hl=en&z=16&output=embed`,
+    )
+    expect(mapEmbedUrl("km", place)).toContain("&hl=km&")
+    expect(mapEmbedUrl("zh", place)).toContain("&hl=zh-CN&")
+  })
+
+  it("takes the position from the place it is given", () => {
+    expect(mapEmbedUrl("en", { ...place, lat: 1, lng: 2 })).toContain("?q=1,2&")
+  })
+})
+
+describe("the location block in public/links.json", () => {
+  it("has a usable position and a directions link that links.ts allows", () => {
+    const data = JSON.parse(readFileSync("public/links.json", "utf8"))
+    const shop = visibleLocation(data.location, "en")
+    expect(shop).not.toBeNull()
+    expect(safe(shop!.googleMapsUrl)).toBe(shop!.googleMapsUrl)
+  })
+})
 </file>
 
 <file path="src/features/links/use-language.test.ts">
@@ -1490,34 +1596,158 @@ jobs:
       - run: echo "Deployed **v${{ github.run_number }}** (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
 </file>
 
-<file path="src/features/links/components/link-list.tsx">
-import { Fragment } from "react"
+<file path="src/features/links/components/phone-group.tsx">
+import { useState } from "react"
 
-import { step } from "@/features/links/animation"
-import { LinkCard } from "@/features/links/components/link-card"
-import { PhoneGroup } from "@/features/links/components/phone-group"
-import type { Lang } from "@/features/links/i18n"
-import { groupLinks, type VisibleLink } from "@/features/links/links"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 
-export function LinkList({ lang, links }: { lang: Lang; links: VisibleLink[] }) {
+import { BrandIcon } from "@/features/links/components/brand-icon"
+import { UI, type Lang } from "@/features/links/i18n"
+import { linkProps, type VisibleLink } from "@/features/links/links"
+import { cn } from "@/lib/utils"
+
+// One teal card for all the ways to order. The first row is the main number and dials on a tap.
+// Under it a full-width bar, "More numbers" with a count, opens the rest (another carrier,
+// Telegram). Rows come from links.json in file order, so adding a row there updates the count
+// without a code change. A number that is also on Telegram (`telegram` in links.json) gets a round
+// Telegram button at the end of its row, in the same place on every row. A row that isn't
+// `primary` stays in the card but wears the card colours, like a secondary link.
+export function PhoneGroup({ lang, links }: { lang: Lang; links: VisibleLink[] }) {
+  const [open, setOpen] = useState(false)
+  const [main, ...more] = links
+
   return (
-    <ul className="links grid gap-2">
-      {groupLinks(links).map(({ phone, links: group }, i) => {
-        const l = group[0]
-        return (
-          <Fragment key={i}>
-            {l.heading && (
-              <li style={step(i + 1)}>
-                <h2 className="text-sm text-muted-foreground">{l.heading}</h2>
-              </li>
-            )}
-            <li style={step(i + 1)}>
-              {phone ? <PhoneGroup lang={lang} links={group} /> : <LinkCard link={l} />}
-            </li>
-          </Fragment>
-        )
-      })}
-    </ul>
+    <Collapsible
+      open={open}
+      onOpenChange={setOpen}
+      className="overflow-hidden rounded-2xl bg-primary text-primary-foreground"
+    >
+      <NumberRow lang={lang} link={main} main />
+      {more.length > 0 && (
+        <CollapsibleTrigger asChild>
+          {/* The visible words are inside the label, so the spoken name matches what is shown. */}
+          <button
+            type="button"
+            aria-label={UI[lang].moreNumbers}
+            className="flex min-h-11 w-full items-center justify-center gap-2 border-t border-primary-foreground/20 bg-primary-foreground/10 px-4 text-sm text-primary-label -outline-offset-4 outline-none hover:bg-primary-foreground/15 focus-visible:outline-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/20"
+          >
+            <span className="t">{UI[lang].otherNumbers}</span>
+            <span className="n rounded-full bg-primary-foreground/20 px-2 text-xs leading-5 font-semibold text-primary-foreground">
+              {more.length}
+            </span>
+            <BrandIcon
+              slug="chevron-down"
+              className={cn(
+                "size-4 shrink-0 transition-transform duration-300 motion-reduce:transition-none",
+                open && "rotate-180",
+              )}
+            />
+          </button>
+        </CollapsibleTrigger>
+      )}
+      <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none">
+        {more.map((link, i) => (
+          <NumberRow key={i} lang={lang} link={link} divider />
+        ))}
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+// Two separate targets: the wide one calls (or opens whatever the row links to), the round one
+// opens Telegram. The round button is 44 px, the smallest tap target the page allows.
+function NumberRow({
+  lang,
+  link,
+  main,
+  divider,
+}: {
+  lang: Lang
+  link: VisibleLink
+  main?: boolean
+  divider?: boolean
+}) {
+  const telegram = telegramOf(link)
+  // The main number is always teal; any other row that isn't primary is quiet.
+  const quiet = !main && !link.primary
+  return (
+    // The teal dividers use the text colour at low opacity, so they show on both the teal and the
+    // gold.
+    <div
+      className={cn(
+        "flex items-center",
+        quiet && "bg-card text-card-foreground",
+        divider &&
+          (quiet ? "border-t border-card-border" : "border-t border-primary-foreground/20"),
+      )}
+    >
+      <a
+        {...linkProps(link.url)}
+        className={cn(
+          "flex min-h-16 min-w-0 flex-1 items-center px-4 py-3.5 -outline-offset-4 outline-none focus-visible:outline-2",
+          quiet
+            ? "text-card-foreground hover:bg-card-hover focus-visible:outline-foreground active:bg-card-hover"
+            : "text-primary-foreground hover:bg-primary-foreground/10 focus-visible:outline-primary-foreground active:bg-primary-foreground/15",
+        )}
+      >
+        <Label icon={link.icon} title={link.title} note={link.note} large={main} quiet={quiet} />
+      </a>
+      {telegram && (
+        <a
+          {...linkProps(telegram)}
+          aria-label={UI[lang].telegram}
+          className={cn(
+            "mr-3 ml-1 flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2",
+            quiet
+              ? "bg-foreground/10 text-card-foreground hover:bg-foreground/15 focus-visible:outline-foreground active:bg-foreground/20"
+              : "bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/25 focus-visible:outline-primary-foreground active:bg-primary-foreground/30",
+          )}
+        >
+          <BrandIcon slug="telegram" />
+        </a>
+      )}
+    </div>
+  )
+}
+
+// A row that already opens Telegram needs no second button for the same chat.
+function telegramOf({ url, telegram }: VisibleLink) {
+  return telegram && !/^https:\/\/t\.me\//i.test(url) ? telegram : undefined
+}
+
+// Every row reads the same way: icon and carrier on one line, the number under them, both
+// starting at the card's left padding, so the rows line up down the card. The main number is set
+// a size larger.
+function Label({
+  icon,
+  title,
+  note,
+  large,
+  quiet,
+}: {
+  icon?: string
+  title: string
+  note: string
+  large?: boolean
+  quiet?: boolean
+}) {
+  return (
+    <span className="min-w-0">
+      <span
+        className={cn(
+          "flex items-center gap-1.5",
+          quiet ? "text-muted-foreground" : "text-primary-label",
+        )}
+      >
+        <BrandIcon slug={icon} className="size-3.5 shrink-0" />
+        <span className="t text-sm leading-snug">{title}</span>
+      </span>
+      {note && (
+        <span className={cn("n block leading-snug font-semibold", large ? "text-xl" : "text-lg")}>
+          {note}
+        </span>
+      )}
+    </span>
   )
 }
 </file>
@@ -1765,6 +1995,43 @@ export function LinkCard({ link, chevron }: { link: VisibleLink; chevron?: boole
 }
 </file>
 
+<file path="src/features/links/components/link-list.tsx">
+import { Fragment } from "react"
+
+import { step } from "@/features/links/animation"
+import { LinkCard } from "@/features/links/components/link-card"
+import { PhoneGroup } from "@/features/links/components/phone-group"
+import type { Lang } from "@/features/links/i18n"
+import { blockLinks, type VisibleLinkGroup } from "@/features/links/links"
+
+export function LinkList({ lang, groups }: { lang: Lang; groups: VisibleLinkGroup[] }) {
+  // One flat list of blocks, so the entrance animation steps down the page across groups. A
+  // group's heading rides on its first block.
+  const blocks = groups.flatMap(({ heading, links }) =>
+    blockLinks(links).map((block, n) => ({ ...block, heading: n === 0 ? heading : undefined })),
+  )
+  return (
+    <ul className="links grid gap-2">
+      {blocks.map(({ phone, links: group, heading }, i) => {
+        const l = group[0]
+        return (
+          <Fragment key={i}>
+            {heading && (
+              <li style={step(i + 1)}>
+                <h2 className="text-sm text-muted-foreground">{heading}</h2>
+              </li>
+            )}
+            <li style={step(i + 1)}>
+              {phone ? <PhoneGroup lang={lang} links={group} /> : <LinkCard link={l} />}
+            </li>
+          </Fragment>
+        )
+      })}
+    </ul>
+  )
+}
+</file>
+
 <file path="src/features/links/components/social-list.tsx">
 import type { CSSProperties, ReactNode } from "react"
 
@@ -1918,107 +2185,6 @@ export function TopBar({
 }
 </file>
 
-<file path="src/features/links/components/profile.tsx">
-import { step } from "@/features/links/animation"
-import { LinkList } from "@/features/links/components/link-list"
-import { LocationCard } from "@/features/links/components/location-card"
-import { ProfileHeader } from "@/features/links/components/profile-header"
-import { SocialList } from "@/features/links/components/social-list"
-import { tr, type Lang } from "@/features/links/i18n"
-import { visibleLinks, visibleSocials, type Data } from "@/features/links/links"
-import { visibleLocation } from "@/features/links/location"
-import { useDocumentMeta } from "@/features/links/use-document-meta"
-
-export function Profile({ data, lang }: { data: Data; lang: Lang }) {
-  const name = tr(data.name, lang) || "Links"
-  const bio = tr(data.bio, lang)
-  useDocumentMeta(name, bio)
-
-  // Filtered here, inside the error boundary, so a wrong shape shows the error message.
-  const links = visibleLinks(data.links, lang)
-  const socials = visibleSocials(data.socials, lang)
-
-  const place = visibleLocation(data.location, lang)
-
-  return (
-    <>
-      <ProfileHeader avatar={data.avatar} name={name} bio={bio} />
-      <LinkList lang={lang} links={links} />
-      <SocialList socials={socials} style={step(links.length + 1)}>
-        {place && <LocationCard lang={lang} place={place} />}
-      </SocialList>
-    </>
-  )
-}
-</file>
-
-<file path="src/features/links/i18n.ts">
-// The languages in the switcher, in the order shown. `name` is written in the language itself,
-// so a visitor can find theirs even when the page is in one they can't read. `tag` is the HTML
-// lang value: zh-Hant (Traditional) makes the browser pick Traditional glyphs for Chinese.
-export const LANGS = [
-  { code: "km", name: "ខ្មែរ", tag: "km" },
-  { code: "en", name: "English", tag: "en" },
-  { code: "zh", name: "中文", tag: "zh-Hant" },
-] as const
-
-export type Lang = (typeof LANGS)[number]["code"]
-
-export const UI = {
-  en: {
-    skip: "Skip to links",
-    language: "Language",
-    rights: "All rights reserved.",
-    toDark: "Switch to dark mode",
-    toLight: "Switch to light mode",
-    moreNumbers: "Show more numbers",
-    locationTitle: "Shop Location",
-    directions: "Directions",
-    error:
-      "Couldn’t load links.json. Check that the file exists and is valid JSON. If you opened this file from your computer, view it through GitHub Pages or a local server instead.",
-  },
-  km: {
-    skip: "រំលងទៅតំណភ្ជាប់",
-    language: "ភាសា",
-    rights: "រក្សាសិទ្ធិគ្រប់យ៉ាង។",
-    toDark: "ប្ដូរទៅរបៀបងងឹត",
-    toLight: "ប្ដូរទៅរបៀបភ្លឺ",
-    moreNumbers: "បង្ហាញលេខផ្សេងទៀត",
-    locationTitle: "ទីតាំងហាង",
-    directions: "នាំផ្លូវ",
-    error:
-      "មិនអាចផ្ទុក links.json បានទេ។ សូមពិនិត្យថាឯកសារមាន ហើយជា JSON ត្រឹមត្រូវ។ បើអ្នកបើកឯកសារនេះពីកុំព្យូទ័រ សូមបើកតាមរយៈ GitHub Pages ឬម៉ាស៊ីនមេក្នុងតំបន់វិញ។",
-  },
-  zh: {
-    skip: "跳到連結",
-    language: "語言",
-    rights: "版權所有。",
-    toDark: "切換到深色模式",
-    toLight: "切換到淺色模式",
-    moreNumbers: "顯示更多號碼",
-    locationTitle: "店铺位置",
-    directions: "导航",
-    error:
-      "無法載入 links.json。請檢查檔案是否存在，並且是有效的 JSON。如果您是從電腦上直接開啟此檔案，請改用 GitHub Pages 或本機伺服器檢視。",
-  },
-} as const
-
-// Any text in links.json can be a string or {"en": "...", "km": "...", "zh": "..."}.
-export type Text = string | Partial<Record<Lang, string>>
-
-export function tr(v: Text | null | undefined, lang: Lang): string {
-  if (v == null) return ""
-  if (typeof v === "string") return v
-  return v[lang] || v.en || v.km || v.zh || ""
-}
-
-export const langTag = (lang: Lang) => LANGS.find((l) => l.code === lang)?.tag ?? lang
-
-export function isLang(v: unknown): v is Lang {
-  return LANGS.some((l) => l.code === v)
-}
-</file>
-
 <file path="src/features/links/icons.ts">
 // Brand marks are filled (Simple Icons, CC0); interface icons are outlines (Lucide, ISC).
 // Both follow the text colour, so one set works on the cream and the dark theme.
@@ -2091,244 +2257,39 @@ export const ICONS: Record<string, { stroke?: boolean; path: string }> = {
 }
 </file>
 
-<file path="src/features/links/links.test.ts">
-// @vitest-environment jsdom
-import { describe, expect, it } from "vitest"
-
-import { tr } from "@/features/links/i18n"
-import { groupLinks, safe, visibleLinks, visibleSocials } from "@/features/links/links"
+<file path="src/features/links/components/profile.tsx">
+import { step } from "@/features/links/animation"
+import { LinkList } from "@/features/links/components/link-list"
+import { LocationCard } from "@/features/links/components/location-card"
+import { ProfileHeader } from "@/features/links/components/profile-header"
+import { SocialList } from "@/features/links/components/social-list"
+import { tr, type Lang } from "@/features/links/i18n"
+import { visibleLinkGroups, visibleSocials, type Data } from "@/features/links/links"
 import { visibleLocation } from "@/features/links/location"
+import { useDocumentMeta } from "@/features/links/use-document-meta"
 
-describe("safe", () => {
-  it("allows web, mail and phone links", () => {
-    for (const url of ["https://a.example", "http://a.example", "mailto:a@b.co", "tel:+85512"]) {
-      expect(safe(url)).toBe(url)
-    }
-  })
+export function Profile({ data, lang }: { data: Data; lang: Lang }) {
+  const name = tr(data.name, lang) || "Links"
+  const bio = tr(data.bio, lang)
+  useDocumentMeta(name, bio)
 
-  it("rejects anything that could run code, and non-text", () => {
-    for (const url of ["javascript:alert(1)", "data:text/html,x", " JavaScript:x", 5, undefined]) {
-      expect(safe(url)).toBeNull()
-    }
-  })
-})
+  // Filtered here, inside the error boundary, so a wrong shape shows the error message.
+  const groups = visibleLinkGroups(data.links, lang)
+  const socials = visibleSocials(data.socials, lang)
 
-describe("tr", () => {
-  it("picks the language, falling back to English", () => {
-    expect(tr({ en: "Hi", km: "សួស្ដី" }, "km")).toBe("សួស្ដី")
-    expect(tr({ en: "Hi" }, "km")).toBe("Hi")
-    expect(tr({ en: "Hi", zh: "你好" }, "zh")).toBe("你好")
-    expect(tr({ en: "Hi", km: "សួស្ដី" }, "zh")).toBe("Hi")
-    expect(tr("Same", "km")).toBe("Same")
-  })
-})
+  const place = visibleLocation(data.location, lang)
+  // The socials enter after the last link row, as they did when the rows were one flat list.
+  const rows = groups.reduce((n, g) => n + g.links.length, 0)
 
-describe("visibleLinks", () => {
-  it("translates, and drops rows without a safe URL or a title", () => {
-    const rows = visibleLinks(
-      [
-        { url: "https://a.example", title: { en: "Hi", km: "សួស្ដី" } },
-        { url: "javascript:alert(1)", title: "Bad" },
-        { url: "https://b.example" },
-      ],
-      "km",
-    )
-    expect(rows).toEqual([{ url: "https://a.example", title: "សួស្ដី", note: "" }])
-  })
-})
-
-describe("visibleLinks: heading and inline", () => {
-  it("translates the heading, keeps inline, and leaves a missing heading out", () => {
-    const rows = visibleLinks(
-      [
-        {
-          url: "tel:+85512",
-          title: "Smart",
-          heading: { en: "Call to order", km: "ទូរស័ព្ទកម្មង់" },
-        },
-        { url: "tel:+85513", title: "Metfone", inline: true },
-      ],
-      "km",
-    )
-    expect(rows[0].heading).toBe("ទូរស័ព្ទកម្មង់")
-    expect(rows[1].heading).toBeUndefined()
-    expect(rows[1].inline).toBe(true)
-  })
-})
-
-describe("visibleSocials", () => {
-  it("drops rows without a title, and accepts a missing list", () => {
-    expect(visibleSocials([{ url: "tel:+85512" }], "en")).toEqual([])
-    expect(visibleSocials(undefined, "en")).toEqual([])
-  })
-
-  it("translates the second line, and leaves it empty when missing", () => {
-    const rows = visibleSocials(
-      [
-        { url: "https://a.example", title: "Instagram", note: "@a" },
-        { url: "tel:+85512", title: { en: "Phone", km: "ទូរស័ព្ទ" }, note: "012 345 678" },
-        { url: "https://b.example", label: "Old style: @b" },
-        { url: "https://c.example", title: "New", label: "Old" },
-      ],
-      "km",
-    )
-    expect(rows.map((r) => [r.title, r.note])).toEqual([
-      ["Instagram", "@a"],
-      ["ទូរស័ព្ទ", "012 345 678"],
-      ["Old style: @b", ""],
-      ["New", ""],
-    ])
-  })
-})
-
-describe("groupLinks", () => {
-  const row = (url: string, extra = {}) => ({ url, title: "T", note: "", primary: true, ...extra })
-  const sizes = (rows: ReturnType<typeof row>[]) => groupLinks(rows).map((g) => g.links.length)
-
-  it("joins neighbouring primary phone rows", () => {
-    expect(sizes([row("tel:1"), row("tel:2"), row("tel:3")])).toEqual([3])
-  })
-
-  it("puts a primary Telegram link in the same block", () => {
-    expect(sizes([row("tel:1"), row("tel:2"), row("https://t.me/+85512")])).toEqual([3])
-    expect(sizes([row("tel:1"), row("https://t.me/+85512", { primary: false })])).toEqual([1, 1])
-  })
-
-  it("keeps other rows apart, and starts a new block at a heading", () => {
-    expect(sizes([row("tel:1"), row("https://a.example"), row("tel:2")])).toEqual([1, 1, 1])
-    expect(sizes([row("tel:1"), row("tel:2", { heading: "Shop" })])).toEqual([1, 1])
-    expect(sizes([row("tel:1", { primary: false }), row("tel:2")])).toEqual([1, 1])
-  })
-})
-
-describe("visibleLocation", () => {
-  it("translates the address and keeps a safe URL", () => {
-    const data = { address: { en: "A", km: "ក" }, lat: 11.5, lng: 104.9 }
-    expect(visibleLocation({ ...data, googleMapsUrl: "https://maps.example" }, "km")).toEqual({
-      address: "ក",
-      lat: 11.5,
-      lng: 104.9,
-      googleMapsUrl: "https://maps.example",
-    })
-  })
-
-  it("falls back to the coordinates for a missing or unsafe URL", () => {
-    for (const googleMapsUrl of [undefined, "", "javascript:alert(1)"]) {
-      expect(visibleLocation({ lat: 1, lng: 2, googleMapsUrl }, "en")?.googleMapsUrl).toBe(
-        "https://www.google.com/maps?q=1,2",
-      )
-    }
-  })
-
-  it("hides the card without a usable position", () => {
-    expect(visibleLocation(undefined, "en")).toBeNull()
-    expect(visibleLocation({ lat: 1 }, "en")).toBeNull()
-    expect(visibleLocation({ lat: 91, lng: 2 }, "en")).toBeNull()
-    expect(visibleLocation({ lat: "1" as unknown as number, lng: 2 }, "en")).toBeNull()
-  })
-})
-</file>
-
-<file path="src/features/links/links.ts">
-import { tr, type Lang, type Text } from "./i18n"
-
-export type Item = {
-  url?: string
-  title?: Text
-  note?: Text
-  label?: Text
-  // A small label shown above this row, such as "Call to order" above two phone numbers.
-  heading?: Text
-  icon?: string
-  primary?: boolean
-  // One centred line, "title · note", in a pill. `primary` rows always look like this.
-  inline?: boolean
-}
-
-// The shop on the location card. Without `lat` and `lng` there is no card.
-export type ShopLocation = {
-  address?: Text
-  lat?: number
-  lng?: number
-  googleMapsUrl?: string
-}
-
-export type Data = {
-  defaultLang?: string
-  name?: Text
-  bio?: Text
-  avatar?: string
-  location?: ShopLocation
-  links?: Item[]
-  socials?: Item[]
-}
-
-// Never loosen this list: links.json must not be able to run code.
-export function safe(url: unknown): string | null {
-  if (typeof url !== "string") return null
-  try {
-    const p = new URL(url, location.href).protocol
-    return ["https:", "http:", "mailto:", "tel:"].includes(p) ? url : null
-  } catch {
-    return null
-  }
-}
-
-// Web links open in a new tab; mail and phone links stay put.
-export function linkProps(url: string) {
-  return /^https?:/i.test(url)
-    ? { href: url, target: "_blank", rel: "noopener noreferrer" }
-    : { href: url }
-}
-
-export type VisibleLink = Omit<Item, "url" | "title" | "note" | "heading"> & {
-  url: string
-  title: string
-  note: string
-  heading?: string
-}
-
-export type VisibleSocial = Omit<Item, "url" | "title" | "label" | "note"> & {
-  url: string
-  title: string
-  note: string
-}
-
-// A row needs a safe URL and some text; anything else is left out.
-export function visibleLinks(items: Item[] | undefined, lang: Lang): VisibleLink[] {
-  return (items || []).flatMap((l) => {
-    const url = safe(l.url)
-    const title = tr(l.title, lang)
-    return url && title
-      ? [{ ...l, url, title, note: tr(l.note, lang), heading: tr(l.heading, lang) || undefined }]
-      : []
-  })
-}
-
-export function visibleSocials(items: Item[] | undefined, lang: Lang): VisibleSocial[] {
-  return (items || []).flatMap((s) => {
-    const url = safe(s.url)
-    // `title` matches links[]; `label` is the older name and still works.
-    const title = tr(s.title, lang) || tr(s.label, lang)
-    return url && title ? [{ ...s, url, title, note: tr(s.note, lang) }] : []
-  })
-}
-
-// A primary call row, or a primary Telegram link, which sits in the same block as the numbers.
-const isPhoneButton = (l: VisibleLink) =>
-  Boolean(l.primary) && /^(tel:|https:\/\/t\.me\/)/i.test(l.url)
-
-// Neighbouring primary phone rows share one block: the first is the main number, the rest fold
-// away. A heading starts a new block.
-export function groupLinks(links: VisibleLink[]) {
-  const groups: { phone: boolean; links: VisibleLink[] }[] = []
-  for (const link of links) {
-    const phone = isPhoneButton(link)
-    const last = groups.at(-1)
-    if (phone && last?.phone && !link.heading) last.links.push(link)
-    else groups.push({ phone, links: [link] })
-  }
-  return groups
+  return (
+    <>
+      <ProfileHeader avatar={data.avatar} name={name} bio={bio} />
+      <LinkList lang={lang} groups={groups} />
+      <SocialList socials={socials} style={step(rows + 1)}>
+        {place && <LocationCard lang={lang} place={place} />}
+      </SocialList>
+    </>
+  )
 }
 </file>
 
@@ -2386,6 +2347,511 @@ function LinkPage() {
       </div>
     </>
   )
+}
+</file>
+
+<file path="src/features/links/i18n.ts">
+// The languages in the switcher, in the order shown. `name` is written in the language itself,
+// so a visitor can find theirs even when the page is in one they can't read. `tag` is the HTML
+// lang value: zh-Hant (Traditional) makes the browser pick Traditional glyphs for Chinese.
+export const LANGS = [
+  { code: "km", name: "ខ្មែរ", tag: "km" },
+  { code: "en", name: "English", tag: "en" },
+  { code: "zh", name: "中文", tag: "zh-Hant" },
+] as const
+
+export type Lang = (typeof LANGS)[number]["code"]
+
+export const UI = {
+  en: {
+    skip: "Skip to links",
+    language: "Language",
+    rights: "All rights reserved.",
+    toDark: "Switch to dark mode",
+    toLight: "Switch to light mode",
+    moreNumbers: "Show more numbers",
+    otherNumbers: "More numbers",
+    telegram: "Message on Telegram",
+    locationTitle: "Shop Location",
+    directions: "Directions",
+    error:
+      "Couldn’t load links.json. Check that the file exists and is valid JSON. If you opened this file from your computer, view it through GitHub Pages or a local server instead.",
+  },
+  km: {
+    skip: "រំលងទៅតំណភ្ជាប់",
+    language: "ភាសា",
+    rights: "រក្សាសិទ្ធិគ្រប់យ៉ាង។",
+    toDark: "ប្ដូរទៅរបៀបងងឹត",
+    toLight: "ប្ដូរទៅរបៀបភ្លឺ",
+    moreNumbers: "បង្ហាញលេខផ្សេងទៀត",
+    otherNumbers: "លេខផ្សេងទៀត",
+    telegram: "ផ្ញើសារតាម Telegram",
+    locationTitle: "ទីតាំងហាង",
+    directions: "នាំផ្លូវ",
+    error:
+      "មិនអាចផ្ទុក links.json បានទេ។ សូមពិនិត្យថាឯកសារមាន ហើយជា JSON ត្រឹមត្រូវ។ បើអ្នកបើកឯកសារនេះពីកុំព្យូទ័រ សូមបើកតាមរយៈ GitHub Pages ឬម៉ាស៊ីនមេក្នុងតំបន់វិញ។",
+  },
+  zh: {
+    skip: "跳到連結",
+    language: "語言",
+    rights: "版權所有。",
+    toDark: "切換到深色模式",
+    toLight: "切換到淺色模式",
+    moreNumbers: "顯示更多號碼",
+    otherNumbers: "更多號碼",
+    telegram: "透過 Telegram 傳訊息",
+    locationTitle: "店铺位置",
+    directions: "导航",
+    error:
+      "無法載入 links.json。請檢查檔案是否存在，並且是有效的 JSON。如果您是從電腦上直接開啟此檔案，請改用 GitHub Pages 或本機伺服器檢視。",
+  },
+} as const
+
+// Any text in links.json can be a string or {"en": "...", "km": "...", "zh": "..."}.
+export type Text = string | Partial<Record<Lang, string>>
+
+export function tr(v: Text | null | undefined, lang: Lang): string {
+  if (v == null) return ""
+  if (typeof v === "string") return v
+  return v[lang] || v.en || v.km || v.zh || ""
+}
+
+export const langTag = (lang: Lang) => LANGS.find((l) => l.code === lang)?.tag ?? lang
+
+export function isLang(v: unknown): v is Lang {
+  return LANGS.some((l) => l.code === v)
+}
+</file>
+
+<file path="src/features/links/links.test.ts">
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest"
+
+import { tr } from "@/features/links/i18n"
+import {
+  blockLinks,
+  safe,
+  telegramUrl,
+  visibleLinkGroups,
+  visibleLinks,
+  visibleSocials,
+} from "@/features/links/links"
+import { visibleLocation } from "@/features/links/location"
+
+describe("safe", () => {
+  it("allows web, mail and phone links", () => {
+    for (const url of ["https://a.example", "http://a.example", "mailto:a@b.co", "tel:+85512"]) {
+      expect(safe(url)).toBe(url)
+    }
+  })
+
+  it("rejects anything that could run code, and non-text", () => {
+    for (const url of ["javascript:alert(1)", "data:text/html,x", " JavaScript:x", 5, undefined]) {
+      expect(safe(url)).toBeNull()
+    }
+  })
+})
+
+describe("tr", () => {
+  it("picks the language, falling back to English", () => {
+    expect(tr({ en: "Hi", km: "សួស្ដី" }, "km")).toBe("សួស្ដី")
+    expect(tr({ en: "Hi" }, "km")).toBe("Hi")
+    expect(tr({ en: "Hi", zh: "你好" }, "zh")).toBe("你好")
+    expect(tr({ en: "Hi", km: "សួស្ដី" }, "zh")).toBe("Hi")
+    expect(tr("Same", "km")).toBe("Same")
+  })
+})
+
+describe("visibleLinks", () => {
+  it("translates, and drops rows without a safe URL or a title", () => {
+    const rows = visibleLinks(
+      [
+        { url: "https://a.example", title: { en: "Hi", km: "សួស្ដី" } },
+        { url: "javascript:alert(1)", title: "Bad" },
+        { url: "https://b.example" },
+      ],
+      "km",
+    )
+    expect(rows).toEqual([{ url: "https://a.example", title: "សួស្ដី", note: "" }])
+  })
+})
+
+describe("visibleLinks: inline", () => {
+  it("keeps inline on the row", () => {
+    const rows = visibleLinks([{ url: "tel:+85513", title: "Metfone", inline: true }], "km")
+    expect(rows[0].inline).toBe(true)
+  })
+})
+
+describe("visibleLinkGroups", () => {
+  const heading = { en: "Call to order", km: "ទូរស័ព្ទកម្មង់" }
+  const shapes = (groups: ReturnType<typeof visibleLinkGroups>) =>
+    groups.map((g) => [g.heading, g.links.map((l) => l.url)])
+
+  it("translates a group's heading and keeps its rows together", () => {
+    const groups = visibleLinkGroups(
+      [
+        {
+          heading,
+          items: [
+            { url: "tel:1", title: "Smart" },
+            { url: "tel:2", title: "Metfone" },
+          ],
+        },
+      ],
+      "km",
+    )
+    expect(shapes(groups)).toEqual([["ទូរស័ព្ទកម្មង់", ["tel:1", "tel:2"]]])
+    expect(groups[0].links[0]).not.toHaveProperty("heading")
+  })
+
+  it("leaves the heading out when a group has none, or none for the language", () => {
+    const rows = [{ url: "tel:1", title: "Smart" }]
+    expect(visibleLinkGroups([{ items: rows }], "en")[0].heading).toBeUndefined()
+    expect(visibleLinkGroups([{ heading: { km: "ក" }, items: rows }], "en")[0].heading).toBe("ក")
+    expect(visibleLinkGroups([{ heading: {}, items: rows }], "en")[0].heading).toBeUndefined()
+  })
+
+  it("drops a group with no usable row, heading and all", () => {
+    const groups = visibleLinkGroups(
+      [
+        { heading, items: [{ url: "javascript:alert(1)", title: "Bad" }] },
+        { heading, items: [] },
+        { heading: "Shop", items: [{ url: "tel:1", title: "Smart" }] },
+      ],
+      "en",
+    )
+    expect(shapes(groups)).toEqual([["Shop", ["tel:1"]]])
+  })
+
+  it("puts rows outside a group together, apart from the groups around them", () => {
+    const groups = visibleLinkGroups(
+      [
+        { heading: "A", items: [{ url: "tel:1", title: "T" }] },
+        { url: "https://a.example", title: "T" },
+        { url: "https://b.example", title: "T" },
+        { heading: "B", items: [{ url: "tel:2", title: "T" }] },
+        { url: "https://c.example", title: "T" },
+      ],
+      "en",
+    )
+    expect(shapes(groups)).toEqual([
+      ["A", ["tel:1"]],
+      [undefined, ["https://a.example", "https://b.example"]],
+      ["B", ["tel:2"]],
+      [undefined, ["https://c.example"]],
+    ])
+  })
+
+  it("still reads a heading written on a row, as files from before groups have it", () => {
+    const groups = visibleLinkGroups(
+      [
+        { url: "tel:1", title: "T", heading },
+        { url: "tel:2", title: "T" },
+        { url: "tel:3", title: "T", heading: "Shop" },
+        { url: "javascript:alert(1)", title: "Bad", heading: "Gone" },
+      ],
+      "km",
+    )
+    expect(shapes(groups)).toEqual([
+      ["ទូរស័ព្ទកម្មង់", ["tel:1", "tel:2"]],
+      ["Shop", ["tel:3"]],
+    ])
+    expect(groups[0].links[0]).not.toHaveProperty("heading")
+  })
+
+  it("accepts a missing list", () => {
+    expect(visibleLinkGroups(undefined, "en")).toEqual([])
+  })
+})
+
+describe("telegramUrl", () => {
+  it("builds a link from a +country-code number, ignoring spaces and dashes", () => {
+    expect(telegramUrl("+855 96 618-8083")).toBe("https://t.me/+855966188083")
+  })
+
+  it("builds a link from a username, with or without the @", () => {
+    expect(telegramUrl("dara_birdnest")).toBe("https://t.me/dara_birdnest")
+    expect(telegramUrl(" @dara_birdnest ")).toBe("https://t.me/dara_birdnest")
+  })
+
+  it("rejects a local number, a short name, links and non-text", () => {
+    for (const v of [
+      "096 618 8083",
+      "abcd",
+      "9lives_bot",
+      "https://t.me/x",
+      "a b c d e",
+      5,
+      null,
+    ]) {
+      expect(telegramUrl(v)).toBeNull()
+    }
+  })
+})
+
+describe("visibleLinks: telegram", () => {
+  it("keeps a valid Telegram link on the row, and drops a bad one without dropping the row", () => {
+    const rows = visibleLinks(
+      [
+        { url: "tel:+85512", title: "Smart", telegram: "+85512345678" },
+        { url: "tel:+85513", title: "Metfone", telegram: "javascript:alert(1)" },
+        { url: "tel:+85514", title: "Cellcard" },
+      ],
+      "en",
+    )
+    expect(rows.map((r) => r.telegram)).toEqual(["https://t.me/+85512345678", undefined, undefined])
+  })
+})
+
+describe("visibleSocials", () => {
+  it("drops rows without a title, and accepts a missing list", () => {
+    expect(visibleSocials([{ url: "tel:+85512" }], "en")).toEqual([])
+    expect(visibleSocials(undefined, "en")).toEqual([])
+  })
+
+  it("translates the second line, and leaves it empty when missing", () => {
+    const rows = visibleSocials(
+      [
+        { url: "https://a.example", title: "Instagram", note: "@a" },
+        { url: "tel:+85512", title: { en: "Phone", km: "ទូរស័ព្ទ" }, note: "012 345 678" },
+        { url: "https://b.example", label: "Old style: @b" },
+        { url: "https://c.example", title: "New", label: "Old" },
+      ],
+      "km",
+    )
+    expect(rows.map((r) => [r.title, r.note])).toEqual([
+      ["Instagram", "@a"],
+      ["ទូរស័ព្ទ", "012 345 678"],
+      ["Old style: @b", ""],
+      ["New", ""],
+    ])
+  })
+})
+
+describe("blockLinks", () => {
+  const row = (url: string, extra = {}) => ({ url, title: "T", note: "", primary: true, ...extra })
+  const sizes = (rows: ReturnType<typeof row>[]) => blockLinks(rows).map((g) => g.links.length)
+
+  it("joins neighbouring primary phone rows", () => {
+    expect(sizes([row("tel:1"), row("tel:2"), row("tel:3")])).toEqual([3])
+  })
+
+  it("puts a primary Telegram link in the same block", () => {
+    expect(sizes([row("tel:1"), row("tel:2"), row("https://t.me/+85512")])).toEqual([3])
+  })
+
+  it("keeps a phone row that isn't primary in the block of the primary one before it", () => {
+    expect(sizes([row("tel:1"), row("tel:2", { primary: false })])).toEqual([2])
+    expect(sizes([row("tel:1"), row("https://t.me/+85512", { primary: false })])).toEqual([2])
+    expect(
+      sizes([row("tel:1"), row("tel:2", { primary: false }), row("tel:3", { primary: false })]),
+    ).toEqual([3])
+  })
+
+  it("keeps other rows apart", () => {
+    expect(sizes([row("tel:1"), row("https://a.example"), row("tel:2")])).toEqual([1, 1, 1])
+    expect(sizes([row("tel:1", { primary: false }), row("tel:2")])).toEqual([1, 1])
+    expect(sizes([row("tel:1", { primary: false }), row("tel:2", { primary: false })])).toEqual([
+      1, 1,
+    ])
+    expect(sizes([row("tel:1"), row("https://a.example", { primary: false })])).toEqual([1, 1])
+  })
+})
+
+describe("visibleLocation", () => {
+  it("translates the address and keeps a safe URL", () => {
+    const data = { address: { en: "A", km: "ក" }, lat: 11.5, lng: 104.9 }
+    expect(visibleLocation({ ...data, googleMapsUrl: "https://maps.example" }, "km")).toEqual({
+      address: "ក",
+      lat: 11.5,
+      lng: 104.9,
+      googleMapsUrl: "https://maps.example",
+    })
+  })
+
+  it("falls back to the coordinates for a missing or unsafe URL", () => {
+    for (const googleMapsUrl of [undefined, "", "javascript:alert(1)"]) {
+      expect(visibleLocation({ lat: 1, lng: 2, googleMapsUrl }, "en")?.googleMapsUrl).toBe(
+        "https://www.google.com/maps?q=1,2",
+      )
+    }
+  })
+
+  it("hides the card without a usable position", () => {
+    expect(visibleLocation(undefined, "en")).toBeNull()
+    expect(visibleLocation({ lat: 1 }, "en")).toBeNull()
+    expect(visibleLocation({ lat: 91, lng: 2 }, "en")).toBeNull()
+    expect(visibleLocation({ lat: "1" as unknown as number, lng: 2 }, "en")).toBeNull()
+  })
+})
+</file>
+
+<file path="src/features/links/links.ts">
+import { tr, type Lang, type Text } from "./i18n"
+
+export type Item = {
+  url?: string
+  title?: Text
+  note?: Text
+  label?: Text
+  icon?: string
+  primary?: boolean
+  // One centred line, "title · note", in a pill. `primary` rows always look like this.
+  inline?: boolean
+  // This number is also on Telegram: a +855 number or a username. A phone row then gets a small
+  // Telegram button beside the call area.
+  telegram?: string
+}
+
+// Rows shown together under one small label, such as "Call to order" above two phone numbers.
+export type LinkGroup = {
+  heading?: Text
+  items: Item[]
+}
+
+// Before groups, a row carried its own `heading`. That is still read, so old files keep working.
+type HeadedRow = Item & { heading?: Text }
+
+// An entry of `links`: a group, or a single row that needs no heading.
+export type LinkEntry = LinkGroup | HeadedRow
+
+// The shop on the location card. Without `lat` and `lng` there is no card.
+export type ShopLocation = {
+  address?: Text
+  lat?: number
+  lng?: number
+  googleMapsUrl?: string
+}
+
+export type Data = {
+  defaultLang?: string
+  name?: Text
+  bio?: Text
+  avatar?: string
+  location?: ShopLocation
+  links?: LinkEntry[]
+  socials?: Item[]
+}
+
+// Never loosen this list: links.json must not be able to run code.
+export function safe(url: unknown): string | null {
+  if (typeof url !== "string") return null
+  try {
+    const p = new URL(url, location.href).protocol
+    return ["https:", "http:", "mailto:", "tel:"].includes(p) ? url : null
+  } catch {
+    return null
+  }
+}
+
+// Web links open in a new tab; mail and phone links stay put.
+export function linkProps(url: string) {
+  return /^https?:/i.test(url)
+    ? { href: url, target: "_blank", rel: "noopener noreferrer" }
+    : { href: url }
+}
+
+export type VisibleLink = Omit<Item, "url" | "title" | "note" | "telegram"> & {
+  url: string
+  title: string
+  note: string
+  // The ready-to-open https://t.me/ link, already checked.
+  telegram?: string
+}
+
+export type VisibleSocial = Omit<Item, "url" | "title" | "label" | "note"> & {
+  url: string
+  title: string
+  note: string
+}
+
+// Turns `telegram` from links.json into a t.me link. A phone number must start with "+" and
+// include the country code, because t.me reads the digits as they are. Anything else must look
+// like a Telegram username (5 to 32 letters, digits or underscores, starting with a letter).
+export function telegramUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null
+  const v = value.trim().replace(/^@/, "")
+  if (/^\+\d[\d\s-]{6,}$/.test(v)) return `https://t.me/+${v.replace(/\D/g, "")}`
+  return /^[A-Za-z]\w{4,31}$/.test(v) ? `https://t.me/${v}` : null
+}
+
+// A row needs a safe URL and some text; anything else is left out.
+export function visibleLinks(items: Item[] | undefined, lang: Lang): VisibleLink[] {
+  return (items || []).flatMap((l) => {
+    const url = safe(l.url)
+    const title = tr(l.title, lang)
+    return url && title
+      ? [
+          {
+            ...l,
+            url,
+            title,
+            note: tr(l.note, lang),
+            // A bad value only drops the Telegram button, never the call row.
+            telegram: telegramUrl(l.telegram) ?? undefined,
+          },
+        ]
+      : []
+  })
+}
+
+export type VisibleLinkGroup = { heading?: string; links: VisibleLink[] }
+
+const isGroup = (e: LinkEntry): e is LinkGroup => Array.isArray((e as LinkGroup).items)
+
+// Sorts `links` into groups. A group keeps its own rows and heading. Rows outside a group share
+// one heading-less group until the next group, or until an older row that has its own `heading`
+// starts a new one, so a file written before groups draws exactly as it did.
+export function visibleLinkGroups(
+  entries: LinkEntry[] | undefined,
+  lang: Lang,
+): VisibleLinkGroup[] {
+  const groups: VisibleLinkGroup[] = []
+  let loose: VisibleLinkGroup | null = null
+  for (const entry of entries || []) {
+    if (isGroup(entry)) {
+      loose = null
+      const links = visibleLinks(entry.items, lang)
+      // A group with no usable row is left out, heading and all.
+      if (links.length) groups.push({ heading: tr(entry.heading, lang) || undefined, links })
+      continue
+    }
+    const { heading, ...item } = entry
+    const [link] = visibleLinks([item], lang)
+    if (!link) continue
+    const text = tr(heading, lang) || undefined
+    if (!loose || text) groups.push((loose = { heading: text, links: [] }))
+    loose.links.push(link)
+  }
+  return groups
+}
+
+export function visibleSocials(items: Item[] | undefined, lang: Lang): VisibleSocial[] {
+  return (items || []).flatMap((s) => {
+    const url = safe(s.url)
+    // `title` matches links[]; `label` is the older name and still works.
+    const title = tr(s.title, lang) || tr(s.label, lang)
+    return url && title ? [{ ...s, url, title, note: tr(s.note, lang) }] : []
+  })
+}
+
+// A call row, or a Telegram link, which sits in the same block as the numbers.
+const isPhone = (l: VisibleLink) => /^(tel:|https:\/\/t\.me\/)/i.test(l.url)
+
+// A primary phone row opens a block, and the phone rows right after it join it: the first is the
+// main number, the rest fold away. A joined row that isn't primary keeps its quieter look inside
+// the card; on its own it is an ordinary card. Call it on one group's rows, so a heading always
+// starts a new block.
+export function blockLinks(links: VisibleLink[]) {
+  const blocks: { phone: boolean; links: VisibleLink[] }[] = []
+  for (const link of links) {
+    const phone = isPhone(link)
+    const last = blocks.at(-1)
+    if (phone && last?.phone) last.links.push(link)
+    else blocks.push({ phone: phone && Boolean(link.primary), links: [link] })
+  }
+  return blocks
 }
 </file>
 
@@ -2642,25 +3108,24 @@ Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static:
   "links": [
     {
       "heading": { "en": "Call to Order", "km": "ទូរស័ព្ទកម្មង់", "zh": "電話訂購" },
-      "title": "Metfone",
-      "note": "097 736 1585",
-      "icon": "phone",
-      "url": "tel:+855977361585",
-      "primary": true
-    },
-    {
-      "title": "Smart",
-      "note": "096 828 8646",
-      "icon": "phone",
-      "url": "tel:+855968288646",
-      "primary": true
-    },
-    {
-      "title": "Telegram",
-      "note": "096 618 8083",
-      "icon": "phone",
-      "url": "tel:+855968288646",
-      "primary": true
+      "items": [
+        {
+          "title": "Metfone",
+          "note": "097 736 1585",
+          "icon": "phone",
+          "url": "tel:+855977361585",
+          "telegram": "+855977361585",
+          "primary": true
+        },
+        {
+          "title": "Smart",
+          "note": "096 618 8083",
+          "icon": "phone",
+          "url": "tel:+855966188083",
+          "telegram": "+855966188083",
+          "primary": false
+        }
+      ]
     }
   ],
   "socials": [
@@ -2725,14 +3190,36 @@ Open `public/links.json` on GitHub, click the pencil icon, change it, and commit
 | `name`, `bio` | The heading and the line under it                                                                                                                                                                                                                                                                 |
 | `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                                                                                                                                                              |
 | `location`    | The shop on the location card: `address`, `lat`, `lng`, `googleMapsUrl`. See [Shop location card](#shop-location-card)                                                                                                                                                                            |
-| `links[]`     | The main rows, in file order. Needs `title` and `url`. Optional: `note`, `icon`, `primary`, `inline`, `heading`                                                                                                                                                                                   |
-| `primary`     | `true` fills a link with the accent colour, as a one-line pill. Use it for the main action, or on two when both matter. Neighbouring `primary` phone rows (`tel:` and `https://t.me/` links) share one card: the first is the main number and dials on a tap, the others open under a "+N" button |
+| `links[]`     | The main rows, in file order. Each entry is one row, or a group of rows under one `heading`. A row needs `title` and `url`. Optional: `note`, `icon`, `primary`, `inline`, `telegram`                                                                                                             |
+| `primary`     | `true` fills a link with the accent colour, as a one-line pill. Use it for the main action, or on two when both matter. Neighbouring `primary` phone rows (`tel:` and `https://t.me/` links) share one card: the first is the main number and dials on tap, the others open up under a toggle bar |
 | `inline`      | `true` gives a row the same pill and one-line look without the fill, for a quieter button under a primary one                                                                                                                                                                                     |
-| `heading`     | A small label above that row, such as "Call to order" above two phone numbers. Put it on the first row of the group                                                                                                                                                                               |
+| `heading`     | A small label above a group, such as "Call to order" above two phone numbers. A group is `{ "heading": …, "items": [ …rows ] }`, see [Group rows under a heading](#group-rows-under-a-heading)                                                                                                    |
+| `telegram`    | For a phone row whose number is also on Telegram: a `+855…` number or a username (`@dara_birdnest`). The row still dials on a tap and gets a small Telegram button. Prefer a username: a number link only works if that person can be found by number                                             |
 | `socials[]`   | Cards under the links, one per account, in the same style. Needs `title` and `url` (the older name `label` also works). Optional: `icon`, `note` (a smaller second line, such as the account name)                                                                                                |
 | `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `navigation`, `send`, `chevron`, `chevron-down`, `check`                                                                               |
 
 Allowed link types are `https:`, `http:`, `mailto:` and `tel:`; anything else is skipped. If the page shows an error after an edit, look for a missing comma or quote in `links.json`.
+
+## Group rows under a heading
+
+Put the rows that belong together in `items`, and give the group a `heading`. The heading is shown once, above the first row. Like any text, it can be one entry per language. A row that needs no heading stays a plain entry of `links`, next to the groups:
+
+```json
+"links": [
+  {
+    "heading": { "en": "Call to order", "km": "ទូរស័ព្ទកម្មង់", "zh": "電話訂購" },
+    "items": [
+      { "title": "Metfone", "note": "097 736 1585", "icon": "phone", "url": "tel:+855977361585", "primary": true },
+      { "title": "Smart", "note": "096 828 8646", "icon": "phone", "url": "tel:+855968288646", "primary": true }
+    ]
+  },
+  { "title": "Website", "url": "https://example.com" }
+]
+```
+
+A phone row with `"primary": false` that comes right after a primary one stays in the same card, under the toggle, in the quieter card colours instead of teal. A `"primary": false` phone row with no primary row before it is an ordinary card.
+
+Files from before groups still work: a row with its own `heading` starts a group, and the rows after it, up to the next heading, belong to it.
 
 ## Shop location card
 

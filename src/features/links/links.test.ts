@@ -2,7 +2,14 @@
 import { describe, expect, it } from "vitest"
 
 import { tr } from "@/features/links/i18n"
-import { groupLinks, safe, telegramUrl, visibleLinks, visibleSocials } from "@/features/links/links"
+import {
+  blockLinks,
+  safe,
+  telegramUrl,
+  visibleLinkGroups,
+  visibleLinks,
+  visibleSocials,
+} from "@/features/links/links"
 import { visibleLocation } from "@/features/links/location"
 
 describe("safe", () => {
@@ -43,22 +50,92 @@ describe("visibleLinks", () => {
   })
 })
 
-describe("visibleLinks: heading and inline", () => {
-  it("translates the heading, keeps inline, and leaves a missing heading out", () => {
-    const rows = visibleLinks(
+describe("visibleLinks: inline", () => {
+  it("keeps inline on the row", () => {
+    const rows = visibleLinks([{ url: "tel:+85513", title: "Metfone", inline: true }], "km")
+    expect(rows[0].inline).toBe(true)
+  })
+})
+
+describe("visibleLinkGroups", () => {
+  const heading = { en: "Call to order", km: "ទូរស័ព្ទកម្មង់" }
+  const shapes = (groups: ReturnType<typeof visibleLinkGroups>) =>
+    groups.map((g) => [g.heading, g.links.map((l) => l.url)])
+
+  it("translates a group's heading and keeps its rows together", () => {
+    const groups = visibleLinkGroups(
       [
         {
-          url: "tel:+85512",
-          title: "Smart",
-          heading: { en: "Call to order", km: "ទូរស័ព្ទកម្មង់" },
+          heading,
+          items: [
+            { url: "tel:1", title: "Smart" },
+            { url: "tel:2", title: "Metfone" },
+          ],
         },
-        { url: "tel:+85513", title: "Metfone", inline: true },
       ],
       "km",
     )
-    expect(rows[0].heading).toBe("ទូរស័ព្ទកម្មង់")
-    expect(rows[1].heading).toBeUndefined()
-    expect(rows[1].inline).toBe(true)
+    expect(shapes(groups)).toEqual([["ទូរស័ព្ទកម្មង់", ["tel:1", "tel:2"]]])
+    expect(groups[0].links[0]).not.toHaveProperty("heading")
+  })
+
+  it("leaves the heading out when a group has none, or none for the language", () => {
+    const rows = [{ url: "tel:1", title: "Smart" }]
+    expect(visibleLinkGroups([{ items: rows }], "en")[0].heading).toBeUndefined()
+    expect(visibleLinkGroups([{ heading: { km: "ក" }, items: rows }], "en")[0].heading).toBe("ក")
+    expect(visibleLinkGroups([{ heading: {}, items: rows }], "en")[0].heading).toBeUndefined()
+  })
+
+  it("drops a group with no usable row, heading and all", () => {
+    const groups = visibleLinkGroups(
+      [
+        { heading, items: [{ url: "javascript:alert(1)", title: "Bad" }] },
+        { heading, items: [] },
+        { heading: "Shop", items: [{ url: "tel:1", title: "Smart" }] },
+      ],
+      "en",
+    )
+    expect(shapes(groups)).toEqual([["Shop", ["tel:1"]]])
+  })
+
+  it("puts rows outside a group together, apart from the groups around them", () => {
+    const groups = visibleLinkGroups(
+      [
+        { heading: "A", items: [{ url: "tel:1", title: "T" }] },
+        { url: "https://a.example", title: "T" },
+        { url: "https://b.example", title: "T" },
+        { heading: "B", items: [{ url: "tel:2", title: "T" }] },
+        { url: "https://c.example", title: "T" },
+      ],
+      "en",
+    )
+    expect(shapes(groups)).toEqual([
+      ["A", ["tel:1"]],
+      [undefined, ["https://a.example", "https://b.example"]],
+      ["B", ["tel:2"]],
+      [undefined, ["https://c.example"]],
+    ])
+  })
+
+  it("still reads a heading written on a row, as files from before groups have it", () => {
+    const groups = visibleLinkGroups(
+      [
+        { url: "tel:1", title: "T", heading },
+        { url: "tel:2", title: "T" },
+        { url: "tel:3", title: "T", heading: "Shop" },
+        { url: "javascript:alert(1)", title: "Bad", heading: "Gone" },
+      ],
+      "km",
+    )
+    expect(shapes(groups)).toEqual([
+      ["ទូរស័ព្ទកម្មង់", ["tel:1", "tel:2"]],
+      ["Shop", ["tel:3"]],
+    ])
+    expect(groups[0].links[0]).not.toHaveProperty("heading")
+  })
+
+  it("accepts a missing list", () => {
+    expect(visibleLinkGroups(undefined, "en")).toEqual([])
   })
 })
 
@@ -126,9 +203,9 @@ describe("visibleSocials", () => {
   })
 })
 
-describe("groupLinks", () => {
+describe("blockLinks", () => {
   const row = (url: string, extra = {}) => ({ url, title: "T", note: "", primary: true, ...extra })
-  const sizes = (rows: ReturnType<typeof row>[]) => groupLinks(rows).map((g) => g.links.length)
+  const sizes = (rows: ReturnType<typeof row>[]) => blockLinks(rows).map((g) => g.links.length)
 
   it("joins neighbouring primary phone rows", () => {
     expect(sizes([row("tel:1"), row("tel:2"), row("tel:3")])).toEqual([3])
@@ -136,13 +213,23 @@ describe("groupLinks", () => {
 
   it("puts a primary Telegram link in the same block", () => {
     expect(sizes([row("tel:1"), row("tel:2"), row("https://t.me/+85512")])).toEqual([3])
-    expect(sizes([row("tel:1"), row("https://t.me/+85512", { primary: false })])).toEqual([1, 1])
   })
 
-  it("keeps other rows apart, and starts a new block at a heading", () => {
+  it("keeps a phone row that isn't primary in the block of the primary one before it", () => {
+    expect(sizes([row("tel:1"), row("tel:2", { primary: false })])).toEqual([2])
+    expect(sizes([row("tel:1"), row("https://t.me/+85512", { primary: false })])).toEqual([2])
+    expect(
+      sizes([row("tel:1"), row("tel:2", { primary: false }), row("tel:3", { primary: false })]),
+    ).toEqual([3])
+  })
+
+  it("keeps other rows apart", () => {
     expect(sizes([row("tel:1"), row("https://a.example"), row("tel:2")])).toEqual([1, 1, 1])
-    expect(sizes([row("tel:1"), row("tel:2", { heading: "Shop" })])).toEqual([1, 1])
     expect(sizes([row("tel:1", { primary: false }), row("tel:2")])).toEqual([1, 1])
+    expect(sizes([row("tel:1", { primary: false }), row("tel:2", { primary: false })])).toEqual([
+      1, 1,
+    ])
+    expect(sizes([row("tel:1"), row("https://a.example", { primary: false })])).toEqual([1, 1])
   })
 })
 

@@ -7,11 +7,13 @@ import { UI, type Lang } from "@/features/links/i18n"
 import { linkProps, type VisibleLink } from "@/features/links/links"
 import { cn } from "@/lib/utils"
 
-// One teal card for all the ways to order. The first row is the main number and dials on a tap.
+// One teal card for all the ways to order. The first row is the main number and dials on a tap;
+// when there are others it carries a gold badge, so people try it first.
 // Under it a full-width bar, "More numbers" with a count, opens the rest (another carrier,
 // Telegram). Rows come from links.json in file order, so adding a row there updates the count
-// without a code change. A number that is also on Telegram (`telegram` in links.json) gets a round
-// Telegram button at the end of its row, in the same place on every row.
+// without a code change. A number that is also on Telegram (`telegram` in links.json) gets a
+// Telegram pill at the end of its row, in the same place on every row. A row that isn't
+// `primary` stays in the card on a slightly lighter teal, the same shade as the bar above it.
 export function PhoneGroup({ lang, links }: { lang: Lang; links: VisibleLink[] }) {
   const [open, setOpen] = useState(false)
   const [main, ...more] = links
@@ -22,7 +24,7 @@ export function PhoneGroup({ lang, links }: { lang: Lang; links: VisibleLink[] }
       onOpenChange={setOpen}
       className="overflow-hidden rounded-2xl bg-primary text-primary-foreground"
     >
-      <NumberRow lang={lang} link={main} main />
+      <NumberRow lang={lang} link={main} main badge={more.length > 0} />
       {more.length > 0 && (
         <CollapsibleTrigger asChild>
           {/* The visible words are inside the label, so the spoken name matches what is shown. */}
@@ -54,36 +56,58 @@ export function PhoneGroup({ lang, links }: { lang: Lang; links: VisibleLink[] }
   )
 }
 
-// Two separate targets: the wide one calls (or opens whatever the row links to), the round one
-// opens Telegram. The round button is 44 px, the smallest tap target the page allows.
+// Two separate targets: the wide one calls (or opens whatever the row links to), the pill opens
+// Telegram. The pill is at least 44 px high, the smallest tap target the page allows. Under
+// 360 px it is only the icon, or the words would push the number onto two lines.
 function NumberRow({
   lang,
   link,
   main,
+  badge,
   divider,
 }: {
   lang: Lang
   link: VisibleLink
   main?: boolean
+  badge?: boolean
   divider?: boolean
 }) {
   const telegram = telegramOf(link)
+  // The main number is never tinted; any other row that isn't primary is.
+  const tinted = !main && !link.primary
   return (
-    // The dividers use the text colour at low opacity, so they show on both the teal and the gold.
-    <div className={cn("flex items-center", divider && "border-t border-primary-foreground/20")}>
+    // The tint and dividers use the text colour at low opacity, so they work on the teal and, in
+    // dark mode, the gold.
+    <div
+      className={cn(
+        "flex items-center",
+        tinted && "bg-primary-foreground/10",
+        divider && "border-t border-primary-foreground/20",
+      )}
+    >
       <a
         {...linkProps(link.url)}
         className="flex min-h-16 min-w-0 flex-1 items-center px-4 py-3.5 text-primary-foreground -outline-offset-4 outline-none hover:bg-primary-foreground/10 focus-visible:outline-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/15"
       >
-        <Label icon={link.icon} title={link.title} note={link.note} large={main} />
+        <Label
+          icon={link.icon}
+          title={link.title}
+          note={link.note}
+          large={main}
+          badge={badge ? UI[lang].mainNumber : undefined}
+        />
       </a>
       {telegram && (
         <a
           {...linkProps(telegram)}
           aria-label={UI[lang].telegram}
-          className="mr-3 ml-1 flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15 text-primary-foreground outline-none hover:bg-primary-foreground/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/30"
+          className="mr-3 ml-1 flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-primary-foreground/15 py-1.5 pr-4 pl-3 text-primary-foreground outline-none hover:bg-primary-foreground/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/30 max-[359px]:w-11 max-[359px]:justify-center max-[359px]:p-0"
         >
           <BrandIcon slug="telegram" />
+          <span className="leading-tight max-[359px]:hidden">
+            <span className="t block text-xs text-primary-label">{UI[lang].message}</span>
+            <span className="block text-sm font-semibold">Telegram</span>
+          </span>
         </a>
       )}
     </div>
@@ -103,17 +127,24 @@ function Label({
   title,
   note,
   large,
+  badge,
 }: {
   icon?: string
   title: string
   note: string
   large?: boolean
+  badge?: string
 }) {
   return (
-    <span className="min-w-0">
-      <span className="flex items-center gap-1.5 text-primary-label">
+    <span className="min-w-0 text-left">
+      <span className="flex flex-wrap items-center gap-1.5 text-primary-label">
         <BrandIcon slug={icon} className="size-3.5 shrink-0" />
         <span className="t text-sm leading-snug">{title}</span>
+        {badge && (
+          <span className="t rounded-full bg-primary-label px-2.5 text-xs leading-5 font-semibold text-primary">
+            {badge}
+          </span>
+        )}
       </span>
       {note && (
         <span className={cn("n block leading-snug font-semibold", large ? "text-xl" : "text-lg")}>
