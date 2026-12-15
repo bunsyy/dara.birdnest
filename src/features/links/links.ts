@@ -1,4 +1,4 @@
-import { tr, type Lang, type Text } from "./i18n"
+import { tr, type Lang, type Text } from "./i18n.ts"
 
 export type Item = {
   url?: string
@@ -48,7 +48,9 @@ export type Data = {
 export function safe(url: unknown): string | null {
   if (typeof url !== "string") return null
   try {
-    const p = new URL(url, location.href).protocol
+    // There is no `location` while the page is prerendered; any base gives the same protocol.
+    const base = typeof location === "undefined" ? "https://localhost/" : location.href
+    const p = new URL(url, base).protocol
     return ["https:", "http:", "mailto:", "tel:"].includes(p) ? url : null
   } catch {
     return null
