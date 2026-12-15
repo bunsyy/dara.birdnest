@@ -59,6 +59,7 @@ src/
     links/
       components/
         brand-icon.tsx
+        copy-button.tsx
         error-boundary.tsx
         flag.tsx
         language-switcher.tsx
@@ -118,50 +119,6 @@ vitest.config.ts
 
 <files>
 This section contains the contents of the repository's files.
-
-<file path="src/features/links/components/link-list.ssr.test.tsx">
-// Runs in plain Node, like the real prerender: the heading and the blocks must come out in order.
-import { renderToString } from "react-dom/server"
-
-import { describe, expect, it } from "vitest"
-
-import { LinkList } from "@/features/links/components/link-list"
-import type { VisibleLinkGroup } from "@/features/links/links"
-
-const phone = (url: string, note: string) => ({ url, title: "Smart", note, primary: true })
-
-describe("LinkList on the server", () => {
-  it("shows a group's heading once, above the group, and none for a group without one", () => {
-    const groups: VisibleLinkGroup[] = [
-      {
-        heading: "Call to order",
-        links: [phone("tel:+85512", "012 111 111"), phone("tel:+85513", "013 222 222")],
-      },
-      { links: [{ url: "https://a.example", title: "Website", note: "" }] },
-    ]
-    const html = renderToString(<LinkList lang="en" groups={groups} />)
-    expect(html.match(/<h2/g)).toHaveLength(1)
-    expect(html.indexOf("Call to order")).toBeLessThan(html.indexOf("012 111 111"))
-    expect(html.indexOf("012 111 111")).toBeLessThan(html.indexOf("Website"))
-    // Both numbers sit in the one card, so there is a single toggle.
-    expect(html.match(/aria-expanded/g)).toHaveLength(1)
-  })
-
-  it("keeps a number that isn't primary in the card of the one before it", () => {
-    const groups: VisibleLinkGroup[] = [
-      {
-        links: [
-          phone("tel:+85512", "012 111 111"),
-          { ...phone("tel:+85513", "013 222 222"), primary: false },
-        ],
-      },
-    ]
-    const html = renderToString(<LinkList lang="en" groups={groups} />)
-    expect(html.match(/aria-expanded/g)).toHaveLength(1)
-    expect(html.match(/<li/g)).toHaveLength(1)
-  })
-})
-</file>
 
 <file path="public/links-dep.json">
 {
@@ -380,6 +337,63 @@ function Toggle({
 export { Toggle, toggleVariants }
 </file>
 
+<file path="src/features/links/components/copy-button.tsx">
+import { useEffect, useState } from "react"
+
+import { BrandIcon } from "@/features/links/components/brand-icon"
+import { UI, type Lang } from "@/features/links/i18n"
+import { cn } from "@/lib/utils"
+
+// Copies a phone number without its spaces, ready to paste into a phone or banking app. The icon
+// turns into a tick for two seconds. Some in-app browsers refuse the clipboard; then nothing
+// changes, so the page never claims a copy that didn't happen.
+export function CopyButton({
+  lang,
+  number,
+  className,
+}: {
+  lang: Lang
+  number: string
+  className?: string
+}) {
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 2000)
+    return () => clearTimeout(timer)
+  }, [copied])
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(number.replace(/[\s-]/g, ""))
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={copy}
+        aria-label={`${UI[lang].copy} ${number}`}
+        className={cn(
+          "flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15 text-primary-foreground outline-none hover:bg-primary-foreground/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/30",
+          className,
+        )}
+      >
+        <BrandIcon slug={copied ? "check" : "copy"} />
+      </button>
+      <span role="status" className="sr-only">
+        {copied ? UI[lang].copied : ""}
+      </span>
+    </>
+  )
+}
+</file>
+
 <file path="src/features/links/components/error-boundary.tsx">
 import { Component, type ReactNode } from "react"
 
@@ -457,6 +471,50 @@ export function Flag({ lang, className }: { lang: Lang; className?: string }) {
     </svg>
   )
 }
+</file>
+
+<file path="src/features/links/components/link-list.ssr.test.tsx">
+// Runs in plain Node, like the real prerender: the heading and the blocks must come out in order.
+import { renderToString } from "react-dom/server"
+
+import { describe, expect, it } from "vitest"
+
+import { LinkList } from "@/features/links/components/link-list"
+import type { VisibleLinkGroup } from "@/features/links/links"
+
+const phone = (url: string, note: string) => ({ url, title: "Smart", note, primary: true })
+
+describe("LinkList on the server", () => {
+  it("shows a group's heading once, above the group, and none for a group without one", () => {
+    const groups: VisibleLinkGroup[] = [
+      {
+        heading: "Call to order",
+        links: [phone("tel:+85512", "012 111 111"), phone("tel:+85513", "013 222 222")],
+      },
+      { links: [{ url: "https://a.example", title: "Website", note: "" }] },
+    ]
+    const html = renderToString(<LinkList lang="en" groups={groups} />)
+    expect(html.match(/<h2/g)).toHaveLength(1)
+    expect(html.indexOf("Call to order")).toBeLessThan(html.indexOf("012 111 111"))
+    expect(html.indexOf("012 111 111")).toBeLessThan(html.indexOf("Website"))
+    // Both numbers sit in the one card, so there is a single toggle.
+    expect(html.match(/aria-expanded/g)).toHaveLength(1)
+  })
+
+  it("keeps a number that isn't primary in the card of the one before it", () => {
+    const groups: VisibleLinkGroup[] = [
+      {
+        links: [
+          phone("tel:+85512", "012 111 111"),
+          { ...phone("tel:+85513", "013 222 222"), primary: false },
+        ],
+      },
+    ]
+    const html = renderToString(<LinkList lang="en" groups={groups} />)
+    expect(html.match(/aria-expanded/g)).toHaveLength(1)
+    expect(html.match(/<li/g)).toHaveLength(1)
+  })
+})
 </file>
 
 <file path="src/features/links/components/phone-group.ssr.test.tsx">
@@ -1182,127 +1240,6 @@ export function LocationCard({ lang, place }: { lang: Lang; place: Place }) {
 }
 </file>
 
-<file path="src/features/links/components/phone-group.test.tsx">
-// @vitest-environment jsdom
-import { act } from "react"
-import { createRoot, type Root } from "react-dom/client"
-
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
-
-import { PhoneGroup } from "@/features/links/components/phone-group"
-import { UI } from "@/features/links/i18n"
-import type { VisibleLink } from "@/features/links/links"
-
-;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-
-const links: VisibleLink[] = [
-  {
-    url: "tel:+855977361585",
-    title: "Metfone",
-    note: "097 736 1585",
-    icon: "phone",
-    primary: true,
-  },
-  { url: "tel:+855968288646", title: "Smart", note: "096 828 8646", icon: "phone", primary: true },
-  {
-    url: "https://t.me/+85512345678",
-    title: "Telegram",
-    note: "012 345 678",
-    icon: "send",
-    primary: true,
-  },
-]
-
-let host: HTMLDivElement
-let root: Root
-
-beforeEach(() => {
-  host = document.createElement("div")
-  document.body.append(host)
-  root = createRoot(host)
-})
-
-afterEach(() => {
-  act(() => root.unmount())
-  host.remove()
-})
-
-describe("PhoneGroup", () => {
-  it("dials the main number from its own link, apart from the toggle", () => {
-    act(() => root.render(<PhoneGroup lang="en" links={links} />))
-    const dial = host.querySelector("a")!
-    const toggle = host.querySelector("button")!
-    expect(dial.getAttribute("href")).toBe("tel:+855977361585")
-    expect(dial.textContent).toContain("097 736 1585")
-    expect(dial.contains(toggle)).toBe(false)
-    expect(toggle.textContent).toContain(UI.en.otherNumbers)
-    expect(toggle.textContent).toContain("2")
-    expect(toggle.getAttribute("aria-label")).toBe(UI.en.moreNumbers)
-  })
-
-  it("opens and closes the other numbers", () => {
-    act(() => root.render(<PhoneGroup lang="en" links={links} />))
-    const toggle = host.querySelector("button")!
-    expect(toggle.getAttribute("aria-expanded")).toBe("false")
-    expect(host.querySelectorAll("a")).toHaveLength(1)
-
-    act(() => toggle.click())
-    expect(toggle.getAttribute("aria-expanded")).toBe("true")
-    const hrefs = [...host.querySelectorAll("a")].map((a) => a.getAttribute("href"))
-    expect(hrefs).toEqual(["tel:+855977361585", "tel:+855968288646", "https://t.me/+85512345678"])
-    const telegram = host.querySelectorAll("a")[2]
-    expect(telegram.getAttribute("target")).toBe("_blank")
-    expect(telegram.getAttribute("rel")).toBe("noopener noreferrer")
-  })
-
-  it("adds a Telegram button beside a number that has Telegram, apart from the dial link", () => {
-    const withTelegram: VisibleLink[] = [
-      { ...links[0], telegram: "https://t.me/+855977361585" },
-      { ...links[1], telegram: "https://t.me/+855968288646" },
-    ]
-    act(() => root.render(<PhoneGroup lang="en" links={withTelegram} />))
-    const [dial, telegram] = [...host.querySelectorAll("a")]
-    expect(dial.getAttribute("href")).toBe("tel:+855977361585")
-    expect(telegram.getAttribute("href")).toBe("https://t.me/+855977361585")
-    expect(telegram.getAttribute("aria-label")).toBe(UI.en.telegram)
-    expect(telegram.getAttribute("target")).toBe("_blank")
-    expect(telegram.getAttribute("rel")).toBe("noopener noreferrer")
-    expect(dial.contains(telegram)).toBe(false)
-
-    act(() => host.querySelector("button")!.click())
-    const hrefs = [...host.querySelectorAll("a")].map((a) => a.getAttribute("href"))
-    expect(hrefs).toEqual([
-      "tel:+855977361585",
-      "https://t.me/+855977361585",
-      "tel:+855968288646",
-      "https://t.me/+855968288646",
-    ])
-  })
-
-  it("adds no second button to a row that already opens Telegram", () => {
-    const row: VisibleLink = { ...links[2], telegram: "https://t.me/+85512345678" }
-    act(() => root.render(<PhoneGroup lang="en" links={[links[0], row]} />))
-    act(() => host.querySelector("button")!.click())
-    expect(host.querySelectorAll("a")).toHaveLength(2)
-  })
-
-  it("keeps a row that isn't primary in the card, in the card colours", () => {
-    const quiet: VisibleLink = { ...links[1], primary: false }
-    act(() => root.render(<PhoneGroup lang="en" links={[links[0], quiet, links[1]]} />))
-    act(() => host.querySelector("button")!.click())
-    const [main, second, third] = [...host.querySelectorAll("a")].map((a) => a.parentElement!)
-    expect(main.className).not.toContain("bg-card")
-    expect(second.className).toContain("bg-card")
-    expect(third.className).not.toContain("bg-card")
-  })
-
-  it("shows no toggle for a single number", () => {
-    act(() => root.render(<PhoneGroup lang="en" links={links.slice(0, 1)} />))
-    expect(host.querySelector("button")).toBeNull()
-  })
-})
-</file>
-
 <file path="src/features/links/components/profile-header.tsx">
 import { step } from "@/features/links/animation"
 
@@ -1596,162 +1533,6 @@ jobs:
       - run: echo "Deployed **v${{ github.run_number }}** (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
 </file>
 
-<file path="src/features/links/components/phone-group.tsx">
-import { useState } from "react"
-
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-
-import { BrandIcon } from "@/features/links/components/brand-icon"
-import { UI, type Lang } from "@/features/links/i18n"
-import { linkProps, type VisibleLink } from "@/features/links/links"
-import { cn } from "@/lib/utils"
-
-// One teal card for all the ways to order. The first row is the main number and dials on a tap.
-// Under it a full-width bar, "More numbers" with a count, opens the rest (another carrier,
-// Telegram). Rows come from links.json in file order, so adding a row there updates the count
-// without a code change. A number that is also on Telegram (`telegram` in links.json) gets a round
-// Telegram button at the end of its row, in the same place on every row. A row that isn't
-// `primary` stays in the card but wears the card colours, like a secondary link.
-export function PhoneGroup({ lang, links }: { lang: Lang; links: VisibleLink[] }) {
-  const [open, setOpen] = useState(false)
-  const [main, ...more] = links
-
-  return (
-    <Collapsible
-      open={open}
-      onOpenChange={setOpen}
-      className="overflow-hidden rounded-2xl bg-primary text-primary-foreground"
-    >
-      <NumberRow lang={lang} link={main} main />
-      {more.length > 0 && (
-        <CollapsibleTrigger asChild>
-          {/* The visible words are inside the label, so the spoken name matches what is shown. */}
-          <button
-            type="button"
-            aria-label={UI[lang].moreNumbers}
-            className="flex min-h-11 w-full items-center justify-center gap-2 border-t border-primary-foreground/20 bg-primary-foreground/10 px-4 text-sm text-primary-label -outline-offset-4 outline-none hover:bg-primary-foreground/15 focus-visible:outline-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/20"
-          >
-            <span className="t">{UI[lang].otherNumbers}</span>
-            <span className="n rounded-full bg-primary-foreground/20 px-2 text-xs leading-5 font-semibold text-primary-foreground">
-              {more.length}
-            </span>
-            <BrandIcon
-              slug="chevron-down"
-              className={cn(
-                "size-4 shrink-0 transition-transform duration-300 motion-reduce:transition-none",
-                open && "rotate-180",
-              )}
-            />
-          </button>
-        </CollapsibleTrigger>
-      )}
-      <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none">
-        {more.map((link, i) => (
-          <NumberRow key={i} lang={lang} link={link} divider />
-        ))}
-      </CollapsibleContent>
-    </Collapsible>
-  )
-}
-
-// Two separate targets: the wide one calls (or opens whatever the row links to), the round one
-// opens Telegram. The round button is 44 px, the smallest tap target the page allows.
-function NumberRow({
-  lang,
-  link,
-  main,
-  divider,
-}: {
-  lang: Lang
-  link: VisibleLink
-  main?: boolean
-  divider?: boolean
-}) {
-  const telegram = telegramOf(link)
-  // The main number is always teal; any other row that isn't primary is quiet.
-  const quiet = !main && !link.primary
-  return (
-    // The teal dividers use the text colour at low opacity, so they show on both the teal and the
-    // gold.
-    <div
-      className={cn(
-        "flex items-center",
-        quiet && "bg-card text-card-foreground",
-        divider &&
-          (quiet ? "border-t border-card-border" : "border-t border-primary-foreground/20"),
-      )}
-    >
-      <a
-        {...linkProps(link.url)}
-        className={cn(
-          "flex min-h-16 min-w-0 flex-1 items-center px-4 py-3.5 -outline-offset-4 outline-none focus-visible:outline-2",
-          quiet
-            ? "text-card-foreground hover:bg-card-hover focus-visible:outline-foreground active:bg-card-hover"
-            : "text-primary-foreground hover:bg-primary-foreground/10 focus-visible:outline-primary-foreground active:bg-primary-foreground/15",
-        )}
-      >
-        <Label icon={link.icon} title={link.title} note={link.note} large={main} quiet={quiet} />
-      </a>
-      {telegram && (
-        <a
-          {...linkProps(telegram)}
-          aria-label={UI[lang].telegram}
-          className={cn(
-            "mr-3 ml-1 flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2",
-            quiet
-              ? "bg-foreground/10 text-card-foreground hover:bg-foreground/15 focus-visible:outline-foreground active:bg-foreground/20"
-              : "bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/25 focus-visible:outline-primary-foreground active:bg-primary-foreground/30",
-          )}
-        >
-          <BrandIcon slug="telegram" />
-        </a>
-      )}
-    </div>
-  )
-}
-
-// A row that already opens Telegram needs no second button for the same chat.
-function telegramOf({ url, telegram }: VisibleLink) {
-  return telegram && !/^https:\/\/t\.me\//i.test(url) ? telegram : undefined
-}
-
-// Every row reads the same way: icon and carrier on one line, the number under them, both
-// starting at the card's left padding, so the rows line up down the card. The main number is set
-// a size larger.
-function Label({
-  icon,
-  title,
-  note,
-  large,
-  quiet,
-}: {
-  icon?: string
-  title: string
-  note: string
-  large?: boolean
-  quiet?: boolean
-}) {
-  return (
-    <span className="min-w-0">
-      <span
-        className={cn(
-          "flex items-center gap-1.5",
-          quiet ? "text-muted-foreground" : "text-primary-label",
-        )}
-      >
-        <BrandIcon slug={icon} className="size-3.5 shrink-0" />
-        <span className="t text-sm leading-snug">{title}</span>
-      </span>
-      {note && (
-        <span className={cn("n block leading-snug font-semibold", large ? "text-xl" : "text-lg")}>
-          {note}
-        </span>
-      )}
-    </span>
-  )
-}
-</file>
-
 <file path="src/features/links/use-language.ts">
 import { useEffect, useState } from "react"
 
@@ -1995,43 +1776,6 @@ export function LinkCard({ link, chevron }: { link: VisibleLink; chevron?: boole
 }
 </file>
 
-<file path="src/features/links/components/link-list.tsx">
-import { Fragment } from "react"
-
-import { step } from "@/features/links/animation"
-import { LinkCard } from "@/features/links/components/link-card"
-import { PhoneGroup } from "@/features/links/components/phone-group"
-import type { Lang } from "@/features/links/i18n"
-import { blockLinks, type VisibleLinkGroup } from "@/features/links/links"
-
-export function LinkList({ lang, groups }: { lang: Lang; groups: VisibleLinkGroup[] }) {
-  // One flat list of blocks, so the entrance animation steps down the page across groups. A
-  // group's heading rides on its first block.
-  const blocks = groups.flatMap(({ heading, links }) =>
-    blockLinks(links).map((block, n) => ({ ...block, heading: n === 0 ? heading : undefined })),
-  )
-  return (
-    <ul className="links grid gap-2">
-      {blocks.map(({ phone, links: group, heading }, i) => {
-        const l = group[0]
-        return (
-          <Fragment key={i}>
-            {heading && (
-              <li style={step(i + 1)}>
-                <h2 className="text-sm text-muted-foreground">{heading}</h2>
-              </li>
-            )}
-            <li style={step(i + 1)}>
-              {phone ? <PhoneGroup lang={lang} links={group} /> : <LinkCard link={l} />}
-            </li>
-          </Fragment>
-        )
-      })}
-    </ul>
-  )
-}
-</file>
-
 <file path="src/features/links/components/social-list.tsx">
 import type { CSSProperties, ReactNode } from "react"
 
@@ -2111,6 +1855,43 @@ dist/
 .nitro
 </file>
 
+<file path="src/features/links/components/link-list.tsx">
+import { Fragment } from "react"
+
+import { step } from "@/features/links/animation"
+import { LinkCard } from "@/features/links/components/link-card"
+import { PhoneGroup } from "@/features/links/components/phone-group"
+import type { Lang } from "@/features/links/i18n"
+import { blockLinks, type VisibleLinkGroup } from "@/features/links/links"
+
+export function LinkList({ lang, groups }: { lang: Lang; groups: VisibleLinkGroup[] }) {
+  // One flat list of blocks, so the entrance animation steps down the page across groups. A
+  // group's heading rides on its first block.
+  const blocks = groups.flatMap(({ heading, links }) =>
+    blockLinks(links).map((block, n) => ({ ...block, heading: n === 0 ? heading : undefined })),
+  )
+  return (
+    <ul className="links grid gap-2">
+      {blocks.map(({ phone, links: group, heading }, i) => {
+        const l = group[0]
+        return (
+          <Fragment key={i}>
+            {heading && (
+              <li style={step(i + 1)}>
+                <h2 className="text-sm text-muted-foreground">{heading}</h2>
+              </li>
+            )}
+            <li style={step(i + 1)}>
+              {phone ? <PhoneGroup lang={lang} links={group} /> : <LinkCard link={l} />}
+            </li>
+          </Fragment>
+        )
+      })}
+    </ul>
+  )
+}
+</file>
+
 <file path="src/features/links/components/top-bar.tsx">
 import { LanguageSwitcher } from "@/features/links/components/language-switcher"
 import { ThemeToggle } from "@/features/links/components/theme-toggle"
@@ -2185,6 +1966,337 @@ export function TopBar({
 }
 </file>
 
+<file path="src/features/links/components/phone-group.test.tsx">
+// @vitest-environment jsdom
+import { act } from "react"
+import { createRoot, type Root } from "react-dom/client"
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+import { PhoneGroup } from "@/features/links/components/phone-group"
+import { UI } from "@/features/links/i18n"
+import type { VisibleLink } from "@/features/links/links"
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+const links: VisibleLink[] = [
+  {
+    url: "tel:+855977361585",
+    title: "Metfone",
+    note: "097 736 1585",
+    icon: "phone",
+    primary: true,
+  },
+  { url: "tel:+855968288646", title: "Smart", note: "096 828 8646", icon: "phone", primary: true },
+  {
+    url: "https://t.me/+85512345678",
+    title: "Telegram",
+    note: "012 345 678",
+    icon: "send",
+    primary: true,
+  },
+]
+
+let host: HTMLDivElement
+let root: Root
+
+beforeEach(() => {
+  host = document.createElement("div")
+  document.body.append(host)
+  root = createRoot(host)
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  host.remove()
+})
+
+describe("PhoneGroup", () => {
+  it("dials the main number from its own link, apart from the toggle", () => {
+    act(() => root.render(<PhoneGroup lang="en" links={links} />))
+    const dial = host.querySelector("a")!
+    const toggle = host.querySelector<HTMLButtonElement>("button[aria-expanded]")!
+    expect(dial.getAttribute("href")).toBe("tel:+855977361585")
+    expect(dial.textContent).toContain("097 736 1585")
+    expect(dial.contains(toggle)).toBe(false)
+    expect(toggle.textContent).toContain(UI.en.otherNumbers)
+    expect(toggle.textContent).toContain("2")
+    expect(toggle.getAttribute("aria-label")).toBe(UI.en.moreNumbers)
+  })
+
+  it("opens and closes the other numbers", () => {
+    act(() => root.render(<PhoneGroup lang="en" links={links} />))
+    const toggle = host.querySelector<HTMLButtonElement>("button[aria-expanded]")!
+    expect(toggle.getAttribute("aria-expanded")).toBe("false")
+    expect(host.querySelectorAll("a")).toHaveLength(1)
+
+    act(() => toggle.click())
+    expect(toggle.getAttribute("aria-expanded")).toBe("true")
+    const hrefs = [...host.querySelectorAll("a")].map((a) => a.getAttribute("href"))
+    expect(hrefs).toEqual(["tel:+855977361585", "tel:+855968288646", "https://t.me/+85512345678"])
+    const telegram = host.querySelectorAll("a")[2]
+    expect(telegram.getAttribute("target")).toBe("_blank")
+    expect(telegram.getAttribute("rel")).toBe("noopener noreferrer")
+  })
+
+  it("adds a Telegram button beside a number that has Telegram, apart from the dial link", () => {
+    const withTelegram: VisibleLink[] = [
+      { ...links[0], telegram: "https://t.me/+855977361585" },
+      { ...links[1], telegram: "https://t.me/+855968288646" },
+    ]
+    act(() => root.render(<PhoneGroup lang="en" links={withTelegram} />))
+    const [dial, telegram] = [...host.querySelectorAll("a")]
+    expect(dial.getAttribute("href")).toBe("tel:+855977361585")
+    expect(telegram.getAttribute("href")).toBe("https://t.me/+855977361585")
+    expect(telegram.getAttribute("aria-label")).toBe(UI.en.telegram)
+    expect(telegram.textContent).toBe(`${UI.en.message}Telegram`)
+    expect(telegram.getAttribute("target")).toBe("_blank")
+    expect(telegram.getAttribute("rel")).toBe("noopener noreferrer")
+    expect(dial.contains(telegram)).toBe(false)
+
+    act(() => host.querySelector<HTMLButtonElement>("button[aria-expanded]")!.click())
+    const hrefs = [...host.querySelectorAll("a")].map((a) => a.getAttribute("href"))
+    expect(hrefs).toEqual([
+      "tel:+855977361585",
+      "https://t.me/+855977361585",
+      "tel:+855968288646",
+      "https://t.me/+855968288646",
+    ])
+  })
+
+  it("adds no second button to a row that already opens Telegram", () => {
+    const row: VisibleLink = { ...links[2], telegram: "https://t.me/+85512345678" }
+    act(() => root.render(<PhoneGroup lang="en" links={[links[0], row]} />))
+    act(() => host.querySelector<HTMLButtonElement>("button[aria-expanded]")!.click())
+    expect(host.querySelectorAll("a")).toHaveLength(2)
+  })
+
+  it("tints only a row that isn't primary", () => {
+    const quiet: VisibleLink = { ...links[1], primary: false }
+    act(() => root.render(<PhoneGroup lang="en" links={[links[0], quiet, links[1]]} />))
+    act(() => host.querySelector<HTMLButtonElement>("button[aria-expanded]")!.click())
+    const [main, second, third] = [...host.querySelectorAll("a")].map((a) => a.parentElement!)
+    expect(main.className).not.toContain("bg-primary-foreground/10")
+    expect(second.className).toContain("bg-primary-foreground/10")
+    expect(third.className).not.toContain("bg-primary-foreground/10")
+  })
+
+  it("marks the first number as the main one, only when there are others", () => {
+    act(() => root.render(<PhoneGroup lang="en" links={links} />))
+    act(() => host.querySelector<HTMLButtonElement>("button[aria-expanded]")!.click())
+    const [main, second] = [...host.querySelectorAll("a")]
+    expect(main.textContent).toContain(UI.en.mainNumber)
+    expect(second.textContent).not.toContain(UI.en.mainNumber)
+
+    act(() => root.render(<PhoneGroup lang="en" links={links.slice(0, 1)} />))
+    expect(host.textContent).not.toContain(UI.en.mainNumber)
+  })
+
+  it("copies a number without spaces, apart from the dial link", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
+    act(() => root.render(<PhoneGroup lang="en" links={links.slice(0, 1)} />))
+    const copy = host.querySelector("button")!
+    expect(copy.getAttribute("aria-label")).toBe(`${UI.en.copy} 097 736 1585`)
+    expect(host.querySelector("a")!.contains(copy)).toBe(false)
+
+    await act(async () => copy.click())
+    expect(writeText).toHaveBeenCalledWith("0977361585")
+    expect(host.querySelector("[role=status]")!.textContent).toBe(UI.en.copied)
+  })
+
+  it("claims no copy when the browser refuses the clipboard", async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error("denied"))
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
+    act(() => root.render(<PhoneGroup lang="en" links={links.slice(0, 1)} />))
+    await act(async () => host.querySelector("button")!.click())
+    expect(host.querySelector("[role=status]")!.textContent).toBe("")
+  })
+
+  it("shows no toggle for a single number", () => {
+    act(() => root.render(<PhoneGroup lang="en" links={links.slice(0, 1)} />))
+    expect(host.querySelector<HTMLButtonElement>("button[aria-expanded]")).toBeNull()
+  })
+})
+</file>
+
+<file path="src/features/links/components/phone-group.tsx">
+import { useState } from "react"
+
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+
+import { BrandIcon } from "@/features/links/components/brand-icon"
+import { CopyButton } from "@/features/links/components/copy-button"
+import { UI, type Lang } from "@/features/links/i18n"
+import { linkProps, type VisibleLink } from "@/features/links/links"
+import { cn } from "@/lib/utils"
+
+// One teal card for all the ways to order. The first row is the main number and dials on a tap;
+// when there are others it carries a gold badge, so people try it first.
+// Under it a full-width bar, "More numbers" with a count, opens the rest (another carrier,
+// Telegram). Rows come from links.json in file order, so adding a row there updates the count
+// without a code change. A number that is also on Telegram (`telegram` in links.json) gets a
+// Telegram pill at the end of its row, in the same place on every row. A phone number also gets a
+// copy button, before the pill. A row that isn't
+// `primary` stays in the card on a slightly lighter teal, the same shade as the bar above it.
+export function PhoneGroup({ lang, links }: { lang: Lang; links: VisibleLink[] }) {
+  const [open, setOpen] = useState(false)
+  const [main, ...more] = links
+
+  return (
+    <Collapsible
+      open={open}
+      onOpenChange={setOpen}
+      className="overflow-hidden rounded-2xl bg-primary text-primary-foreground"
+    >
+      <NumberRow lang={lang} link={main} main badge={more.length > 0} />
+      {more.length > 0 && (
+        <CollapsibleTrigger asChild>
+          {/* The visible words are inside the label, so the spoken name matches what is shown. */}
+          <button
+            type="button"
+            aria-label={UI[lang].moreNumbers}
+            className="flex min-h-11 w-full items-center justify-center gap-2 border-t border-primary-foreground/20 bg-primary-foreground/10 px-4 text-sm text-primary-label -outline-offset-4 outline-none hover:bg-primary-foreground/15 focus-visible:outline-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/20"
+          >
+            <span className="t">{UI[lang].otherNumbers}</span>
+            <span className="n rounded-full bg-primary-foreground/20 px-2 text-xs leading-5 font-semibold text-primary-foreground">
+              {more.length}
+            </span>
+            <BrandIcon
+              slug="chevron-down"
+              className={cn(
+                "size-4 shrink-0 transition-transform duration-300 motion-reduce:transition-none",
+                open && "rotate-180",
+              )}
+            />
+          </button>
+        </CollapsibleTrigger>
+      )}
+      <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none">
+        {more.map((link, i) => (
+          <NumberRow key={i} lang={lang} link={link} divider />
+        ))}
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+// Separate targets: the wide one calls (or opens whatever the row links to), then copy, then the
+// Telegram pill. Each is at least 44 px high, the smallest tap target the page allows. Under
+// 375 px the pill is only the icon, or the words would push the number onto two lines.
+function NumberRow({
+  lang,
+  link,
+  main,
+  badge,
+  divider,
+}: {
+  lang: Lang
+  link: VisibleLink
+  main?: boolean
+  badge?: boolean
+  divider?: boolean
+}) {
+  const telegram = telegramOf(link)
+  const number = numberOf(link)
+  // The main number is never tinted; any other row that isn't primary is.
+  const tinted = !main && !link.primary
+  return (
+    // The tint and dividers use the text colour at low opacity, so they work on the teal and, in
+    // dark mode, the gold.
+    <div
+      className={cn(
+        "flex items-center",
+        tinted && "bg-primary-foreground/10",
+        divider && "border-t border-primary-foreground/20",
+      )}
+    >
+      <a
+        {...linkProps(link.url)}
+        className="flex min-h-16 min-w-0 flex-1 items-center py-3.5 pr-1 pl-4 text-primary-foreground -outline-offset-4 outline-none hover:bg-primary-foreground/10 focus-visible:outline-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/15"
+      >
+        <Label
+          icon={link.icon}
+          title={link.title}
+          note={link.note}
+          large={main}
+          badge={badge ? UI[lang].mainNumber : undefined}
+        />
+      </a>
+      {number && (
+        <CopyButton lang={lang} number={number} className={telegram ? "ml-1" : "mr-3 ml-1"} />
+      )}
+      {telegram && (
+        <a
+          {...linkProps(telegram)}
+          aria-label={UI[lang].telegram}
+          className="mr-3 ml-1 flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-primary-foreground/15 py-1.5 pr-3 pl-2.5 text-primary-foreground outline-none hover:bg-primary-foreground/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/30 max-[374px]:w-11 max-[374px]:justify-center max-[374px]:p-0"
+        >
+          <BrandIcon slug="telegram" />
+          <span className="leading-tight max-[374px]:hidden">
+            <span className="t block text-xs text-primary-label">{UI[lang].message}</span>
+            <span className="block text-sm font-semibold">Telegram</span>
+          </span>
+        </a>
+      )}
+    </div>
+  )
+}
+
+// Only a `tel:` row whose note is a number can be copied; other wording stays as it is.
+function numberOf({ url, note }: VisibleLink) {
+  return /^tel:/i.test(url) && /^\+?[\d\s-]+$/.test(note) ? note : undefined
+}
+
+// A row that already opens Telegram needs no second button for the same chat.
+function telegramOf({ url, telegram }: VisibleLink) {
+  return telegram && !/^https:\/\/t\.me\//i.test(url) ? telegram : undefined
+}
+
+// Every row reads the same way: icon and carrier on one line, the number under them, both
+// starting at the card's left padding, so the rows line up down the card. The main number is set
+// a size larger.
+function Label({
+  icon,
+  title,
+  note,
+  large,
+  badge,
+}: {
+  icon?: string
+  title: string
+  note: string
+  large?: boolean
+  badge?: string
+}) {
+  return (
+    <span className="min-w-0 text-left">
+      <span className="flex flex-wrap items-center gap-1.5 text-primary-label">
+        <BrandIcon slug={icon} className="size-3.5 shrink-0" />
+        <span className="t text-sm leading-snug">{title}</span>
+        {badge && (
+          <span className="t rounded-full bg-primary-label px-2.5 text-xs leading-5 font-semibold text-primary">
+            {badge}
+          </span>
+        )}
+      </span>
+      {note && (
+        <span
+          className={cn(
+            "n block leading-snug font-semibold",
+            large ? "text-xl" : "text-lg",
+            // A phone number reads as one piece; other wording may still wrap.
+            /^[+\d\s-]+$/.test(note) && "whitespace-nowrap",
+          )}
+        >
+          {note}
+        </span>
+      )}
+    </span>
+  )
+}
+</file>
+
 <file path="src/features/links/icons.ts">
 // Brand marks are filled (Simple Icons, CC0); interface icons are outlines (Lucide, ISC).
 // Both follow the text colour, so one set works on the cream and the dark theme.
@@ -2246,6 +2358,10 @@ export const ICONS: Record<string, { stroke?: boolean; path: string }> = {
     stroke: true,
     path: "m6 9 6 6 6-6",
   },
+  copy: {
+    stroke: true,
+    path: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2",
+  },
   check: {
     stroke: true,
     path: "M20 6 9 17l-5-5",
@@ -2254,42 +2370,6 @@ export const ICONS: Record<string, { stroke?: boolean; path: string }> = {
     stroke: true,
     path: "M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04zM20.7 3.3 9.34 14.66",
   },
-}
-</file>
-
-<file path="src/features/links/components/profile.tsx">
-import { step } from "@/features/links/animation"
-import { LinkList } from "@/features/links/components/link-list"
-import { LocationCard } from "@/features/links/components/location-card"
-import { ProfileHeader } from "@/features/links/components/profile-header"
-import { SocialList } from "@/features/links/components/social-list"
-import { tr, type Lang } from "@/features/links/i18n"
-import { visibleLinkGroups, visibleSocials, type Data } from "@/features/links/links"
-import { visibleLocation } from "@/features/links/location"
-import { useDocumentMeta } from "@/features/links/use-document-meta"
-
-export function Profile({ data, lang }: { data: Data; lang: Lang }) {
-  const name = tr(data.name, lang) || "Links"
-  const bio = tr(data.bio, lang)
-  useDocumentMeta(name, bio)
-
-  // Filtered here, inside the error boundary, so a wrong shape shows the error message.
-  const groups = visibleLinkGroups(data.links, lang)
-  const socials = visibleSocials(data.socials, lang)
-
-  const place = visibleLocation(data.location, lang)
-  // The socials enter after the last link row, as they did when the rows were one flat list.
-  const rows = groups.reduce((n, g) => n + g.links.length, 0)
-
-  return (
-    <>
-      <ProfileHeader avatar={data.avatar} name={name} bio={bio} />
-      <LinkList lang={lang} groups={groups} />
-      <SocialList socials={socials} style={step(rows + 1)}>
-        {place && <LocationCard lang={lang} place={place} />}
-      </SocialList>
-    </>
-  )
 }
 </file>
 
@@ -2350,77 +2430,101 @@ function LinkPage() {
 }
 </file>
 
-<file path="src/features/links/i18n.ts">
-// The languages in the switcher, in the order shown. `name` is written in the language itself,
-// so a visitor can find theirs even when the page is in one they can't read. `tag` is the HTML
-// lang value: zh-Hant (Traditional) makes the browser pick Traditional glyphs for Chinese.
-export const LANGS = [
-  { code: "km", name: "ខ្មែរ", tag: "km" },
-  { code: "en", name: "English", tag: "en" },
-  { code: "zh", name: "中文", tag: "zh-Hant" },
-] as const
+<file path="src/features/links/components/profile.tsx">
+import { step } from "@/features/links/animation"
+import { LinkList } from "@/features/links/components/link-list"
+import { LocationCard } from "@/features/links/components/location-card"
+import { ProfileHeader } from "@/features/links/components/profile-header"
+import { SocialList } from "@/features/links/components/social-list"
+import { tr, type Lang } from "@/features/links/i18n"
+import { visibleLinkGroups, visibleSocials, type Data } from "@/features/links/links"
+import { visibleLocation } from "@/features/links/location"
+import { useDocumentMeta } from "@/features/links/use-document-meta"
 
-export type Lang = (typeof LANGS)[number]["code"]
+export function Profile({ data, lang }: { data: Data; lang: Lang }) {
+  const name = tr(data.name, lang) || "Links"
+  const bio = tr(data.bio, lang)
+  useDocumentMeta(name, bio)
 
-export const UI = {
-  en: {
-    skip: "Skip to links",
-    language: "Language",
-    rights: "All rights reserved.",
-    toDark: "Switch to dark mode",
-    toLight: "Switch to light mode",
-    moreNumbers: "Show more numbers",
-    otherNumbers: "More numbers",
-    telegram: "Message on Telegram",
-    locationTitle: "Shop Location",
-    directions: "Directions",
-    error:
-      "Couldn’t load links.json. Check that the file exists and is valid JSON. If you opened this file from your computer, view it through GitHub Pages or a local server instead.",
-  },
-  km: {
-    skip: "រំលងទៅតំណភ្ជាប់",
-    language: "ភាសា",
-    rights: "រក្សាសិទ្ធិគ្រប់យ៉ាង។",
-    toDark: "ប្ដូរទៅរបៀបងងឹត",
-    toLight: "ប្ដូរទៅរបៀបភ្លឺ",
-    moreNumbers: "បង្ហាញលេខផ្សេងទៀត",
-    otherNumbers: "លេខផ្សេងទៀត",
-    telegram: "ផ្ញើសារតាម Telegram",
-    locationTitle: "ទីតាំងហាង",
-    directions: "នាំផ្លូវ",
-    error:
-      "មិនអាចផ្ទុក links.json បានទេ។ សូមពិនិត្យថាឯកសារមាន ហើយជា JSON ត្រឹមត្រូវ។ បើអ្នកបើកឯកសារនេះពីកុំព្យូទ័រ សូមបើកតាមរយៈ GitHub Pages ឬម៉ាស៊ីនមេក្នុងតំបន់វិញ។",
-  },
-  zh: {
-    skip: "跳到連結",
-    language: "語言",
-    rights: "版權所有。",
-    toDark: "切換到深色模式",
-    toLight: "切換到淺色模式",
-    moreNumbers: "顯示更多號碼",
-    otherNumbers: "更多號碼",
-    telegram: "透過 Telegram 傳訊息",
-    locationTitle: "店铺位置",
-    directions: "导航",
-    error:
-      "無法載入 links.json。請檢查檔案是否存在，並且是有效的 JSON。如果您是從電腦上直接開啟此檔案，請改用 GitHub Pages 或本機伺服器檢視。",
-  },
-} as const
+  // Filtered here, inside the error boundary, so a wrong shape shows the error message.
+  const groups = visibleLinkGroups(data.links, lang)
+  const socials = visibleSocials(data.socials, lang)
 
-// Any text in links.json can be a string or {"en": "...", "km": "...", "zh": "..."}.
-export type Text = string | Partial<Record<Lang, string>>
+  const place = visibleLocation(data.location, lang)
+  // The socials enter after the last link row, as they did when the rows were one flat list.
+  const rows = groups.reduce((n, g) => n + g.links.length, 0)
 
-export function tr(v: Text | null | undefined, lang: Lang): string {
-  if (v == null) return ""
-  if (typeof v === "string") return v
-  return v[lang] || v.en || v.km || v.zh || ""
+  return (
+    <>
+      <ProfileHeader avatar={data.avatar} name={name} bio={bio} />
+      <LinkList lang={lang} groups={groups} />
+      <SocialList socials={socials} style={step(rows + 1)}>
+        {place && <LocationCard lang={lang} place={place} />}
+      </SocialList>
+    </>
+  )
 }
+</file>
 
-export const langTag = (lang: Lang) => LANGS.find((l) => l.code === lang)?.tag ?? lang
+<file path="AGENTS.md">
+# Instructions for AI agents (Claude, Codex, Cursor, etc.)
 
-export function isLang(v: unknown): v is Lang {
-  return LANGS.some((l) => l.code === v)
-}
+Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static: a TanStack Start app (React, Tailwind CSS v4, shadcn/ui) in `src/`, prerendered at build time, reads `public/links.json` and draws the page. No server, no database. A GitHub Actions workflow builds `dist/client/` and deploys it. Read `README.md` first; it is also the guide for the person who owns the page.
+
+## Output format (always)
+
+1. **Deliver changes as one unified-diff patch file** that applies with `git apply` from the repo root. Use `a/` and `b/` paths. Do not paste whole files unless I ask for them.
+   **The file name must start with `patch`**, followed by a short description, for example `patch-add-dark-theme.patch`. If a change needs several patches, number them in apply order: `patch-1-lang.patch`, `patch-2-theme.patch`.
+2. **Verify before sending.** Apply the patch to a clean copy of the files I gave you with `git apply --check`, then run `pnpm typecheck`, `pnpm test` and `pnpm build`, and parse `public/links.json` (`node -e "JSON.parse(require('fs').readFileSync('public/links.json','utf8'))"`). Never send a patch you haven't applied.
+3. **State the base.** If the patch depends on another patch or on a file state, say so. If several patches are needed, name them and give the order.
+4. **Keep the reply short:** what changed (a few bullets), the command to apply it, and anything I must do by hand. Say plainly what you could not test, for example how the page looks on a real phone or with Khmer fonts.
+5. If something is ambiguous, ask one short question instead of guessing.
+6. If a patch fails for me, assume my files differ from yours. Ask for the failing file or the output of `git status`. Don't rewrite the patch blindly.
+
+## Commands
+
+- `pnpm install` once.
+- `pnpm dev` for local work, `pnpm build` to prerender, `pnpm preview` to serve the build, `pnpm typecheck`, `pnpm test`, `pnpm format`.
+- `pnpm run pack` writes `link-page.xml`: the whole repo in one file, for AI tools (needs Repomix installed: `pnpm add -g repomix`). `pnpm pack` is a built-in pnpm command, so always write `pnpm run pack`.
+- `pnpm codebase:map` writes `codebase-map.txt`. `pnpm codebase:compile` does the map, then the pack; if the map fails, the pack does not run.
+
+## Code map
+
+- `codebase-map.txt` (git-ignored) lists functions with their parameters and file. `scripts/dev/codebase-map.ts` was written for the old inline script, so check that it covers `src/` before relying on it. **Read it first to find where something lives, then open only the file you need** instead of reading whole files.
+- It lists names, not line numbers, and it can be stale: regenerate it after you add, rename or remove a function. It is not part of a patch.
+
+## Repomix for planning
+
+- **Every time you plan a change**, give me the repomix command for a pack that holds only the files it needs. Put it in the same reply as the plan.
+- Give it ready to run: `repomix --include "<comma-separated paths>" -o packs/<slug>.xml`. Packs go in `packs/` (git-ignored and listed in `.repomixignore`). Never overwrite `link-page.xml`; that is the full pack from `pnpm run pack`.
+- Under the command give the estimated size in tokens (characters ÷ 4, or from `repomix --token-count-tree`) and one line naming what you left out on purpose.
+- Always include `AGENTS.md`. Add `README.md` when behaviour changes, since it is updated in the same patch.
+- `.repomixignore` still applies to `--include`: a file it matches is dropped silently. Before sending the command, check each path against it, and name the line I must comment out if one is excluded.
+
+## Project rules
+
+- Keep it static: one page, prerendered, no server functions, database or auth. Ask before adding a runtime dependency. The only external requests are Google Fonts, and the Google Maps embed, which loads only after a visitor opens the location card. `scripts/` is for AI tooling only and is never part of the deployed page.
+- shadcn components live in `src/components/ui/`, copied from KevinStarter. Restyle them with `className` where they are used, not by editing them.
+- Every link is checked by `safe()` in `src/features/links/links.ts`: only `https:`, `http:`, `mailto:` and `tel:` are allowed. Never loosen it, and never use `dangerouslySetInnerHTML`.
+- The page must keep working when `links.json` has a mistake (it shows a short error, not a blank page) and when JavaScript is off (a short notice).
+- `public/links.json` fields are documented in the `README.md` table. If you add or rename a field, update that table in the same patch, and keep old files working.
+- `TITLE` and `DESCRIPTION` in `src/routes/__root.tsx` are read by chat apps and search engines, which don't run scripts. Keep them in step with the page.
+- Icons follow the text colour. Brand marks are Simple Icons paths (CC0); interface icons are Lucide outlines (ISC, `stroke: true`). Add a new icon by adding its slug and path to `ICONS` in `src/features/links/icons.ts` and the slug to the README list.
+- The logo (`public/swiftlet-nest-logo.svg`) is the official one: don't redraw or recolour it.
+- Fonts: Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer text. Keep Khmer strings exactly as they are.
+- Brand colours: teal `#114c5d` and gold `#f5df91`, `#e8c04f`, `#d3a333`. The light look is the default, with the logo shown without a background box. Keep text readable and the tap targets at least 44 px high on a phone.
+- Format with `pnpm format` (Prettier: no semicolons, double quotes, 100 columns, sorted imports). Comments explain why.
+- Keep `README.md` in step with behaviour changes. Include it in the same patch, or tell me it is out of date.
+
+## Conventions from KevinStarter
+
+- Follow `.agents/rules/oklch-color-rules.md` (colours in `oklch()`; the `theme-color` hex is the one exception, for older phone browsers) and `.agents/rules/pull-request-style.md`.
+- Page logic goes in `src/features/<name>/`, shared hooks in `src/hooks/`, helpers in `src/lib/`, routes in `src/routes/`.
+- `src/routeTree.gen.ts` is generated; never edit it by hand.
+
+## Versioning
+
+- The version on the page is the deploy workflow's run number (`APP_VERSION`), filled in at build time. Never edit it by hand, and don't add another version number (`package.json`, etc.) without asking.
 </file>
 
 <file path="src/features/links/links.test.ts">
@@ -2855,67 +2959,6 @@ export function blockLinks(links: VisibleLink[]) {
 }
 </file>
 
-<file path="AGENTS.md">
-# Instructions for AI agents (Claude, Codex, Cursor, etc.)
-
-Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static: a TanStack Start app (React, Tailwind CSS v4, shadcn/ui) in `src/`, prerendered at build time, reads `public/links.json` and draws the page. No server, no database. A GitHub Actions workflow builds `dist/client/` and deploys it. Read `README.md` first; it is also the guide for the person who owns the page.
-
-## Output format (always)
-
-1. **Deliver changes as one unified-diff patch file** that applies with `git apply` from the repo root. Use `a/` and `b/` paths. Do not paste whole files unless I ask for them.
-   **The file name must start with `patch`**, followed by a short description, for example `patch-add-dark-theme.patch`. If a change needs several patches, number them in apply order: `patch-1-lang.patch`, `patch-2-theme.patch`.
-2. **Verify before sending.** Apply the patch to a clean copy of the files I gave you with `git apply --check`, then run `pnpm typecheck`, `pnpm test` and `pnpm build`, and parse `public/links.json` (`node -e "JSON.parse(require('fs').readFileSync('public/links.json','utf8'))"`). Never send a patch you haven't applied.
-3. **State the base.** If the patch depends on another patch or on a file state, say so. If several patches are needed, name them and give the order.
-4. **Keep the reply short:** what changed (a few bullets), the command to apply it, and anything I must do by hand. Say plainly what you could not test, for example how the page looks on a real phone or with Khmer fonts.
-5. If something is ambiguous, ask one short question instead of guessing.
-6. If a patch fails for me, assume my files differ from yours. Ask for the failing file or the output of `git status`. Don't rewrite the patch blindly.
-
-## Commands
-
-- `pnpm install` once.
-- `pnpm dev` for local work, `pnpm build` to prerender, `pnpm preview` to serve the build, `pnpm typecheck`, `pnpm test`, `pnpm format`.
-- `pnpm run pack` writes `link-page.xml`: the whole repo in one file, for AI tools (needs Repomix installed: `pnpm add -g repomix`). `pnpm pack` is a built-in pnpm command, so always write `pnpm run pack`.
-- `pnpm codebase:map` writes `codebase-map.txt`. `pnpm codebase:compile` does the map, then the pack; if the map fails, the pack does not run.
-
-## Code map
-
-- `codebase-map.txt` (git-ignored) lists functions with their parameters and file. `scripts/dev/codebase-map.ts` was written for the old inline script, so check that it covers `src/` before relying on it. **Read it first to find where something lives, then open only the file you need** instead of reading whole files.
-- It lists names, not line numbers, and it can be stale: regenerate it after you add, rename or remove a function. It is not part of a patch.
-
-## Repomix for planning
-
-- **Every time you plan a change**, give me the repomix command for a pack that holds only the files it needs. Put it in the same reply as the plan.
-- Give it ready to run: `repomix --include "<comma-separated paths>" -o packs/<slug>.xml`. Packs go in `packs/` (git-ignored and listed in `.repomixignore`). Never overwrite `link-page.xml`; that is the full pack from `pnpm run pack`.
-- Under the command give the estimated size in tokens (characters ÷ 4, or from `repomix --token-count-tree`) and one line naming what you left out on purpose.
-- Always include `AGENTS.md`. Add `README.md` when behaviour changes, since it is updated in the same patch.
-- `.repomixignore` still applies to `--include`: a file it matches is dropped silently. Before sending the command, check each path against it, and name the line I must comment out if one is excluded.
-
-## Project rules
-
-- Keep it static: one page, prerendered, no server functions, database or auth. Ask before adding a runtime dependency. The only external requests are Google Fonts, and the Google Maps embed, which loads only after a visitor opens the location card. `scripts/` is for AI tooling only and is never part of the deployed page.
-- shadcn components live in `src/components/ui/`, copied from KevinStarter. Restyle them with `className` where they are used, not by editing them.
-- Every link is checked by `safe()` in `src/features/links/links.ts`: only `https:`, `http:`, `mailto:` and `tel:` are allowed. Never loosen it, and never use `dangerouslySetInnerHTML`.
-- The page must keep working when `links.json` has a mistake (it shows a short error, not a blank page) and when JavaScript is off (a short notice).
-- `public/links.json` fields are documented in the `README.md` table. If you add or rename a field, update that table in the same patch, and keep old files working.
-- `TITLE` and `DESCRIPTION` in `src/routes/__root.tsx` are read by chat apps and search engines, which don't run scripts. Keep them in step with the page.
-- Icons follow the text colour. Brand marks are Simple Icons paths (CC0); interface icons are Lucide outlines (ISC, `stroke: true`). Add a new icon by adding its slug and path to `ICONS` in `src/features/links/icons.ts` and the slug to the README list.
-- The logo (`public/swiftlet-nest-logo.svg`) is the official one: don't redraw or recolour it.
-- Fonts: Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer text. Keep Khmer strings exactly as they are.
-- Brand colours: teal `#114c5d` and gold `#f5df91`, `#e8c04f`, `#d3a333`. The light look is the default, with the logo shown without a background box. Keep text readable and the tap targets at least 44 px high on a phone.
-- Format with `pnpm format` (Prettier: no semicolons, double quotes, 100 columns, sorted imports). Comments explain why.
-- Keep `README.md` in step with behaviour changes. Include it in the same patch, or tell me it is out of date.
-
-## Conventions from KevinStarter
-
-- Follow `.agents/rules/oklch-color-rules.md` (colours in `oklch()`; the `theme-color` hex is the one exception, for older phone browsers) and `.agents/rules/pull-request-style.md`.
-- Page logic goes in `src/features/<name>/`, shared hooks in `src/hooks/`, helpers in `src/lib/`, routes in `src/routes/`.
-- `src/routeTree.gen.ts` is generated; never edit it by hand.
-
-## Versioning
-
-- The version on the page is the deploy workflow's run number (`APP_VERSION`), filled in at build time. Never edit it by hand, and don't add another version number (`package.json`, etc.) without asking.
-</file>
-
 <file path="src/styles.css">
 @import url("https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..700&family=Red+Hat+Text:wght@400..600&family=Noto+Sans+Khmer:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap");
 @import "tailwindcss";
@@ -3081,6 +3124,91 @@ Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static:
 }
 </file>
 
+<file path="src/features/links/i18n.ts">
+// The languages in the switcher, in the order shown. `name` is written in the language itself,
+// so a visitor can find theirs even when the page is in one they can't read. `tag` is the HTML
+// lang value: zh-Hant (Traditional) makes the browser pick Traditional glyphs for Chinese.
+export const LANGS = [
+  { code: "km", name: "ខ្មែរ", tag: "km" },
+  { code: "en", name: "English", tag: "en" },
+  { code: "zh", name: "中文", tag: "zh-Hant" },
+] as const
+
+export type Lang = (typeof LANGS)[number]["code"]
+
+export const UI = {
+  en: {
+    skip: "Skip to links",
+    language: "Language",
+    rights: "All rights reserved.",
+    toDark: "Switch to dark mode",
+    toLight: "Switch to light mode",
+    moreNumbers: "Show more numbers",
+    otherNumbers: "More numbers",
+    telegram: "Message on Telegram",
+    message: "Message",
+    mainNumber: "Main number",
+    copy: "Copy",
+    copied: "Copied",
+    locationTitle: "Shop Location",
+    directions: "Directions",
+    error:
+      "Couldn’t load links.json. Check that the file exists and is valid JSON. If you opened this file from your computer, view it through GitHub Pages or a local server instead.",
+  },
+  km: {
+    skip: "រំលងទៅតំណភ្ជាប់",
+    language: "ភាសា",
+    rights: "រក្សាសិទ្ធិគ្រប់យ៉ាង។",
+    toDark: "ប្ដូរទៅរបៀបងងឹត",
+    toLight: "ប្ដូរទៅរបៀបភ្លឺ",
+    moreNumbers: "បង្ហាញលេខផ្សេងទៀត",
+    otherNumbers: "លេខផ្សេងទៀត",
+    telegram: "ផ្ញើសារតាម Telegram",
+    message: "ផ្ញើសារ",
+    mainNumber: "លេខគោល",
+    copy: "ចម្លង",
+    copied: "បានចម្លង",
+    locationTitle: "ទីតាំងហាង",
+    directions: "នាំផ្លូវ",
+    error:
+      "មិនអាចផ្ទុក links.json បានទេ។ សូមពិនិត្យថាឯកសារមាន ហើយជា JSON ត្រឹមត្រូវ។ បើអ្នកបើកឯកសារនេះពីកុំព្យូទ័រ សូមបើកតាមរយៈ GitHub Pages ឬម៉ាស៊ីនមេក្នុងតំបន់វិញ។",
+  },
+  zh: {
+    skip: "跳到連結",
+    language: "語言",
+    rights: "版權所有。",
+    toDark: "切換到深色模式",
+    toLight: "切換到淺色模式",
+    moreNumbers: "顯示更多號碼",
+    otherNumbers: "更多號碼",
+    telegram: "透過 Telegram 傳訊息",
+    message: "傳訊息",
+    mainNumber: "主要號碼",
+    copy: "複製",
+    copied: "已複製",
+    locationTitle: "店铺位置",
+    directions: "导航",
+    error:
+      "無法載入 links.json。請檢查檔案是否存在，並且是有效的 JSON。如果您是從電腦上直接開啟此檔案，請改用 GitHub Pages 或本機伺服器檢視。",
+  },
+} as const
+
+// Any text in links.json can be a string or {"en": "...", "km": "...", "zh": "..."}.
+export type Text = string | Partial<Record<Lang, string>>
+
+export function tr(v: Text | null | undefined, lang: Lang): string {
+  if (v == null) return ""
+  if (typeof v === "string") return v
+  return v[lang] || v.en || v.km || v.zh || ""
+}
+
+export const langTag = (lang: Lang) => LANGS.find((l) => l.code === lang)?.tag ?? lang
+
+export function isLang(v: unknown): v is Lang {
+  return LANGS.some((l) => l.code === v)
+}
+</file>
+
 <file path="public/links.json">
 {
   "defaultLang": "km",
@@ -3122,7 +3250,6 @@ Project: **Link page**, a link-in-bio page hosted on GitHub Pages. It is static:
           "note": "096 618 8083",
           "icon": "phone",
           "url": "tel:+855966188083",
-          "telegram": "+855966188083",
           "primary": false
         }
       ]
@@ -3184,19 +3311,19 @@ The footer, always at the bottom of the screen, shows `© year`, the page name f
 
 Open `public/links.json` on GitHub, click the pencil icon, change it, and commit. The page updates in about a minute. This also works in the GitHub mobile app.
 
-| Field         | What it does                                                                                                                                                                                                                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultLang` | `"en"`, `"km"` or `"zh"`: the language for visitors who haven't chosen one                                                                                                                                                                                                                        |
-| `name`, `bio` | The heading and the line under it                                                                                                                                                                                                                                                                 |
-| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                                                                                                                                                              |
-| `location`    | The shop on the location card: `address`, `lat`, `lng`, `googleMapsUrl`. See [Shop location card](#shop-location-card)                                                                                                                                                                            |
-| `links[]`     | The main rows, in file order. Each entry is one row, or a group of rows under one `heading`. A row needs `title` and `url`. Optional: `note`, `icon`, `primary`, `inline`, `telegram`                                                                                                             |
-| `primary`     | `true` fills a link with the accent colour, as a one-line pill. Use it for the main action, or on two when both matter. Neighbouring `primary` phone rows (`tel:` and `https://t.me/` links) share one card: the first is the main number and dials on tap, the others open up under a toggle bar |
-| `inline`      | `true` gives a row the same pill and one-line look without the fill, for a quieter button under a primary one                                                                                                                                                                                     |
-| `heading`     | A small label above a group, such as "Call to order" above two phone numbers. A group is `{ "heading": …, "items": [ …rows ] }`, see [Group rows under a heading](#group-rows-under-a-heading)                                                                                                    |
-| `telegram`    | For a phone row whose number is also on Telegram: a `+855…` number or a username (`@dara_birdnest`). The row still dials on a tap and gets a small Telegram button. Prefer a username: a number link only works if that person can be found by number                                             |
-| `socials[]`   | Cards under the links, one per account, in the same style. Needs `title` and `url` (the older name `label` also works). Optional: `icon`, `note` (a smaller second line, such as the account name)                                                                                                |
-| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `navigation`, `send`, `chevron`, `chevron-down`, `check`                                                                               |
+| Field         | What it does                                                                                                                                                                                                                                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `defaultLang` | `"en"`, `"km"` or `"zh"`: the language for visitors who haven't chosen one                                                                                                                                                                                                                                                           |
+| `name`, `bio` | The heading and the line under it                                                                                                                                                                                                                                                                                                    |
+| `avatar`      | Path to a logo or photo in `public/`, such as `logo.svg` for `public/logo.svg`. It is shown whole, not cropped. Leave empty for none                                                                                                                                                                                                 |
+| `location`    | The shop on the location card: `address`, `lat`, `lng`, `googleMapsUrl`. See [Shop location card](#shop-location-card)                                                                                                                                                                                                               |
+| `links[]`     | The main rows, in file order. Each entry is one row, or a group of rows under one `heading`. A row needs `title` and `url`. Optional: `note`, `icon`, `primary`, `inline`, `telegram`                                                                                                                                                |
+| `primary`     | `true` fills a link with the accent colour, as a one-line pill. Use it for the main action, or on two when both matter. Neighbouring `primary` phone rows (`tel:` and `https://t.me/` links) share one card: the first is the main number, labelled as such, and dials on tap, the others open up under a toggle bar                 |
+| `inline`      | `true` gives a row the same pill and one-line look without the fill, for a quieter button under a primary one                                                                                                                                                                                                                        |
+| `heading`     | A small label above a group, such as "Call to order" above two phone numbers. A group is `{ "heading": …, "items": [ …rows ] }`, see [Group rows under a heading](#group-rows-under-a-heading)                                                                                                                                       |
+| `telegram`    | For a phone row whose number is also on Telegram: a `+855…` number or a username (`@dara_birdnest`). The row still dials on a tap and gets a small button labelled Telegram. Every `tel:` row with a number as its `note` also gets a copy button. Prefer a username: a number link only works if that person can be found by number |
+| `socials[]`   | Cards under the links, one per account, in the same style. Needs `title` and `url` (the older name `label` also works). Optional: `icon`, `note` (a smaller second line, such as the account name)                                                                                                                                   |
+| `icon`        | One of `github`, `linkedin`, `telegram`, `facebook`, `instagram`, `youtube`, `x`, `tiktok`, `whatsapp`, `gmail`, `messenger`, `phone`, `cart`, `location`, `navigation`, `send`, `chevron`, `chevron-down`, `check`, `copy`                                                                                                          |
 
 Allowed link types are `https:`, `http:`, `mailto:` and `tel:`; anything else is skipped. If the page shows an error after an edit, look for a missing comma or quote in `links.json`.
 
@@ -3217,7 +3344,7 @@ Put the rows that belong together in `items`, and give the group a `heading`. Th
 ]
 ```
 
-A phone row with `"primary": false` that comes right after a primary one stays in the same card, under the toggle, in the quieter card colours instead of teal. A `"primary": false` phone row with no primary row before it is an ordinary card.
+A phone row with `"primary": false` that comes right after a primary one stays in the same card, under the toggle, on a slightly lighter teal. A `"primary": false` phone row with no primary row before it is an ordinary card.
 
 Files from before groups still work: a row with its own `heading` starts a group, and the rows after it, up to the next heading, belong to it.
 
