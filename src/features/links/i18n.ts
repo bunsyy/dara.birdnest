@@ -19,6 +19,8 @@ export const UI = {
     moreNumbers: "Show more numbers",
     otherNumbers: "More numbers",
     telegram: "Message on Telegram",
+    message: "Message",
+    mainNumber: "Main number",
     locationTitle: "Shop Location",
     directions: "Directions",
     error:
@@ -33,6 +35,8 @@ export const UI = {
     moreNumbers: "បង្ហាញលេខផ្សេងទៀត",
     otherNumbers: "លេខផ្សេងទៀត",
     telegram: "ផ្ញើសារតាម Telegram",
+    message: "ផ្ញើសារ",
+    mainNumber: "លេខគោល",
     locationTitle: "ទីតាំងហាង",
     directions: "នាំផ្លូវ",
     error:
@@ -47,6 +51,8 @@ export const UI = {
     moreNumbers: "顯示更多號碼",
     otherNumbers: "更多號碼",
     telegram: "透過 Telegram 傳訊息",
+    message: "傳訊息",
+    mainNumber: "主要號碼",
     locationTitle: "店铺位置",
     directions: "导航",
     error:

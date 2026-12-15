@@ -80,6 +80,7 @@ describe("PhoneGroup", () => {
     expect(dial.getAttribute("href")).toBe("tel:+855977361585")
     expect(telegram.getAttribute("href")).toBe("https://t.me/+855977361585")
     expect(telegram.getAttribute("aria-label")).toBe(UI.en.telegram)
+    expect(telegram.textContent).toBe(`${UI.en.message}Telegram`)
     expect(telegram.getAttribute("target")).toBe("_blank")
     expect(telegram.getAttribute("rel")).toBe("noopener noreferrer")
     expect(dial.contains(telegram)).toBe(false)
@@ -101,23 +102,25 @@ describe("PhoneGroup", () => {
     expect(host.querySelectorAll("a")).toHaveLength(2)
   })
 
-  it("keeps a row that isn't primary in the card, in the card colours", () => {
+  it("tints only a row that isn't primary", () => {
     const quiet: VisibleLink = { ...links[1], primary: false }
     act(() => root.render(<PhoneGroup lang="en" links={[links[0], quiet, links[1]]} />))
     act(() => host.querySelector("button")!.click())
     const [main, second, third] = [...host.querySelectorAll("a")].map((a) => a.parentElement!)
-    expect(main.className).not.toContain("bg-card")
-    expect(second.className).toContain("bg-card")
-    expect(third.className).not.toContain("bg-card")
+    expect(main.className).not.toContain("bg-primary-foreground/10")
+    expect(second.className).toContain("bg-primary-foreground/10")
+    expect(third.className).not.toContain("bg-primary-foreground/10")
   })
 
-  it("paints no teal under a row in the card colours", () => {
-    act(() =>
-      root.render(<PhoneGroup lang="en" links={[links[0], { ...links[1], primary: false }]} />),
-    )
+  it("marks the first number as the main one, only when there are others", () => {
+    act(() => root.render(<PhoneGroup lang="en" links={links} />))
     act(() => host.querySelector("button")!.click())
-    const quiet = host.querySelectorAll("a")[1]
-    expect(quiet.parentElement!.closest(".bg-primary")).toBeNull()
+    const [main, second] = [...host.querySelectorAll("a")]
+    expect(main.textContent).toContain(UI.en.mainNumber)
+    expect(second.textContent).not.toContain(UI.en.mainNumber)
+
+    act(() => root.render(<PhoneGroup lang="en" links={links.slice(0, 1)} />))
+    expect(host.textContent).not.toContain(UI.en.mainNumber)
   })
 
   it("shows no toggle for a single number", () => {
