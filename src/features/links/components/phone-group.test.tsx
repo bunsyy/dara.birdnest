@@ -101,6 +101,16 @@ describe("PhoneGroup", () => {
     expect(host.querySelectorAll("a")).toHaveLength(2)
   })
 
+  it("keeps a row that isn't primary in the card, in the card colours", () => {
+    const quiet: VisibleLink = { ...links[1], primary: false }
+    act(() => root.render(<PhoneGroup lang="en" links={[links[0], quiet, links[1]]} />))
+    act(() => host.querySelector("button")!.click())
+    const [main, second, third] = [...host.querySelectorAll("a")].map((a) => a.parentElement!)
+    expect(main.className).not.toContain("bg-card")
+    expect(second.className).toContain("bg-card")
+    expect(third.className).not.toContain("bg-card")
+  })
+
   it("shows no toggle for a single number", () => {
     act(() => root.render(<PhoneGroup lang="en" links={links.slice(0, 1)} />))
     expect(host.querySelector("button")).toBeNull()

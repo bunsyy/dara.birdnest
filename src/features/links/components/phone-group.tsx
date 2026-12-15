@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils"
 // Under it a full-width bar, "More numbers" with a count, opens the rest (another carrier,
 // Telegram). Rows come from links.json in file order, so adding a row there updates the count
 // without a code change. A number that is also on Telegram (`telegram` in links.json) gets a round
-// Telegram button at the end of its row, in the same place on every row.
+// Telegram button at the end of its row, in the same place on every row. A row that isn't
+// `primary` stays in the card but wears the card colours, like a secondary link.
 export function PhoneGroup({ lang, links }: { lang: Lang; links: VisibleLink[] }) {
   const [open, setOpen] = useState(false)
   const [main, ...more] = links
@@ -68,20 +69,40 @@ function NumberRow({
   divider?: boolean
 }) {
   const telegram = telegramOf(link)
+  // The main number is always teal; any other row that isn't primary is quiet.
+  const quiet = !main && !link.primary
   return (
-    // The dividers use the text colour at low opacity, so they show on both the teal and the gold.
-    <div className={cn("flex items-center", divider && "border-t border-primary-foreground/20")}>
+    // The teal dividers use the text colour at low opacity, so they show on both the teal and the
+    // gold.
+    <div
+      className={cn(
+        "flex items-center",
+        quiet && "bg-card text-card-foreground",
+        divider &&
+          (quiet ? "border-t border-card-border" : "border-t border-primary-foreground/20"),
+      )}
+    >
       <a
         {...linkProps(link.url)}
-        className="flex min-h-16 min-w-0 flex-1 items-center px-4 py-3.5 text-primary-foreground -outline-offset-4 outline-none hover:bg-primary-foreground/10 focus-visible:outline-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/15"
+        className={cn(
+          "flex min-h-16 min-w-0 flex-1 items-center px-4 py-3.5 -outline-offset-4 outline-none focus-visible:outline-2",
+          quiet
+            ? "text-card-foreground hover:bg-card-hover focus-visible:outline-foreground active:bg-card-hover"
+            : "text-primary-foreground hover:bg-primary-foreground/10 focus-visible:outline-primary-foreground active:bg-primary-foreground/15",
+        )}
       >
-        <Label icon={link.icon} title={link.title} note={link.note} large={main} />
+        <Label icon={link.icon} title={link.title} note={link.note} large={main} quiet={quiet} />
       </a>
       {telegram && (
         <a
           {...linkProps(telegram)}
           aria-label={UI[lang].telegram}
-          className="mr-3 ml-1 flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15 text-primary-foreground outline-none hover:bg-primary-foreground/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground active:bg-primary-foreground/30"
+          className={cn(
+            "mr-3 ml-1 flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2",
+            quiet
+              ? "bg-foreground/10 text-card-foreground hover:bg-foreground/15 focus-visible:outline-foreground active:bg-foreground/20"
+              : "bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/25 focus-visible:outline-primary-foreground active:bg-primary-foreground/30",
+          )}
         >
           <BrandIcon slug="telegram" />
         </a>
@@ -103,15 +124,22 @@ function Label({
   title,
   note,
   large,
+  quiet,
 }: {
   icon?: string
   title: string
   note: string
   large?: boolean
+  quiet?: boolean
 }) {
   return (
     <span className="min-w-0">
-      <span className="flex items-center gap-1.5 text-primary-label">
+      <span
+        className={cn(
+          "flex items-center gap-1.5",
+          quiet ? "text-muted-foreground" : "text-primary-label",
+        )}
+      >
         <BrandIcon slug={icon} className="size-3.5 shrink-0" />
         <span className="t text-sm leading-snug">{title}</span>
       </span>

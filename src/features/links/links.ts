@@ -5,8 +5,6 @@ export type Item = {
   title?: Text
   note?: Text
   label?: Text
-  // A small label shown above this row, such as "Call to order" above two phone numbers.
-  heading?: Text
   icon?: string
   primary?: boolean
   // One centred line, "title · note", in a pill. `primary` rows always look like this.
@@ -15,6 +13,18 @@ export type Item = {
   // Telegram button beside the call area.
   telegram?: string
 }
+
+// Rows shown together under one small label, such as "Call to order" above two phone numbers.
+export type LinkGroup = {
+  heading?: Text
+  items: Item[]
+}
+
+// Before groups, a row carried its own `heading`. That is still read, so old files keep working.
+type HeadedRow = Item & { heading?: Text }
+
+// An entry of `links`: a group, or a single row that needs no heading.
+export type LinkEntry = LinkGroup | HeadedRow
 
 // The shop on the location card. Without `lat` and `lng` there is no card.
 export type ShopLocation = {
@@ -30,7 +40,7 @@ export type Data = {
   bio?: Text
   avatar?: string
   location?: ShopLocation
-  links?: Item[]
+  links?: LinkEntry[]
   socials?: Item[]
 }
 
@@ -52,11 +62,10 @@ export function linkProps(url: string) {
     : { href: url }
 }
 
-export type VisibleLink = Omit<Item, "url" | "title" | "note" | "heading" | "telegram"> & {
+export type VisibleLink = Omit<Item, "url" | "title" | "note" | "telegram"> & {
   url: string
   title: string
   note: string
-  heading?: string
   // The ready-to-open https://t.me/ link, already checked.
   telegram?: string
 }
@@ -89,13 +98,43 @@ export function visibleLinks(items: Item[] | undefined, lang: Lang): VisibleLink
             url,
             title,
             note: tr(l.note, lang),
-            heading: tr(l.heading, lang) || undefined,
             // A bad value only drops the Telegram button, never the call row.
             telegram: telegramUrl(l.telegram) ?? undefined,
           },
         ]
       : []
   })
+}
+
+export type VisibleLinkGroup = { heading?: string; links: VisibleLink[] }
+
+const isGroup = (e: LinkEntry): e is LinkGroup => Array.isArray((e as LinkGroup).items)
+
+// Sorts `links` into groups. A group keeps its own rows and heading. Rows outside a group share
+// one heading-less group until the next group, or until an older row that has its own `heading`
+// starts a new one, so a file written before groups draws exactly as it did.
+export function visibleLinkGroups(
+  entries: LinkEntry[] | undefined,
+  lang: Lang,
+): VisibleLinkGroup[] {
+  const groups: VisibleLinkGroup[] = []
+  let loose: VisibleLinkGroup | null = null
+  for (const entry of entries || []) {
+    if (isGroup(entry)) {
+      loose = null
+      const links = visibleLinks(entry.items, lang)
+      // A group with no usable row is left out, heading and all.
+      if (links.length) groups.push({ heading: tr(entry.heading, lang) || undefined, links })
+      continue
+    }
+    const { heading, ...item } = entry
+    const [link] = visibleLinks([item], lang)
+    if (!link) continue
+    const text = tr(heading, lang) || undefined
+    if (!loose || text) groups.push((loose = { heading: text, links: [] }))
+    loose.links.push(link)
+  }
+  return groups
 }
 
 export function visibleSocials(items: Item[] | undefined, lang: Lang): VisibleSocial[] {
@@ -107,19 +146,20 @@ export function visibleSocials(items: Item[] | undefined, lang: Lang): VisibleSo
   })
 }
 
-// A primary call row, or a primary Telegram link, which sits in the same block as the numbers.
-const isPhoneButton = (l: VisibleLink) =>
-  Boolean(l.primary) && /^(tel:|https:\/\/t\.me\/)/i.test(l.url)
+// A call row, or a Telegram link, which sits in the same block as the numbers.
+const isPhone = (l: VisibleLink) => /^(tel:|https:\/\/t\.me\/)/i.test(l.url)
 
-// Neighbouring primary phone rows share one block: the first is the main number, the rest fold
-// away. A heading starts a new block.
-export function groupLinks(links: VisibleLink[]) {
-  const groups: { phone: boolean; links: VisibleLink[] }[] = []
+// A primary phone row opens a block, and the phone rows right after it join it: the first is the
+// main number, the rest fold away. A joined row that isn't primary keeps its quieter look inside
+// the card; on its own it is an ordinary card. Call it on one group's rows, so a heading always
+// starts a new block.
+export function blockLinks(links: VisibleLink[]) {
+  const blocks: { phone: boolean; links: VisibleLink[] }[] = []
   for (const link of links) {
-    const phone = isPhoneButton(link)
-    const last = groups.at(-1)
-    if (phone && last?.phone && !link.heading) last.links.push(link)
-    else groups.push({ phone, links: [link] })
+    const phone = isPhone(link)
+    const last = blocks.at(-1)
+    if (phone && last?.phone) last.links.push(link)
+    else blocks.push({ phone: phone && Boolean(link.primary), links: [link] })
   }
-  return groups
+  return blocks
 }

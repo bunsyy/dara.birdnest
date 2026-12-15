@@ -4,7 +4,7 @@ import { LocationCard } from "@/features/links/components/location-card"
 import { ProfileHeader } from "@/features/links/components/profile-header"
 import { SocialList } from "@/features/links/components/social-list"
 import { tr, type Lang } from "@/features/links/i18n"
-import { visibleLinks, visibleSocials, type Data } from "@/features/links/links"
+import { visibleLinkGroups, visibleSocials, type Data } from "@/features/links/links"
 import { visibleLocation } from "@/features/links/location"
 import { useDocumentMeta } from "@/features/links/use-document-meta"
 
@@ -14,16 +14,18 @@ export function Profile({ data, lang }: { data: Data; lang: Lang }) {
   useDocumentMeta(name, bio)
 
   // Filtered here, inside the error boundary, so a wrong shape shows the error message.
-  const links = visibleLinks(data.links, lang)
+  const groups = visibleLinkGroups(data.links, lang)
   const socials = visibleSocials(data.socials, lang)
 
   const place = visibleLocation(data.location, lang)
+  // The socials enter after the last link row, as they did when the rows were one flat list.
+  const rows = groups.reduce((n, g) => n + g.links.length, 0)
 
   return (
     <>
       <ProfileHeader avatar={data.avatar} name={name} bio={bio} />
-      <LinkList lang={lang} links={links} />
-      <SocialList socials={socials} style={step(links.length + 1)}>
+      <LinkList lang={lang} groups={groups} />
+      <SocialList socials={socials} style={step(rows + 1)}>
         {place && <LocationCard lang={lang} place={place} />}
       </SocialList>
     </>
