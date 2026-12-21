@@ -30,14 +30,15 @@
           "note": "097 736 1585",
           "icon": "phone",
           "url": "tel:+855977361585",
-          "telegram": "+855977361585",
+          "telegram": "https://t.me/Seakkhim",
           "primary": true
         },
         {
           "title": "Smart",
-          "note": "096 618 8083",
+          "note": "070 830 011",
           "icon": "phone",
           "url": "tel:+855966188083",
+          "telegram": "https://t.me/Cstri1609",
           "primary": false
         }
       ]

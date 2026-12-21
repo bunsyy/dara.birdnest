@@ -45,8 +45,10 @@ The content is organized as follows:
   workflows/
     deploy.yml
 public/
+  dara_birdnest-transparent.png
   links-dep.json
   links.json
+  official-logo.png
 src/
   components/
     ui/
@@ -80,10 +82,14 @@ src/
       animation.ts
       i18n.ts
       icons.ts
+      links.ssr.test.ts
       links.test.ts
       links.ts
       location.test.ts
       location.ts
+      seed.ts
+      seo.test.ts
+      seo.ts
       use-document-meta.ts
       use-language.test.ts
       use-language.ts
@@ -113,6 +119,7 @@ README.md
 refactor-checklist.md
 tsconfig.json
 tsr.config.json
+vite-seo-files.ts
 vite.config.ts
 vitest.config.ts
 </directory_structure>
@@ -595,6 +602,27 @@ import type { CSSProperties } from "react"
 export const step = (i: number) => ({ "--i": Math.min(i, 6) }) as CSSProperties
 </file>
 
+<file path="src/features/links/links.ssr.test.ts">
+// Runs in plain Node, like the real prerender: there is no `location` here.
+import { describe, expect, it } from "vitest"
+
+import { safe, visibleLinkGroups } from "@/features/links/links"
+
+describe("links while prerendering", () => {
+  it("still lets a safe link through, and still blocks an unsafe one", () => {
+    expect(typeof location).toBe("undefined")
+    expect(safe("https://a.example")).toBe("https://a.example")
+    expect(safe("tel:+85512")).toBe("tel:+85512")
+    expect(safe("javascript:alert(1)")).toBeNull()
+  })
+
+  it("keeps the rows of a group", () => {
+    const groups = visibleLinkGroups([{ items: [{ title: "Call", url: "tel:+85512" }] }], "en")
+    expect(groups[0].links).toHaveLength(1)
+  })
+})
+</file>
+
 <file path="src/features/links/location.ts">
 import { tr, type Lang } from "@/features/links/i18n"
 import { safe, type ShopLocation } from "@/features/links/links"
@@ -626,6 +654,217 @@ export function mapEmbedUrl(lang: Lang, { lat, lng }: Place): string {
 }
 </file>
 
+<file path="src/features/links/seed.ts">
+import type { Data } from "@/features/links/links"
+
+import raw from "../../../public/links.json?raw"
+
+// links.json as it was when the site was built. Search engines and AI crawlers read the
+// prerendered HTML without running scripts, so the page is drawn from this copy first. Read as
+// text so a typo in the file gives `null` here, not a failed build: the page then falls back to
+// fetching links.json and shows its short error message.
+function parse(): Data | null {
+  try {
+    const d: unknown = JSON.parse(raw)
+    return d && typeof d === "object" ? (d as Data) : null
+  } catch {
+    return null
+  }
+}
+
+export const seed = parse()
+</file>
+
+<file path="src/features/links/seo.test.ts">
+import { describe, expect, it } from "vitest"
+
+import type { Data } from "@/features/links/links"
+import { buildJsonLd, buildLlmsTxt, buildRobotsTxt, buildSitemapXml } from "@/features/links/seo"
+
+const data: Data = {
+  name: { en: "Dara Bird's Nest", km: "តារា", zh: "Dara 燕窩" },
+  bio: { en: "Fresh bird's nest.\nNo preservatives." },
+  avatar: "logo.svg",
+  location: {
+    address: { en: "St. P11, Phnom Penh" },
+    lat: 11.5,
+    lng: 104.9,
+    googleMapsUrl: "https://www.google.com/maps?q=11.5,104.9",
+  },
+  links: [
+    {
+      heading: "Call",
+      items: [
+        {
+          title: "Metfone",
+          note: "097 736 1585",
+          url: "tel:+855977361585",
+          telegram: "+855977361585",
+        },
+        { title: "Smart", note: "096 618 8083", url: "tel:+855966188083" },
+      ],
+    },
+    { title: "Website", url: "https://a.example" },
+  ],
+  socials: [{ title: "Facebook", url: "https://www.facebook.com/x", note: "@x" }],
+}
+
+describe("buildJsonLd", () => {
+  it("describes the business from links.json", () => {
+    const ld = buildJsonLd(data, "https://u.github.io/r/")
+    expect(ld["@type"]).toBe("LocalBusiness")
+    expect(ld.name).toBe("Dara Bird's Nest")
+    expect(ld.alternateName).toEqual(["តារា", "Dara 燕窩"])
+    expect(ld.description).toBe("Fresh bird's nest. No preservatives.")
+    expect(ld.telephone).toEqual(["+855977361585", "+855966188083"])
+    expect(ld.sameAs).toEqual(["https://www.facebook.com/x"])
+    expect(ld.url).toBe("https://u.github.io/r/")
+    expect(ld.image).toBe("https://u.github.io/r/logo.svg")
+    expect(ld.geo).toMatchObject({ latitude: 11.5, longitude: 104.9 })
+  })
+
+  it("leaves out what it has no data for, including the address-based fields", () => {
+    const ld = buildJsonLd({ name: "Shop", bio: "Hi" }, "")
+    expect(ld).not.toHaveProperty("url")
+    expect(ld).not.toHaveProperty("image")
+    expect(ld).not.toHaveProperty("telephone")
+    expect(ld).not.toHaveProperty("address")
+    expect(ld).not.toHaveProperty("geo")
+  })
+})
+
+describe("generated files", () => {
+  it("llms.txt lists the numbers and the place", () => {
+    const txt = buildLlmsTxt(data, "https://u.github.io/r/")
+    expect(txt).toContain("# Dara Bird's Nest (តារា)")
+    expect(txt).toContain("- Metfone: 097 736 1585")
+    expect(txt).toContain("- St. P11, Phnom Penh")
+    expect(txt).toContain("[Facebook](https://www.facebook.com/x): @x")
+  })
+
+  it("robots.txt names the sitemap only when the address is known", () => {
+    expect(buildRobotsTxt("https://u.github.io/r/")).toContain(
+      "Sitemap: https://u.github.io/r/sitemap.xml",
+    )
+    expect(buildRobotsTxt("")).not.toContain("Sitemap")
+  })
+
+  it("sitemap.xml holds the page and the date", () => {
+    const xml = buildSitemapXml("https://u.github.io/r/", "2026-12-15")
+    expect(xml).toContain("<loc>https://u.github.io/r/</loc>")
+    expect(xml).toContain("<lastmod>2026-12-15</lastmod>")
+  })
+})
+</file>
+
+<file path="src/features/links/seo.ts">
+// Everything search engines and AI crawlers read: the JSON-LD block and the plain files written at
+// build time. Relative imports with ".ts": vite.config.ts loads this file before the "@/" alias
+// exists, and Vite wants the extension there.
+import { tr } from "./i18n.ts"
+import { visibleLinkGroups, visibleSocials, type Data } from "./links.ts"
+
+// schema.org wants a country code. Change it if the shop moves.
+const COUNTRY = "KH"
+
+const oneLine = (s: string) => s.replace(/\s+/g, " ").trim()
+
+// "tel:+855977361585" -> "+855977361585". Telegram rows are left out.
+function phones(data: Data): string[] {
+  return visibleLinkGroups(data.links, "en")
+    .flatMap((g) => g.links)
+    .filter((l) => /^tel:/i.test(l.url))
+    .map((l) => l.url.slice(4))
+}
+
+// schema.org LocalBusiness: tells Google and AI tools who the business is, how to call it and
+// where it is, in a form a script can read. Fields without data are left out.
+export function buildJsonLd(data: Data, siteUrl: string): Record<string, unknown> {
+  const names = [tr(data.name, "en"), tr(data.name, "km"), tr(data.name, "zh")]
+  const [name, ...others] = [...new Set(names.filter(Boolean))]
+  const tel = phones(data)
+  const place = data.location
+  const hasPlace = typeof place?.lat === "number" && typeof place.lng === "number"
+  const address = tr(place?.address, "en")
+  const sameAs = visibleSocials(data.socials, "en")
+    .map((s) => s.url)
+    .filter((u) => /^https:/i.test(u))
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name,
+    ...(others.length && { alternateName: others }),
+    description: oneLine(tr(data.bio, "en")),
+    ...(siteUrl && { url: siteUrl }),
+    ...(siteUrl && data.avatar && { image: new URL(data.avatar, siteUrl).href }),
+    ...(tel.length && { telephone: tel.length === 1 ? tel[0] : tel }),
+    ...(address && {
+      address: { "@type": "PostalAddress", streetAddress: address, addressCountry: COUNTRY },
+    }),
+    ...(hasPlace && {
+      geo: { "@type": "GeoCoordinates", latitude: place.lat, longitude: place.lng },
+    }),
+    ...(place?.googleMapsUrl &&
+      /^https:/i.test(place.googleMapsUrl) && { hasMap: place.googleMapsUrl }),
+    ...(sameAs.length && { sameAs }),
+  }
+}
+
+// A summary in plain text for AI tools (the llms.txt convention). It reads links.json, so there
+// is no second copy of the phone numbers to keep up to date.
+export function buildLlmsTxt(data: Data, siteUrl: string): string {
+  const en = tr(data.name, "en")
+  const km = tr(data.name, "km")
+  const title = km && km !== en ? `${en} (${km})` : en || "Links"
+  const out = [`# ${title}`, "", `> ${oneLine(tr(data.bio, "en"))}`, ""]
+  if (siteUrl) out.push(`Website: ${siteUrl}`, "")
+
+  const calls = visibleLinkGroups(data.links, "en")
+    .flatMap((g) => g.links)
+    .filter((l) => /^tel:/i.test(l.url))
+  if (calls.length) {
+    out.push("## Contact", "")
+    for (const l of calls) out.push(`- ${l.title}: ${l.note || l.url.slice(4)}`)
+    out.push("")
+  }
+
+  const address = tr(data.location?.address, "en")
+  if (address) {
+    out.push("## Location", "", `- ${address}`)
+    if (data.location?.googleMapsUrl) out.push(`- Map: ${data.location.googleMapsUrl}`)
+    out.push("")
+  }
+
+  const socials = visibleSocials(data.socials, "en")
+  if (socials.length) {
+    out.push("## Social accounts", "")
+    for (const s of socials) out.push(`- [${s.title}](${s.url})${s.note ? `: ${s.note}` : ""}`)
+    out.push("")
+  }
+
+  out.push("The page is available in Khmer, English and Chinese (Traditional).", "")
+  return out.join("\n")
+}
+
+export function buildRobotsTxt(siteUrl: string): string {
+  const lines = ["User-agent: *", "Allow: /"]
+  if (siteUrl) lines.push("", `Sitemap: ${siteUrl}sitemap.xml`)
+  return lines.join("\n") + "\n"
+}
+
+export function buildSitemapXml(siteUrl: string, today: string): string {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${siteUrl}</loc>
+    <lastmod>${today}</lastmod>
+  </url>
+</urlset>
+`
+}
+</file>
+
 <file path="src/features/links/use-document-meta.ts">
 import { useEffect } from "react"
 
@@ -637,40 +876,6 @@ export function useDocumentMeta(title: string, description: string) {
     if (meta && description) meta.content = description
   }, [title, description])
 }
-</file>
-
-<file path="src/features/links/use-links-data.ts">
-import { useEffect, useState } from "react"
-
-import type { Data } from "@/features/links/links"
-
-// Loads links.json once. A missing file or invalid JSON sets `failed`; valid JSON with the
-// wrong shape is caught later by the ErrorBoundary around Profile.
-export function useLinksData() {
-  const [data, setData] = useState<Data | null>(null)
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}links.json`, { cache: "no-cache" })
-      .then((r) => {
-        if (!r.ok) throw new Error(String(r.status))
-        return r.json()
-      })
-      .then((d: unknown) => {
-        // `null` or a bare number is valid JSON but nothing to draw: show the error, not a blank page.
-        if (!d || typeof d !== "object") throw new Error("links.json is not an object")
-        setData(d as Data)
-      })
-      .catch(() => setFailed(true))
-  }, [])
-
-  return { data, failed }
-}
-</file>
-
-<file path="src/env.d.ts">
-// Filled in at build time by vite.config.ts.
-declare const __APP_VERSION__: string
 </file>
 
 <file path="src/router.tsx">
@@ -824,6 +1029,45 @@ repomix --include "AGENTS.md,src/routes/index.tsx,src/features/links/components/
 <file path="tsr.config.json">
 {
   "target": "react"
+}
+</file>
+
+<file path="vite-seo-files.ts">
+import { readFileSync } from "node:fs"
+
+import type { Plugin } from "vite"
+
+import type { Data } from "./src/features/links/links.ts"
+import { buildLlmsTxt, buildRobotsTxt, buildSitemapXml } from "./src/features/links/seo.ts"
+
+// Writes llms.txt, and robots.txt and sitemap.xml when the site's address is known, next to
+// index.html in dist/client. They are made from public/links.json at build time. A links.json
+// that cannot be read just means no files, never a failed build.
+export function seoFiles(siteUrl: string): Plugin {
+  return {
+    name: "seo-files",
+    apply: "build",
+    generateBundle() {
+      // The server build runs this too; its files would never be served.
+      if (this.environment.name !== "client") return
+      let data: Data
+      try {
+        data = JSON.parse(readFileSync("public/links.json", "utf8")) as Data
+      } catch {
+        return
+      }
+      try {
+        const emit = (fileName: string, source: string) =>
+          this.emitFile({ type: "asset", fileName, source })
+        emit("llms.txt", buildLlmsTxt(data, siteUrl))
+        emit("robots.txt", buildRobotsTxt(siteUrl))
+        if (siteUrl)
+          emit("sitemap.xml", buildSitemapXml(siteUrl, new Date().toISOString().slice(0, 10)))
+      } catch {
+        // A links.json of the wrong shape: the page itself shows the error.
+      }
+    },
+  }
 }
 </file>
 
@@ -1374,6 +1618,37 @@ describe("explicitLang", () => {
 })
 </file>
 
+<file path="src/features/links/use-links-data.ts">
+import { useEffect, useState } from "react"
+
+import type { Data } from "@/features/links/links"
+import { seed } from "@/features/links/seed"
+
+// Starts from the copy baked in at build time, so the prerendered HTML already holds the page,
+// then loads links.json once. A missing file or invalid JSON sets `failed`; valid JSON with the
+// wrong shape is caught later by the ErrorBoundary around Profile.
+export function useLinksData() {
+  const [data, setData] = useState<Data | null>(seed)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    fetch(`${import.meta.env.BASE_URL}links.json`, { cache: "no-cache" })
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status))
+        return r.json()
+      })
+      .then((d: unknown) => {
+        // `null` or a bare number is valid JSON but nothing to draw: show the error, not a blank page.
+        if (!d || typeof d !== "object") throw new Error("links.json is not an object")
+        setData(d as Data)
+      })
+      .catch(() => setFailed(true))
+  }, [])
+
+  return { data, failed }
+}
+</file>
+
 <file path="src/lib/storage.ts">
 // Storage can throw in private windows, so every access is wrapped.
 export function get(key: string): string | null {
@@ -1401,6 +1676,13 @@ import { twMerge } from "tailwind-merge"
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
+</file>
+
+<file path="src/env.d.ts">
+// Filled in at build time by vite.config.ts.
+declare const __APP_VERSION__: string
+// The public address of the site with a trailing slash, or "" when unknown (local builds).
+declare const __SITE_URL__: string
 </file>
 
 <file path="components.json">
@@ -1461,78 +1743,6 @@ allowBuilds:
 }
 </file>
 
-<file path="vite.config.ts">
-import { tanstackStart } from "@tanstack/react-start/plugin/vite"
-
-import tailwindcss from "@tailwindcss/vite"
-import viteReact from "@vitejs/plugin-react"
-import { defineConfig } from "vite"
-
-export default defineConfig({
-  // GitHub Pages serves a project site from /REPO/; the deploy workflow passes that in.
-  base: `${process.env.BASE_PATH ?? ""}/`,
-  resolve: { tsconfigPaths: true },
-  // Set by the deploy workflow; local builds show "dev".
-  define: { __APP_VERSION__: JSON.stringify(process.env.APP_VERSION || "dev") },
-  plugins: [
-    tailwindcss(),
-    // No server in production: the page is rendered to HTML at build time.
-    tanstackStart({ prerender: { enabled: true, crawlLinks: false }, pages: [{ path: "/" }] }),
-    viteReact(),
-  ],
-})
-</file>
-
-<file path=".github/workflows/deploy.yml">
-name: Deploy to GitHub Pages
-# The title of each run in the Actions tab. The page shows the same number.
-run-name: Deploy v${{ github.run_number }}
-
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v7
-      # The pnpm version comes from "packageManager" in package.json.
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-      - id: pages
-        uses: actions/configure-pages@v6
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
-        env:
-          BASE_PATH: ${{ steps.pages.outputs.base_path }}
-          APP_VERSION: v${{ github.run_number }}
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist/client
-      - id: deployment
-        uses: actions/deploy-pages@v5
-      - run: echo "Deployed **v${{ github.run_number }}** (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
-</file>
-
 <file path="src/features/links/use-language.ts">
 import { useEffect, useState } from "react"
 
@@ -1583,77 +1793,6 @@ export function useLanguage(defaultLang?: string) {
 }
 </file>
 
-<file path="src/routes/__root.tsx">
-import type { ReactNode } from "react"
-
-import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router"
-
-import appCss from "../styles.css?url"
-
-// Chat apps and search engines read these without running scripts. Edit them here.
-const TITLE = "តារា ទឹកត្រចៀកកាំធម្មជាតិ - Dara Bird's Nest"
-const DESCRIPTION =
-  "មានលក់សំបុកត្រចៀកកាំ និងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ មិនមានដាក់សារធាតុរក្សាទុក កម្មង់ភ្លាម ធ្វើភ្លាមជូន"
-
-const FAVICON = `${import.meta.env.BASE_URL}favicon.svg`
-
-// Set the theme before first paint. Light unless the visitor chose the dark one.
-const THEME_SCRIPT = `(function () {
-  var t = null
-  try { t = localStorage.getItem("theme") } catch (e) {}
-  document.documentElement.classList.toggle("dark", t === "dark")
-})()`
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "theme-color", content: "#faf7ee" },
-    ],
-    links: [
-      { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: FAVICON },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-    ],
-    scripts: [{ children: THEME_SCRIPT }],
-  }),
-  shellComponent: RootDocument,
-  notFoundComponent: () => (
-    <p className="p-8 text-center">
-      Page not found. <a href={import.meta.env.BASE_URL}>Go to the links</a>
-    </p>
-  ),
-})
-
-function RootDocument({ children }: { children: ReactNode }) {
-  return (
-    // The theme script and the language switch change <html> outside React.
-    <html lang="km" suppressHydrationWarning>
-      <head>
-        <HeadContent />
-      </head>
-      <body suppressHydrationWarning>
-        {children}
-        <noscript>
-          <p className="rounded-xl border border-border-strong p-6">
-            This page needs JavaScript to show its links. / ទំព័រនេះត្រូវការ JavaScript ដើម្បីបង្ហាញតំណភ្ជាប់។
-          </p>
-        </noscript>
-        <Scripts />
-      </body>
-    </html>
-  )
-}
-</file>
-
 <file path=".repomixignore">
 # Never pack these
 link-page.xml
@@ -1668,6 +1807,89 @@ src/routeTree.gen.ts
 
 # Build output
 dist/
+</file>
+
+<file path="vite.config.ts">
+import { tanstackStart } from "@tanstack/react-start/plugin/vite"
+
+import tailwindcss from "@tailwindcss/vite"
+import viteReact from "@vitejs/plugin-react"
+import { defineConfig } from "vite"
+
+import { seoFiles } from "./vite-seo-files.ts"
+
+// The public address, such as https://USERNAME.github.io/REPO/. The deploy workflow sets it.
+// Empty on local builds, which then leave out the canonical link and the sitemap.
+const siteUrl = process.env.SITE_URL ? process.env.SITE_URL.replace(/\/*$/, "/") : ""
+
+export default defineConfig({
+  // GitHub Pages serves a project site from /REPO/; the deploy workflow passes that in.
+  base: `${process.env.BASE_PATH ?? ""}/`,
+  resolve: { tsconfigPaths: true },
+  // Set by the deploy workflow; local builds show "dev".
+  define: {
+    __APP_VERSION__: JSON.stringify(process.env.APP_VERSION || "dev"),
+    __SITE_URL__: JSON.stringify(siteUrl),
+  },
+  plugins: [
+    tailwindcss(),
+    // No server in production: the page is rendered to HTML at build time.
+    tanstackStart({ prerender: { enabled: true, crawlLinks: false }, pages: [{ path: "/" }] }),
+    viteReact(),
+    seoFiles(siteUrl),
+  ],
+})
+</file>
+
+<file path=".github/workflows/deploy.yml">
+name: Deploy to GitHub Pages
+# The title of each run in the Actions tab. The page shows the same number.
+run-name: Deploy v${{ github.run_number }}
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      # The pnpm version comes from "packageManager" in package.json.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - id: pages
+        uses: actions/configure-pages@v6
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          APP_VERSION: v${{ github.run_number }}
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/client
+      - id: deployment
+        uses: actions/deploy-pages@v5
+      - run: echo "Deployed **v${{ github.run_number }}** (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
 </file>
 
 <file path="src/features/links/components/language-switcher.tsx">
@@ -1840,6 +2062,104 @@ export function useTheme() {
   }
 
   return { dark, toggle }
+}
+</file>
+
+<file path="src/routes/__root.tsx">
+import type { ReactNode } from "react"
+
+import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router"
+
+import { tr } from "@/features/links/i18n"
+import { seed } from "@/features/links/seed"
+import { buildJsonLd } from "@/features/links/seo"
+
+import appCss from "../styles.css?url"
+
+// Chat apps and search engines read these without running scripts. Edit them here.
+const TITLE = "តារា ទឹកត្រចៀកកាំធម្មជាតិ - Dara Bird's Nest"
+const DESCRIPTION =
+  "មានលក់សំបុកត្រចៀកកាំ និងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ មិនមានដាក់សារធាតុរក្សាទុក កម្មង់ភ្លាម ធ្វើភ្លាមជូន"
+
+const FAVICON = `${import.meta.env.BASE_URL}favicon.svg`
+
+// Filled in by the deploy workflow; "" on local builds, which then skip the address-based tags.
+const SITE_URL = __SITE_URL__
+
+// The business as structured data, for Google and AI tools. `<` is escaped so no text in
+// links.json can close the script tag.
+function jsonLd(): string | null {
+  if (!seed) return null
+  try {
+    return JSON.stringify(buildJsonLd(seed, SITE_URL)).replace(/</g, "\\u003c")
+  } catch {
+    // A links.json of the wrong shape: the page itself shows the error.
+    return null
+  }
+}
+const JSON_LD = jsonLd()
+
+// Set the theme before first paint. Light unless the visitor chose the dark one.
+const THEME_SCRIPT = `(function () {
+  var t = null
+  try { t = localStorage.getItem("theme") } catch (e) {}
+  document.documentElement.classList.toggle("dark", t === "dark")
+})()`
+
+export const Route = createRootRoute({
+  head: () => ({
+    meta: [
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { title: TITLE },
+      { name: "description", content: DESCRIPTION },
+      { property: "og:title", content: TITLE },
+      { property: "og:description", content: DESCRIPTION },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "theme-color", content: "#faf7ee" },
+      { property: "og:locale", content: "km_KH" },
+      ...(seed ? [{ property: "og:site_name", content: tr(seed.name, "en") }] : []),
+      ...(SITE_URL ? [{ property: "og:url", content: SITE_URL }] : []),
+    ],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: FAVICON },
+      ...(SITE_URL ? [{ rel: "canonical", href: SITE_URL }] : []),
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+    ],
+    scripts: [
+      { children: THEME_SCRIPT },
+      ...(JSON_LD ? [{ type: "application/ld+json", children: JSON_LD }] : []),
+    ],
+  }),
+  shellComponent: RootDocument,
+  notFoundComponent: () => (
+    <p className="p-8 text-center">
+      Page not found. <a href={import.meta.env.BASE_URL}>Go to the links</a>
+    </p>
+  ),
+})
+
+function RootDocument({ children }: { children: ReactNode }) {
+  return (
+    // The theme script and the language switch change <html> outside React.
+    <html lang="km" suppressHydrationWarning>
+      <head>
+        <HeadContent />
+      </head>
+      <body suppressHydrationWarning>
+        {children}
+        <noscript>
+          <p className="rounded-xl border border-border-strong p-6">
+            This page needs JavaScript to show its links. / ទំព័រនេះត្រូវការ JavaScript ដើម្បីបង្ហាញតំណភ្ជាប់។
+          </p>
+        </noscript>
+        <Scripts />
+      </body>
+    </html>
+  )
 }
 </file>
 
@@ -2373,6 +2693,42 @@ export const ICONS: Record<string, { stroke?: boolean; path: string }> = {
 }
 </file>
 
+<file path="src/features/links/components/profile.tsx">
+import { step } from "@/features/links/animation"
+import { LinkList } from "@/features/links/components/link-list"
+import { LocationCard } from "@/features/links/components/location-card"
+import { ProfileHeader } from "@/features/links/components/profile-header"
+import { SocialList } from "@/features/links/components/social-list"
+import { tr, type Lang } from "@/features/links/i18n"
+import { visibleLinkGroups, visibleSocials, type Data } from "@/features/links/links"
+import { visibleLocation } from "@/features/links/location"
+import { useDocumentMeta } from "@/features/links/use-document-meta"
+
+export function Profile({ data, lang }: { data: Data; lang: Lang }) {
+  const name = tr(data.name, lang) || "Links"
+  const bio = tr(data.bio, lang)
+  useDocumentMeta(name, bio)
+
+  // Filtered here, inside the error boundary, so a wrong shape shows the error message.
+  const groups = visibleLinkGroups(data.links, lang)
+  const socials = visibleSocials(data.socials, lang)
+
+  const place = visibleLocation(data.location, lang)
+  // The socials enter after the last link row, as they did when the rows were one flat list.
+  const rows = groups.reduce((n, g) => n + g.links.length, 0)
+
+  return (
+    <>
+      <ProfileHeader avatar={data.avatar} name={name} bio={bio} />
+      <LinkList lang={lang} groups={groups} />
+      <SocialList socials={socials} style={step(rows + 1)}>
+        {place && <LocationCard lang={lang} place={place} />}
+      </SocialList>
+    </>
+  )
+}
+</file>
+
 <file path="src/routes/index.tsx">
 import { createFileRoute } from "@tanstack/react-router"
 
@@ -2407,7 +2763,7 @@ function LinkPage() {
           onLang={choose}
         />
         <main id="top" className="enter mx-auto w-full max-w-95 flex-1 text-center">
-          {failed ? (
+          {failed && !data ? (
             error
           ) : (
             <ErrorBoundary fallback={error}>
@@ -2425,42 +2781,6 @@ function LinkPage() {
           <span>{__APP_VERSION__}</span>
         </footer>
       </div>
-    </>
-  )
-}
-</file>
-
-<file path="src/features/links/components/profile.tsx">
-import { step } from "@/features/links/animation"
-import { LinkList } from "@/features/links/components/link-list"
-import { LocationCard } from "@/features/links/components/location-card"
-import { ProfileHeader } from "@/features/links/components/profile-header"
-import { SocialList } from "@/features/links/components/social-list"
-import { tr, type Lang } from "@/features/links/i18n"
-import { visibleLinkGroups, visibleSocials, type Data } from "@/features/links/links"
-import { visibleLocation } from "@/features/links/location"
-import { useDocumentMeta } from "@/features/links/use-document-meta"
-
-export function Profile({ data, lang }: { data: Data; lang: Lang }) {
-  const name = tr(data.name, lang) || "Links"
-  const bio = tr(data.bio, lang)
-  useDocumentMeta(name, bio)
-
-  // Filtered here, inside the error boundary, so a wrong shape shows the error message.
-  const groups = visibleLinkGroups(data.links, lang)
-  const socials = visibleSocials(data.socials, lang)
-
-  const place = visibleLocation(data.location, lang)
-  // The socials enter after the last link row, as they did when the rows were one flat list.
-  const rows = groups.reduce((n, g) => n + g.links.length, 0)
-
-  return (
-    <>
-      <ProfileHeader avatar={data.avatar} name={name} bio={bio} />
-      <LinkList lang={lang} groups={groups} />
-      <SocialList socials={socials} style={step(rows + 1)}>
-        {place && <LocationCard lang={lang} place={place} />}
-      </SocialList>
     </>
   )
 }
@@ -2791,8 +3111,93 @@ describe("visibleLocation", () => {
 })
 </file>
 
+<file path="src/features/links/i18n.ts">
+// The languages in the switcher, in the order shown. `name` is written in the language itself,
+// so a visitor can find theirs even when the page is in one they can't read. `tag` is the HTML
+// lang value: zh-Hant (Traditional) makes the browser pick Traditional glyphs for Chinese.
+export const LANGS = [
+  { code: "km", name: "ខ្មែរ", tag: "km" },
+  { code: "en", name: "English", tag: "en" },
+  { code: "zh", name: "中文", tag: "zh-Hant" },
+] as const
+
+export type Lang = (typeof LANGS)[number]["code"]
+
+export const UI = {
+  en: {
+    skip: "Skip to links",
+    language: "Language",
+    rights: "All rights reserved.",
+    toDark: "Switch to dark mode",
+    toLight: "Switch to light mode",
+    moreNumbers: "Show more numbers",
+    otherNumbers: "More numbers",
+    telegram: "Message on Telegram",
+    message: "Message",
+    mainNumber: "Main number",
+    copy: "Copy",
+    copied: "Copied",
+    locationTitle: "Shop Location",
+    directions: "Directions",
+    error:
+      "Couldn’t load links.json. Check that the file exists and is valid JSON. If you opened this file from your computer, view it through GitHub Pages or a local server instead.",
+  },
+  km: {
+    skip: "រំលងទៅតំណភ្ជាប់",
+    language: "ភាសា",
+    rights: "រក្សាសិទ្ធិគ្រប់យ៉ាង។",
+    toDark: "ប្ដូរទៅរបៀបងងឹត",
+    toLight: "ប្ដូរទៅរបៀបភ្លឺ",
+    moreNumbers: "បង្ហាញលេខផ្សេងទៀត",
+    otherNumbers: "លេខផ្សេងទៀត",
+    telegram: "ផ្ញើសារតាម Telegram",
+    message: "ផ្ញើសារ",
+    mainNumber: "លេខគោល",
+    copy: "ចម្លង",
+    copied: "បានចម្លង",
+    locationTitle: "ទីតាំងហាង",
+    directions: "នាំផ្លូវ",
+    error:
+      "មិនអាចផ្ទុក links.json បានទេ។ សូមពិនិត្យថាឯកសារមាន ហើយជា JSON ត្រឹមត្រូវ។ បើអ្នកបើកឯកសារនេះពីកុំព្យូទ័រ សូមបើកតាមរយៈ GitHub Pages ឬម៉ាស៊ីនមេក្នុងតំបន់វិញ។",
+  },
+  zh: {
+    skip: "跳到連結",
+    language: "語言",
+    rights: "版權所有。",
+    toDark: "切換到深色模式",
+    toLight: "切換到淺色模式",
+    moreNumbers: "顯示更多號碼",
+    otherNumbers: "更多號碼",
+    telegram: "透過 Telegram 傳訊息",
+    message: "傳訊息",
+    mainNumber: "主要號碼",
+    copy: "複製",
+    copied: "已複製",
+    locationTitle: "店铺位置",
+    directions: "导航",
+    error:
+      "無法載入 links.json。請檢查檔案是否存在，並且是有效的 JSON。如果您是從電腦上直接開啟此檔案，請改用 GitHub Pages 或本機伺服器檢視。",
+  },
+} as const
+
+// Any text in links.json can be a string or {"en": "...", "km": "...", "zh": "..."}.
+export type Text = string | Partial<Record<Lang, string>>
+
+export function tr(v: Text | null | undefined, lang: Lang): string {
+  if (v == null) return ""
+  if (typeof v === "string") return v
+  return v[lang] || v.en || v.km || v.zh || ""
+}
+
+export const langTag = (lang: Lang) => LANGS.find((l) => l.code === lang)?.tag ?? lang
+
+export function isLang(v: unknown): v is Lang {
+  return LANGS.some((l) => l.code === v)
+}
+</file>
+
 <file path="src/features/links/links.ts">
-import { tr, type Lang, type Text } from "./i18n"
+import { tr, type Lang, type Text } from "./i18n.ts"
 
 export type Item = {
   url?: string
@@ -2842,7 +3247,9 @@ export type Data = {
 export function safe(url: unknown): string | null {
   if (typeof url !== "string") return null
   try {
-    const p = new URL(url, location.href).protocol
+    // There is no `location` while the page is prerendered; any base gives the same protocol.
+    const base = typeof location === "undefined" ? "https://localhost/" : location.href
+    const p = new URL(url, base).protocol
     return ["https:", "http:", "mailto:", "tel:"].includes(p) ? url : null
   } catch {
     return null
@@ -2960,7 +3367,7 @@ export function blockLinks(links: VisibleLink[]) {
 </file>
 
 <file path="src/styles.css">
-@import url("https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400..700&family=Red+Hat+Text:wght@400..600&family=Noto+Sans+Khmer:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bayon&family=Red+Hat+Display:wght@400..700&family=Red+Hat+Text:wght@400..600&family=Noto+Sans+Khmer:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -3079,6 +3486,8 @@ export function blockLinks(links: VisibleLink[]) {
 
 /* Khmer needs open spacing and no negative tracking. Unlayered so it beats utilities. */
 :root[lang="km"] h1 {
+  font-family: "Bayon", "Noto Sans Khmer", system-ui, sans-serif;
+  font-weight: 400; /* Bayon has one weight; avoid synthetic bold */
   letter-spacing: 0;
   line-height: 1.3;
 }
@@ -3124,91 +3533,6 @@ export function blockLinks(links: VisibleLink[]) {
 }
 </file>
 
-<file path="src/features/links/i18n.ts">
-// The languages in the switcher, in the order shown. `name` is written in the language itself,
-// so a visitor can find theirs even when the page is in one they can't read. `tag` is the HTML
-// lang value: zh-Hant (Traditional) makes the browser pick Traditional glyphs for Chinese.
-export const LANGS = [
-  { code: "km", name: "ខ្មែរ", tag: "km" },
-  { code: "en", name: "English", tag: "en" },
-  { code: "zh", name: "中文", tag: "zh-Hant" },
-] as const
-
-export type Lang = (typeof LANGS)[number]["code"]
-
-export const UI = {
-  en: {
-    skip: "Skip to links",
-    language: "Language",
-    rights: "All rights reserved.",
-    toDark: "Switch to dark mode",
-    toLight: "Switch to light mode",
-    moreNumbers: "Show more numbers",
-    otherNumbers: "More numbers",
-    telegram: "Message on Telegram",
-    message: "Message",
-    mainNumber: "Main number",
-    copy: "Copy",
-    copied: "Copied",
-    locationTitle: "Shop Location",
-    directions: "Directions",
-    error:
-      "Couldn’t load links.json. Check that the file exists and is valid JSON. If you opened this file from your computer, view it through GitHub Pages or a local server instead.",
-  },
-  km: {
-    skip: "រំលងទៅតំណភ្ជាប់",
-    language: "ភាសា",
-    rights: "រក្សាសិទ្ធិគ្រប់យ៉ាង។",
-    toDark: "ប្ដូរទៅរបៀបងងឹត",
-    toLight: "ប្ដូរទៅរបៀបភ្លឺ",
-    moreNumbers: "បង្ហាញលេខផ្សេងទៀត",
-    otherNumbers: "លេខផ្សេងទៀត",
-    telegram: "ផ្ញើសារតាម Telegram",
-    message: "ផ្ញើសារ",
-    mainNumber: "លេខគោល",
-    copy: "ចម្លង",
-    copied: "បានចម្លង",
-    locationTitle: "ទីតាំងហាង",
-    directions: "នាំផ្លូវ",
-    error:
-      "មិនអាចផ្ទុក links.json បានទេ។ សូមពិនិត្យថាឯកសារមាន ហើយជា JSON ត្រឹមត្រូវ។ បើអ្នកបើកឯកសារនេះពីកុំព្យូទ័រ សូមបើកតាមរយៈ GitHub Pages ឬម៉ាស៊ីនមេក្នុងតំបន់វិញ។",
-  },
-  zh: {
-    skip: "跳到連結",
-    language: "語言",
-    rights: "版權所有。",
-    toDark: "切換到深色模式",
-    toLight: "切換到淺色模式",
-    moreNumbers: "顯示更多號碼",
-    otherNumbers: "更多號碼",
-    telegram: "透過 Telegram 傳訊息",
-    message: "傳訊息",
-    mainNumber: "主要號碼",
-    copy: "複製",
-    copied: "已複製",
-    locationTitle: "店铺位置",
-    directions: "导航",
-    error:
-      "無法載入 links.json。請檢查檔案是否存在，並且是有效的 JSON。如果您是從電腦上直接開啟此檔案，請改用 GitHub Pages 或本機伺服器檢視。",
-  },
-} as const
-
-// Any text in links.json can be a string or {"en": "...", "km": "...", "zh": "..."}.
-export type Text = string | Partial<Record<Lang, string>>
-
-export function tr(v: Text | null | undefined, lang: Lang): string {
-  if (v == null) return ""
-  if (typeof v === "string") return v
-  return v[lang] || v.en || v.km || v.zh || ""
-}
-
-export const langTag = (lang: Lang) => LANGS.find((l) => l.code === lang)?.tag ?? lang
-
-export function isLang(v: unknown): v is Lang {
-  return LANGS.some((l) => l.code === v)
-}
-</file>
-
 <file path="public/links.json">
 {
   "defaultLang": "km",
@@ -3220,7 +3544,7 @@ export function isLang(v: unknown): v is Lang {
   "bio": {
     "en": "Bird's nest and natural swiftlet saliva, freshly steamed.\nNo preservatives. Made fresh as soon as you order.",
     "zh": "臻選天然燕窩，匠心鮮燉。\n不添加防腐劑，每份下單後新鮮燉製。",
-    "km": "មានលក់សំបុកត្រចៀកកាំ\nនិងទឹកមាត់ត្រចៀកកាំធម្មជាតិចំហុយថ្មីៗ\nមិនមានដាក់សារធាតុរក្សាទុក\nកម្មង់ភ្លាម ធ្វើភ្លាមជូន"
+    "km": "មានលក់ សំបុកត្រចៀកកាំធម្មជាតិ 100% \nនិងទឹកត្រចៀកកាំចំហុយ ធ្វើថ្មីភ្លាមៗ\nគ្រប់ការកម្មង់ទាំងអស់"
   },
   "avatar": "swiftlet-nest-logo.svg",
   "location": {
@@ -3299,7 +3623,7 @@ A link-in-bio page in English, Khmer and Chinese, with a light and dark theme. I
 Needs Node 22.12 or newer and pnpm.
 
 - `pnpm dev` starts a local server that reloads as you edit.
-- `pnpm build` renders the page into `dist/client/`; `pnpm preview` serves that build.
+- `pnpm build` renders the page into `dist/client/`, with `llms.txt` beside it; `pnpm preview` serves that build.
 - `pnpm typecheck`, `pnpm test` and `pnpm format` check types, run the tests and apply Prettier.
 - Add a shadcn/ui component with `pnpm dlx shadcn@latest add <name>`. It lands in `src/components/ui/`.
 
@@ -3385,6 +3709,17 @@ The page opens light: cream, with teal `#114c5d` text and the gold logo. The moo
 
 Search engines and chat apps don't run scripts, so they read the title and description at the top of `src/routes/__root.tsx` (English only). To add a preview picture, put a 1200×630 image in `public/` and add `{ property: "og:image", content: "https://USERNAME.github.io/share.jpg" }` to `meta` in that file.
 
+## Search engines and AI tools
+
+The links, numbers and address from `public/links.json` are written into the prerendered HTML, so a crawler that doesn't run scripts still reads them. The build adds:
+
+- **Structured data** (schema.org `LocalBusiness`, in the page head): name, bio, phone numbers, address, coordinates and social accounts, all taken from `links.json`. Change the country code at the top of `src/features/links/seo.ts` if the shop moves.
+- **A canonical link and `og:url`**, and when the deploy workflow knows the address (`SITE_URL`, filled in from the Pages settings): `sitemap.xml`, `robots.txt` and `llms.txt` (a plain-text summary for AI tools) in `dist/client/`. A local build has no address, so it only writes `llms.txt` and `robots.txt` without a sitemap.
+
+To get listed faster, add the site in [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters), submit `sitemap.xml`, and use "Request indexing". `robots.txt` only counts at the root of a domain (`USERNAME.github.io` or a custom domain), not under `/REPO/`; without it, crawlers already treat the page as open. A Google Business Profile with the same name, phone and address is what puts a shop on Google Maps.
+
+The page has one address, in Khmer first. The English and Chinese versions are shown after the page loads, so search engines index the Khmer text.
+
 ## Custom domain (optional)
 
 Set your domain, such as `links.example.com`, under **Settings → Pages → Custom domain**, and add a DNS CNAME record pointing to `USERNAME.github.io`. Then turn on **Enforce HTTPS** in Settings → Pages.
@@ -3392,7 +3727,7 @@ Set your domain, such as `links.example.com`, under **Settings → Pages → Cus
 ## Limits
 
 - GitHub Pages is static, so there are no click counts. Add a privacy-friendly analytics script to `scripts` in `src/routes/__root.tsx` if you need them.
-- The page is drawn with a script, so the page shows only a short notice if JavaScript is off.
+- The links are in the prerendered HTML, so crawlers can read them, but the page is only interactive with JavaScript, and shows a short notice if it is off.
 - Fonts are Red Hat Display and Red Hat Text, with Noto Sans Khmer for Khmer and Noto Sans TC (Traditional Chinese) for Chinese text, loaded from Google Fonts.
 
 Brand icons are from [Simple Icons](https://simpleicons.org) (CC0); phone, cart, location, navigation, send, chevron and check are from [Lucide](https://lucide.dev) (ISC).
