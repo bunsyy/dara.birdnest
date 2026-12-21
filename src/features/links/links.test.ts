@@ -140,6 +140,11 @@ describe("visibleLinkGroups", () => {
 })
 
 describe("telegramUrl", () => {
+  it("takes a full t.me link", () => {
+    expect(telegramUrl("https://t.me/Seakkhim")).toBe("https://t.me/Seakkhim")
+    expect(telegramUrl("https://t.me/+855966188083")).toBe("https://t.me/+855966188083")
+  })
+
   it("builds a link from a +country-code number, ignoring spaces and dashes", () => {
     expect(telegramUrl("+855 96 618-8083")).toBe("https://t.me/+855966188083")
   })
